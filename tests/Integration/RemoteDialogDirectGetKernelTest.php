@@ -262,7 +262,9 @@ final class DirectGetTestKernel extends Kernel
 
     protected function configureContainer(ContainerBuilder $container, LoaderInterface $loader): void
     {
-        $container->loadFromExtension('framework', ['test' => true, 'secret' => 'test', 'http_method_override' => false, 'router' => ['utf8' => true]]);
+        // `strict_requirements` on, as Symfony's router had it by default before 8.2 (8.2 turns it on in debug only): the
+        // "parameter the route rejects" case needs the generator to refuse a value that breaks a route requirement.
+        $container->loadFromExtension('framework', ['test' => true, 'secret' => 'test', 'http_method_override' => false, 'router' => ['utf8' => true, 'strict_requirements' => true]]);
         $container->loadFromExtension('twig', ['default_path' => '%kernel.project_dir%/templates']);
         // The denied cases log their 403 / 404: keep the test output quiet.
         $container->register('logger', NullLogger::class);
