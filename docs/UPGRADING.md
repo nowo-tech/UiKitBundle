@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.79.0](#to-2790)
 - [To 2.78.0](#to-2780)
 - [To 2.77.0](#to-2770)
 - [To 2.76.0](#to-2760)
@@ -183,6 +184,14 @@
   - [Install](#install)
 
 ## Unreleased
+
+## To 2.79.0
+
+From **2.78.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
 
 - `Nowo\UiKitBundle\Test\StubHost::NAMESPACE` is now `StubHost::TWIG_NAMESPACE` (PHP 8.6 deprecates `namespace` as a
   class constant name). Rename it in your page contract tests if you used it.
