@@ -1,6 +1,6 @@
 # Code inventory — 100% traceability
 
-**Last audited**: 2026-11-27 (2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
+**Last audited**: 2026-11-28 (2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/ui-kit-bundle`
 
@@ -163,6 +163,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `View/FilterField.php` | Filter field options (width, row attributes; 2.72 `more` / `pager` placement) | FR-LIST-001 |
 | `View/EmptyState.php` | Empty state of a list | FR-LIST-001 |
 | `View/Pagination.php` | Pagination shape (`fromArray`, `fromPagerfanta`, `fromKnp`, `fromTotal`, compact variant; 2.23 modes `pager` / `infinite` / `responsive`, `withMode()`) | FR-PAGINATION-001, FR-PAGINATION-002 |
+| `View/PaginationRequest.php` | Load-more request helpers (2.77: `isLoadMore()` on `X-Nowo-Ui-Pagination`, `vary()`) | FR-PAGINATION-002 |
 | `View/ShowPage.php` | Show scaffold model: sections, audit meta, 2.21 `stats` | FR-SHOW-001, FR-STAT-001 |
 | `View/DetailSection.php` | Definition-list section, 2.21 `facts` layout | FR-SHOW-001, FR-FACTS-001 |
 | `View/DetailItem.php` | Label / value item (2.2 `badge` tone; 2.23 `attributes` / `valueAttributes`) | FR-SHOW-001, FR-ITEMATTR-001 |
@@ -782,14 +783,15 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Default theme stylesheet and token lint | 2 |
 | Components and runtimes of 2.56-2.64 (31 sources) and their 6 built outputs | 37 |
 | Confirm runtimes, one-time secret and console banner (2.65-2.72) | 9 |
-| **Total** | **478** |
+| Pagination request helper (2.77) | 1 |
+| **Total** | **479** |
 
 Excluded: co-located Vitest `*.test.ts` (105 files at this audit).
 
 Audit (2026-11-24, 2.74.0 line; previously 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
 
 ```bash
-git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 478
+git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 479
 git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 151
 git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 104
 git ls-files src | grep -c '\.test\.ts$'                              # 105 (excluded)

@@ -165,6 +165,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- Spec Kit code inventory re-audited at 479/479 source files up to 2.79.0 (`View/PaginationRequest.php` mapped).
+
 ## [2.79.0] - 2026-11-28
 
 ### Changed
