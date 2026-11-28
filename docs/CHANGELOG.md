@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.78.0] - 2026-11-28](#2780---2026-11-28)
+- [[2.77.0] - 2026-11-27](#2770---2026-11-27)
+- [[2.76.0] - 2026-11-27](#2760---2026-11-27)
+- [[2.75.0] - 2026-11-27](#2750---2026-11-27)
 - [[2.74.1] - 2026-11-25](#2741---2026-11-25)
 - [[2.74.0] - 2026-11-24](#2740---2026-11-24)
 - [[2.73.0] - 2026-11-24](#2730---2026-11-24)
@@ -167,6 +171,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **BC break (test support only):** `Nowo\UiKitBundle\Test\StubHost::NAMESPACE` is renamed `TWIG_NAMESPACE`: PHP 8.6
   deprecates `namespace` as a class constant name, and the declaration alone triggers the deprecation in every suite
   that loads `PageContractTestCase`.
+
+## [2.78.0] - 2026-11-28
+
+### Fixed
+
+- Remote form dialog (IIFE runtime and `remote-form-dialog` peer): a save answered with `204` + `X-Nowo-Redirect` to the current page with another hash only (for example `/x/access#browser-keys` while on `/x/access`) now reloads the page at that hash. `location.assign()` only scrolled there, so the saved row did not show. Same origin, path and query with a hash in the target: the hash is set with `history.replaceState()` and the page reloads (when `replaceState()` throws, for example with throttled history or in a sandboxed document, the page still reloads at its current URL). Every other target still goes through `assign()`, and the cancelable `saved` event is unchanged. Hosts can drop their own reload-on-`saved` workaround. See [USAGE.md](USAGE.md#remote-form-dialog-228).
+- Remote form dialog: the clicked submit button's `name=value` (for example `name=reset`) is sent again. The dialog disabled its buttons before it built the `FormData`, so a disabled submitter was left out. The entry list is now built first (`new FormData(form, submitter)`, with a manual append where the second argument is unsupported), and the buttons are disabled after that. The submitter's `formaction`, `formmethod` and `formenctype` still win. Hosts can drop their own `formaction` / hidden-field workarounds.
+- `scripts` partial: a `script_names` list that holds `dialog` (the runtime of the remote form dialog, whose fragments use `data-confirm`) but not `confirm` now gets `confirm` appended, once. Pages no longer need to add `confirm` by hand next to the remote dialog. The default list already holds both, so its output is byte-identical; only explicit lists with `dialog` and without `confirm` print one more `<script>`.
+- Menu a11y (`menu` partial with `menu_semantics: 'menu'`): Action entries rendered through the `action` partial now carry `role="menuitem" tabindex="-1"` in the markup, like the menu's links and buttons, and a POST Action's `<form>` carries `role="none"`. Before, only `nowo-ui-popover.js` set these roles at run time. The arrow-key roving already includes these submit buttons. New `action` partial option `menu_role`, and `form_attr` on the internal `_action_post`. **Output change:** only menus with `menu_semantics: 'menu'` change; the default (`null`) and `disclosure` are byte-identical.
+
+### Changed
+
+- `user_menu` logout button (`_user_menu_logout_form` and the deprecated `_user_menu_logout_legacy`): the inline `style="width:100%;text-align:left;border:0;background:transparent;cursor:pointer;font:inherit;"` is replaced by the kit class `nowo-ui-user-menu__logout-button` in `nowo-ui.css` / `nowo-ui.unlayered.css`, so a CSP `style-src` without `'unsafe-inline'` keeps the look. **Output change:** the button's `class` gains `nowo-ui-user-menu__logout-button` and loses the `style` attribute. The class uses `inline-size: 100%` and `text-align: start` (correct in right-to-left locales), and the button now shows the same hover background as the other user-menu links.
+
+## [2.77.0] - 2026-11-27
+
+### Added
+
+- Keyset cursors for the `infinite` / `responsive` pagination modes: `View\Pagination::withNextQuery(array $query, ?array $cursorParams = null)` (and the `next_query` / `cursor_params` partial variables) merges query parameters such as `['after' => $cursor]` only into the next URL (`data-nowo-ui-pagination-next` and the pager's Next link), built server-side by the router. The `list-pagination` peer drops the cursor parameters (`data-nowo-ui-pagination-cursor-params`, default the next-query keys) from the address it writes with `history.replaceState`, so a reload or a shared link lands on `?page=N`. The next-query and cursor names are removed from every other link (Previous, page numbers, per page), so a full-page Next never leaves a stale cursor on them. The cursor is opaque to the kit: hosts must sign or validate it. See [USAGE.md](USAGE.md#keyset-cursors-with-infinite-scroll-277).
+- `View\PaginationRequest::isLoadMore($request)`: true for the peer's "Load more" fetches (`X-Nowo-Ui-Pagination: 1`), so hosts can skip the row count; `PaginationRequest::vary($response)` adds `Vary: X-Nowo-Ui-Pagination` for responses that branch on it; `Pagination::progressiveFetch()` / `withoutTotal(bool $hasNext)` build a pagination without a total (`totalKnown` false): "Showing x–y" without "of N" (new key `pagination.showing_range`, 7 locales), Previous / Next only, and the next URL while a next page exists. The peer hides the stale "of N" line when a response has none.
+- Without the new options the pagination markup is byte-identical to 2.76 (fixtures `tests/Fixtures/bc-2.76`), so hosts need no action.
+
+## [2.76.0] - 2026-11-27
+
+### Added
+
+- `partials/_edge_tab.html.twig` (button variant): the tab's inner markup is now a Twig `content` block (override it with `embed`) and a `content` variable (trusted markup, for `include`) replaces the icon span; the new `wrap` option (default true) set to false prints the button alone, without the positioned `.nowo-ui-edge-tab` slot (`class` and `testid` then go on the button). Classes, `title` / `aria-label`, `pinned` and `attr` are kept and the default output is byte-identical, so hosts need no action. See [USAGE.md](USAGE.md#page-edge-tab-and-route-links).
+
+## [2.75.0] - 2026-11-27
+
+### Added
+
+- Dates for people: `Nowo\UiKitBundle\Date\DateFormatterInterface::format(DateTimeInterface $date, string $kind = 'datetime', bool $zone = false): string` with the kinds `date`, `datetime`, `datetime_seconds`, `time` and `month` (`KINDS`; any other kind throws `InvalidArgumentException`). The default `IsoDateFormatter` (service `nowo_ui_kit.date_formatter`, aliased to the interface) keeps the fixed ISO-style output (`Y-m-d`, `Y-m-d H:i`, `Y-m-d H:i:s`, `H:i`, `Y-m`, plus ` T` with `$zone`), so nothing changes until a host aliases the interface to its own formatter. Day kinds are printed in the zone of the value (a calendar day keeps its day). New Twig filters `nowo_date(kind, zone)` (text) and `nowo_time_tag(kind, zone, attributes)` (`<time datetime="ISO-8601" title="…">text</time>`, every value escaped, `data-no-relative` on day kinds), which read values like `|date` (a date object, an int, float or digit-string timestamp, a date string) and print nothing for null or ''. The time kinds are moved to Twig's time zone; the day kinds never move a date object, so a calendar day keeps its day for readers west of UTC. `nowo_time_tag` attributes are compared lower-case and refuse event handlers (`on*`), `style`, URL attributes, the tag's own attributes, duplicates and non-scalar values (`InvalidArgumentException`). The demo shows both filters on the catalogue's data display page. Stateless, safe in worker mode. See [USAGE.md](USAGE.md#dates-for-people-275).
 
 ## [2.74.1] - 2026-11-25
 
@@ -3666,7 +3703,7 @@ Supersedes 1.17.3: same runtime code and CSS, release gate hardened so the tagge
 - **Twig namespace** `NowoUiKitBundle` with application override path support (REQ-TWIG-001/002).
 - Kitchen sink demo template and minimal Symfony 8 demo under `demo/symfony8`.
 
-[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.74.1...HEAD
+[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.78.0...HEAD
 [1.10.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.4...v1.10.0
 [1.8.4]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.3...v1.8.4
 [1.4.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.3.0...v1.4.0

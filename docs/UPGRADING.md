@@ -3,6 +3,10 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.78.0](#to-2780)
+- [To 2.77.0](#to-2770)
+- [To 2.76.0](#to-2760)
+- [To 2.75.0](#to-2750)
 - [To 2.74.1](#to-2741)
 - [To 2.74.0](#to-2740)
 - [To 2.73.0](#to-2730)
@@ -182,6 +186,50 @@
 
 - `Nowo\UiKitBundle\Test\StubHost::NAMESPACE` is now `StubHost::TWIG_NAMESPACE` (PHP 8.6 deprecates `namespace` as a
   class constant name). Rename it in your page contract tests if you used it.
+
+## To 2.78.0
+
+From **2.77.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+## To 2.77.0
+
+From **2.76.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+## To 2.76.0
+
+From **2.75.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+## To 2.75.0
+
+From **2.74.1**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+From **2.74.1**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+No action needed, and no breaking change. The release adds `Nowo\UiKitBundle\Date\DateFormatterInterface` (default
+`IsoDateFormatter`, the same ISO-style text as before) and the Twig filters `nowo_date` and `nowo_time_tag`. To show
+your people's own date order, clock and time zone on kit pages, alias the interface to your own formatter (see
+[USAGE.md](USAGE.md#dates-for-people-275)). A host Twig filter already named `nowo_date` or `nowo_time_tag` would
+clash with the new ones; rename it.
 
 ## To 2.74.1
 

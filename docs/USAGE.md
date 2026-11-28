@@ -21,6 +21,7 @@
 - [Detail pages (2.21)](#detail-pages-221)
 - [Live item attributes (2.23)](#live-item-attributes-223)
 - [Pagination modes (2.23)](#pagination-modes-223)
+  - [Keyset cursors with infinite scroll (2.77)](#keyset-cursors-with-infinite-scroll-277)
 - [Provider-dependent fields (2.23)](#provider-dependent-fields-223)
 - [Host chrome (1.17, opt-in)](#host-chrome-117-opt-in)
   - [Responsive table](#responsive-table)
@@ -97,6 +98,7 @@
   - [Feedback and overlays](#feedback-and-overlays)
   - [Navigation patterns](#navigation-patterns)
 - [One-time secrets (2.69)](#one-time-secrets-269)
+- [Dates for people (2.75)](#dates-for-people-275)
 - [Feature bundles](#feature-bundles)
 - [Demo platform shell (2.60)](#demo-platform-shell-260)
 - [Kitchen sink](#kitchen-sink)
@@ -905,6 +907,70 @@ $pagination = Pagination::fromRequest($request, $total)->withMode('responsive', 
   links go through the fragment filter ("Fragment trust" below), nested `<template>` content included, and also lose
   `srcdoc` and script URLs of `src`, `data` and `poster`.
 
+### Keyset cursors with infinite scroll (2.77)
+
+By default each "Load more" fetch is the next page by number: the query reads `OFFSET (page - 1) * perPage` and counts
+the whole filtered set again for the "Showing x–y of N" line, which the peer throws away. For large lists, give the
+next request a **cursor** (the sort key and id of the last row) and skip the count on the follow-up fetches:
+
+```php
+use Nowo\UiKitBundle\View\Pagination;
+use Nowo\UiKitBundle\View\PaginationRequest;
+
+$perPage = 25;
+$page = max(1, $request->query->getInt('page', 1));
+// The cursor comes from the client: verify it (signature, shape, row still there) and fall back to the offset
+$cursor = $this->cursors->decode($request->query->get('after'));
+$rows = null !== $cursor
+    ? $repository->after($filters, $cursor, $perPage + 1)                 // WHERE (sort, id) < (:sort, :id) … LIMIT 26
+    : $repository->page($filters, ($page - 1) * $perPage, $perPage + 1);  // OFFSET fallback (first page, reload)
+$hasNext = \count($rows) > $perPage;
+$rows = \array_slice($rows, 0, $perPage);
+
+$pagination = PaginationRequest::isLoadMore($request)
+    // "Load more" fetch: no COUNT(*), no "of N" line, the next URL while a next page exists
+    ? Pagination::progressiveFetch($page, $perPage, $hasNext, query: $filters)
+    : Pagination::fromRequest($request, $repository->count($filters), $perPage)->withMode('infinite');
+
+// Always declare the cursor name, also on the last page, so no other link keeps a stale cursor
+$pagination = $pagination->withNextQuery($hasNext ? ['after' => $this->cursors->encode(end($rows))] : [], ['after']);
+
+return PaginationRequest::vary($this->render('orders/index.html.twig', ['pagination' => $pagination]));
+```
+
+- `withNextQuery(array $query, ?array $cursorParams = null)` merges `$query` **only** into the next URL: the peer's
+  `data-nowo-ui-pagination-next` and the pager's Next link. The page numbers, Previous and the per-page links are
+  unchanged, and the page parameter still moves to `page + 1`, so the next URL is
+  `/orders?q=x&per_page=25&page=3&after=…`. The URL is built server-side from the current route (or `route`) with the
+  router, which escapes the cursor; the peer only follows that URL and never builds one from attributes.
+- Values are scalars cast to strings (null drops the key, up to 2048 bytes each); arrays, objects and the page /
+  per-page parameter names are refused. The kit treats the cursor as an **opaque string**: it never reads, signs or
+  validates it. Hosts must sign it (or validate its shape) and treat a malformed, tampered or stale cursor as "no
+  cursor" (fall back to the offset of `page`), and the query must still apply the user's access rules.
+- `cursorParams` (default: the keys of `$query`) are the query parameters the peer **removes from the address bar**
+  when it rewrites `?page=` with `history.replaceState`, printed as `data-nowo-ui-pagination-cursor-params="after"`.
+  A reload or a shared link then lands on `?page=N` (offset), never in the middle of a cursor walk.
+- The next-query and cursor names are also removed from every other link (Previous, page numbers, per page, the
+  compact per-page form), so after a full-page Next (`?page=2&after=X`, no JavaScript or the `pager` side of
+  `responsive`) `fromRequest()`'s query does not leave the stale `after=X` on them. Pass the cursor names on the last
+  page too (`withNextQuery([], ['after'])`). Never reuse a filter name as a cursor name: it would be dropped from
+  those links and from the address bar.
+- `PaginationRequest::isLoadMore($request)` is true when the request carries `X-Nowo-Ui-Pagination: 1`, the header the
+  peer sends with every fetch. It is a hint to skip work, not an authorisation: anyone can send it. A response whose
+  body depends on it must send `Vary: X-Nowo-Ui-Pagination` (`PaginationRequest::vary($response)` adds it once),
+  otherwise an HTTP cache can serve the "Load more" variant to a normal navigation of the same URL, or the reverse.
+- `Pagination::progressiveFetch(page, perPage, hasNext, route, query, routeParams, pageParam, perPageParam, mode)` (mode
+  `infinite` by default) and `$pagination->withoutTotal(bool $hasNext)` build a pagination without a row count
+  (`totalKnown` false, `total` 0). The partials then print "Showing x–y" without "of N" (nothing on an empty page),
+  Previous / Next without page numbers or the per-page selector (the compact variant: no "Page n of m"), and the next
+  URL only while `hasNext`. A direct include of the partial should pass `item_count` (the rows actually rendered):
+  without a total the default is a full page, so a short last page would read "Showing 51–75" for 60 rows (the list
+  scaffold passes it). The page is clamped so `offset()` and `page + 1` stay integers. The peer hides the stale "of N" line of the first page when a response has no info line,
+  and shows "Load more" while a next URL exists.
+- Partial variables for 1.x includes: `next_query` and `cursor_params` on `pagination` / `pagination_compact`.
+- Order by a unique, stable key (`ORDER BY sort DESC, id DESC`) so equal sort values never repeat or vanish between
+  fetches.
+
 ## Provider-dependent fields (2.23)
 
 Fields that only apply to one value of another field (SMTP host for `smtp`, API key for `ses`) are hidden — never
@@ -1114,6 +1180,21 @@ page has other edge tabs; or set `--nowo-ui-edge-tab-top` / `--nowo-ui-edge-tab-
 flow instead), `class`, `testid`; 2.12.1: `attr` (extra attributes: `true` bare, `false` / `null` omitted, `on*` dropped);
 2.13: `button` (a `<button type="button">` instead of the link, `href` not needed — the [guided tour](#guided-tour)
 tab; `attr` then wires it, e.g. `{'data-action': …}`).
+
+2.76: on the `button` variant, `content` replaces the icon span and `wrap: false` prints the button alone (no positioned
+`.nowo-ui-edge-tab` slot), e.g. for a tab that hangs off a sliding drawer; `class` and `testid` then go on the button.
+The inner markup is the `content` block, so use `embed` to fill it with your own markup (an `include` can pass the
+`content` variable instead, trusted markup printed raw). Classes, `title` / `aria-label`, `pinned` and `attr` are kept;
+with no override the output is unchanged.
+
+```twig
+{% embed '@NowoUiKitBundle/partials/_edge_tab.html.twig' with {button: true, label: 'Details', wrap: false, attr: {'aria-expanded': 'false'}} only %}
+    {% block content %}
+        <span class="nowo-ui-edge-tab__icon" aria-hidden="true">{{ include('@NowoUiKitBundle/components/_icon.html.twig', {name: 'view'}, false) }}</span>
+        <span class="sr-only">Details</span>
+    {% endblock %}
+{% endembed %}
+```
 
 `nowo_ui_route_link(route = current route)` returns `{url, path, testid, prefix}` (or `null`) from the
 `nowo_ui_kit.route_links` map ([CONFIGURATION.md](CONFIGURATION.md#route-links)): a key matches the route itself or
@@ -2846,6 +2927,9 @@ follows the server once saved. Two drivers share one core (`nowo-ui-remote-form-
 `js/nowo-ui-dialog.js` (in the default `scripts` list) and the `remote-form-dialog` Stimulus peer
 ([STIMULUS](STIMULUS.md#remote-form-dialog-228)).
 
+2.78: fragments in the dialog use `data-confirm` (the `confirm` runtime), so a `scripts` list that holds `dialog`
+gets `confirm` appended by itself: `{script_names: ['dialog', 'toast']}` prints `dialog`, `toast` and `confirm`.
+
 ```twig
 {# IIFE driver #}
 <a href="{{ path('monitor_edit', {id: monitor.id}) }}"
@@ -2876,8 +2960,8 @@ public function edit(Request $request, Monitor $monitor, RemoteDialogResponder $
 | Step | Contract |
 | --- | --- |
 | Load | `GET <href>` with `X-Nowo-Dialog: 1`, `X-Requested-With: XMLHttpRequest`, `Accept: text/html`; `mode: 'same-origin'`, `credentials: 'same-origin'`, `redirect: 'manual'`. A `200` HTML **fragment** fills the body (a whole document, another status, a redirect or a network error closes the dialog and follows the link) |
-| Submit | Only `method="post"` forms with a same-origin action (others, and forms with `data-nowo-ui-remote-form-native`, submit normally), like a native submit: `new FormData(form, submitter)`, and the submitter's `formaction` / `formmethod` / `formenctype` win (a `formaction` must be same-origin too; `formmethod="get"` or `formenctype="text/plain"` submit normally). A form without `action` posts to the URL loaded in the dialog, not to the host page |
-| Saved | `204`, or a **2xx** answer with a **valid** `X-Nowo-Redirect` (the header is ignored on other statuses): the cancelable `saved` event, then close and go there (reload without a valid target). A 3xx answer counts as saved without a target (the flash is still in the session, the reloaded page shows it) |
+| Submit | Only `method="post"` forms with a same-origin action (others, and forms with `data-nowo-ui-remote-form-native`, submit normally), like a native submit: `new FormData(form, submitter)` (2.78: built before the buttons are disabled; a manual append of the submitter's `name=value` where the second argument is unsupported), and the submitter's `formaction` / `formmethod` / `formenctype` win (a `formaction` must be same-origin too; `formmethod="get"` or `formenctype="text/plain"` submit normally). A form without `action` posts to the URL loaded in the dialog, not to the host page |
+| Saved | `204`, or a **2xx** answer with a **valid** `X-Nowo-Redirect` (the header is ignored on other statuses): the cancelable `saved` event, then close and go there (reload without a valid target). 2.78: a target that is the current page with another hash only (same origin, path and query, e.g. `/x/access#browser-keys` on `/x/access`) reloads the page at that hash instead, since `location.assign()` would only scroll. A 3xx answer counts as saved without a target (the flash is still in the session, the reloaded page shows it) |
 | Invalid | `422` or a `200` fragment: re-rendered; focus on the first `[aria-invalid="true"]` (then `invalid_selector`), else the title |
 | Error | `401` / `403` / `5xx` / network: the typed form stays, with one `role="alert"` line on top |
 | Close | Escape (a Tom Select dropdown, popover or nested dialog inside closes first), the close button, `[data-nowo-ui-dialog-close]`, the backdrop only with `backdrop_close: true` (default `false`: a stray click never loses a typed form). The request is aborted, the body emptied (Stimulus controllers of the fragment disconnect) and focus returns to the opener |
@@ -4125,7 +4209,7 @@ items (`<details>` menus and free `content` panels are left alone):
 | Value | Markup |
 | --- | --- |
 | `null` (default) | As 2.27: toggle `aria-haspopup="menu"`, a plain list |
-| `menu` | APG menu button: toggle `aria-haspopup="menu"` + `aria-controls`, panel `role="menu"` labelled by the toggle, `li role="none"`, items `role="menuitem"` `tabindex="-1"`; `nowo-ui-popover.js` adds ArrowDown / ArrowUp on the toggle (open on the first / last item), ArrowDown / ArrowUp / Home / End roving focus, Tab closes |
+| `menu` | APG menu button: toggle `aria-haspopup="menu"` + `aria-controls`, panel `role="menu"` labelled by the toggle, `li role="none"`, items `role="menuitem"` `tabindex="-1"` (2.78: Action entries too, and the `<form>` of a POST Action `role="none"`); `nowo-ui-popover.js` adds ArrowDown / ArrowUp on the toggle (open on the first / last item), ArrowDown / ArrowUp / Home / End roving focus, Tab closes |
 | `disclosure` | No `aria-haspopup`; toggle `aria-controls` the panel (a list of links and buttons) |
 
 Use `menu` for action menus (`page_actions`, the split header's "more"), `disclosure` for navigation lists. UiKit 3.0
@@ -4699,6 +4783,71 @@ Options: `secret` (required), `label`, `hint`, `secret_id` (partial-scoped; `-la
 **Limits** (say so on the page): the runtime cannot clear the system clipboard, nor what the user already
 saw or pasted; a short flash of the plain value is possible before the deferred script runs (it is the progressive
 enhancement baseline).
+
+## Dates for people (2.75)
+
+A date a person reads (a "last run" line, a summary, an expiry warning) goes through
+`Nowo\UiKitBundle\Date\DateFormatterInterface`, so it follows the reader's preferences when the host has them. A
+machine value (`datetime` and `data-sort-value` attributes, keys, URL parameters, comparisons, CSV, logs) keeps a fixed
+format (`|date('Y-m-d')`, `DateTimeInterface::ATOM`).
+
+```php
+interface DateFormatterInterface
+{
+    // Kinds: DATE 'date', DATETIME 'datetime', DATETIME_SECONDS 'datetime_seconds', TIME 'time', MONTH 'month' (KINDS).
+    public function format(DateTimeInterface $date, string $kind = self::DATETIME, bool $zone = false): string;
+}
+```
+
+- **Default**: `IsoDateFormatter` (service `nowo_ui_kit.date_formatter`, aliased to the interface) prints the fixed
+  ISO-style output: `2026-11-27`, `2026-11-27 16:14`, `2026-11-27 16:14:05`, `16:14`, `2026-11`, plus the zone's
+  abbreviation with `$zone` (`2026-11-27 16:14 UTC`), in the zone the date carries. A host without its own formatter
+  sees exactly what the kits printed before.
+- **A kind outside the list** throws `InvalidArgumentException`.
+- **Time zones**: the kinds with a time are instants, and a host formatter may show them in the reader's zone. `date` and
+  `month` are printed in the zone of the value, never moved, so a calendar day stored as midnight UTC (an expiry date)
+  is the same day for every reader. To show the local day of an instant, convert it to the reader's zone first.
+- **Worker mode**: the formatter is one service for every request. A host formatter reads the reader (locale, clock,
+  zone) on each call and keeps nothing between calls.
+
+### Host formatter
+
+```yaml
+# config/services.yaml
+services:
+    Nowo\UiKitBundle\Date\DateFormatterInterface: '@App\Format\ReaderDateFormatter'
+```
+
+Every kit page that formats through the interface (PHP services and the Twig filters) then follows it.
+
+### Twig filters
+
+```twig
+{{ run.finishedAt|nowo_date }}                   {# 2026-11-27 16:14 #}
+{{ run.finishedAt|nowo_date('date') }}           {# 2026-11-27 #}
+{{ run.finishedAt|nowo_date('datetime', true) }} {# 2026-11-27 16:14 UTC #}
+
+{{ run.finishedAt|nowo_time_tag }}
+{# <time datetime="2026-11-27T16:14:00+00:00" title="2026-11-27 16:14 UTC">2026-11-27 16:14</time> #}
+{{ secret.expiresOn|nowo_time_tag('date', false, {class: 'muted', 'data-testid': 'expiry'}) }}
+{# <time datetime="2026-11-27" data-no-relative="" class="muted" data-testid="expiry">2026-11-27</time> #}
+```
+
+- `nowo_date(kind = 'datetime', zone = false)`: the text, escaped by autoescape like any string.
+- `nowo_time_tag(kind = 'datetime', zone = false, attributes = {})`: `<time>` markup. With a time kind, `datetime` is the
+  ISO-8601 instant and `title` the date and time with the zone (`datetime_seconds` keeps the seconds); with `date` or
+  `month`, `datetime` is the day (`2026-11-27`) or month (`2026-11`), there is no title and `data-no-relative` marks it
+  (a script that turns `<time>` into "5 min ago" leaves a day alone). Every value is HTML-escaped by the filter, which
+  is marked safe for HTML: do not add `|raw` or `|e`. Extra attributes: names are compared lower-case, values are
+  scalars (null skips one). These throw `InvalidArgumentException`: an invalid name, event handlers (`on*`), `style`,
+  URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`), the tag's own `datetime`, `title` and
+  `data-no-relative`, a name given twice, and an array or object value.
+- Both read the value like `|date`: a `DateTimeInterface` (an immutable copy, the object is never changed), a
+  timestamp (int, float or digit string) or a date string. The time kinds are moved to Twig's time zone
+  (`twig.date.timezone`, or the one the host sets per request). The day kinds never move a `DateTimeInterface`, so
+  `{{ secret.expiresOn|nowo_time_tag('date') }}` keeps the stored day for readers west of UTC; a timestamp is an
+  instant and takes Twig's zone, and a string without an offset is read in Twig's zone. `null` and `''` print nothing
+  (never "now"). Any other value throws.
 
 ## Feature bundles
 

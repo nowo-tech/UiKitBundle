@@ -414,7 +414,10 @@ in the nearest ancestor. Runtime state: `data-nowo-ui-pagination-active` (`pager
 `data-nowo-ui-pagination-loading`, `aria-busy` on the rows. Event: `nowo-ui:rows-appended` on the rows region (bubbles;
 detail `{rows, page, url}`). Request header `X-Nowo-Ui-Pagination: 1`. Imported rows, confirm dialogs and pager links go
 through the fragment filter (audit GT-I6), nested `<template>` content included, plus `srcdoc` and script URLs of `src`,
-`data` and `poster`. See [USAGE](USAGE.md#pagination-modes-223).
+`data` and `poster`. 2.77: `-cursor-params` (space-separated query parameter names, e.g. keyset cursors) are dropped
+from the address written by `history.replaceState`; the peer still only follows the server-built `-next` URL
+(same-origin only). A response without an info line (no total) hides the old one. See
+[USAGE](USAGE.md#pagination-modes-223) and [keyset cursors](USAGE.md#keyset-cursors-with-infinite-scroll-277).
 
 ## Visible when (2.23)
 
@@ -687,6 +690,7 @@ attributes). Contract and server side: [USAGE — Remote form dialog](USAGE.md#r
 | Value | `closeOnBackdrop` | Default `false` |
 | Action | `open` (on an opener link: `href`, optional `data-remote-form-dialog-title`), `close`, `submit` | Modified clicks (Ctrl / Cmd / Shift / middle) keep the browser's new tab |
 | Event | `remote-form-dialog:loaded`, `:invalid`, `:saved` (cancelable), `:step` (2.33, cancelable, `{url, status}`), `:failed`, `:closed` | Same details as the IIFE events; `:step` = a `204` + `X-Nowo-Dialog-Location` answer, the next step loads into the same dialog ([USAGE](USAGE.md#multi-step-flows-233)) |
+| Submit | `submit` action | 2.78: the clicked submitter's `name=value` is posted (the `FormData` is built before the buttons are disabled) and its `formaction` / `formmethod` / `formenctype` win. A saved answer whose `X-Nowo-Redirect` is the current page with another hash only reloads the page at that hash (`assign()` would only scroll); `:saved` stays cancelable |
 | Value | `delegate` (2.70) | Default `false`. `true` (the shell with `runtime: 'stimulus'`): the controller sits on the `<dialog>` and opens it from every IIFE-style opener of the page (`data-nowo-ui-dialog-open="<dialog id>"` + `data-nowo-ui-dialog-src` + `data-nowo-ui-dialog-form`, title `data-nowo-ui-dialog-title`); unset values come from the dialog's `data-nowo-ui-remote-form-*` settings; events are also dispatched as `nowo-ui:remote-form:*` ([USAGE](USAGE.md#stimulus-runtime-270)) |
 | Reopen | `data-nowo-ui-remote-form-reopen-*` on the dialog (2.73) | On connect, a dialog whose page URL carries a safe-listed reopen query (`remote_dialog.direct_get`) opens on that route once, the parameter leaves the history entry, and a failed load shows the alert instead of following the URL ([USAGE](USAGE.md#remote-dialog-content-opened-directly-273)) |
 | Owner | `data-nowo-ui-runtime-owner="stimulus"` (2.70) | Set on the dialog while connected: `js/nowo-ui-dialog.js` then leaves it alone. The controller closes on `[data-nowo-ui-dialog-close]` itself |
