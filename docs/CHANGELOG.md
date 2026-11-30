@@ -169,6 +169,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Spec Kit code inventory re-audited at 479/479 source files up to 2.79.0 (`View/PaginationRequest.php` mapped).
 
+### Changed
+
+- Demo: Symfony 8.2.
+
+
 ## [2.79.0] - 2026-11-28
 
 ### Changed

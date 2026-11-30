@@ -5,15 +5,15 @@
     "require": {
         "nowo-tech/ui-kit-bundle": "dev-main as 1.2.99",
         "php": ">=8.4,<8.6",
-        "symfony/asset": "8.1.*",
-        "symfony/console": "8.1.*",
-        "symfony/dotenv": "8.1.*",
-        "symfony/framework-bundle": "8.1.*",
-        "symfony/routing": "8.1.*",
-        "symfony/runtime": "8.1.*",
-        "symfony/translation": "8.1.*",
-        "symfony/twig-bundle": "8.1.*",
-        "symfony/yaml": "8.1.*",
+        "symfony/asset": "8.2.*",
+        "symfony/console": "8.2.*",
+        "symfony/dotenv": "8.2.*",
+        "symfony/framework-bundle": "8.2.*",
+        "symfony/routing": "8.2.*",
+        "symfony/runtime": "8.2.*",
+        "symfony/translation": "8.2.*",
+        "symfony/twig-bundle": "8.2.*",
+        "symfony/yaml": "8.2.*",
         "twig/extra-bundle": "^3.12",
         "twig/string-extra": "^3.12"
     },
@@ -54,12 +54,12 @@
         "nowo-tech/hot-reload-bundle": "^1.4",
         "nowo-tech/twig-inspector-bundle": "*",
         "phpunit/phpunit": "^10.5 || ^11.0",
-        "symfony/debug-bundle": "^7.4 || ^8.0",
-        "symfony/web-profiler-bundle": "^7.4 || ^8.0"
+        "symfony/debug-bundle": "^7.4 || ^8.2",
+        "symfony/web-profiler-bundle": "^7.4 || ^8.2"
     },
     "extra": {
         "symfony": {
-            "require": "8.1.*"
+            "require": "8.2.*"
         }
     }
 }
