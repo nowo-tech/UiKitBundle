@@ -7911,14 +7911,24 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   initial-value: 0px;
 }
 
+/* Registered so the runtime reads it in px (the reveal inset is the wider of the button and the fade). */
+@property --nowo-tabs-fade-size {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 .nowo-ui-tabs-overflow {
   position: relative;
   min-width: 0;
   max-width: 100%;
-  margin-bottom: var(--nowo-ui-tabs-overflow-margin, 1rem);
+  margin-bottom: var(--nowo-ui-tabs-overflow-margin, 0);
 }
 
-.nowo-ui-page-header__nav > .nowo-ui-tabs-overflow {
+/* The row keeps its framework's own bottom margin (Bootstrap / semantic 1rem, Tailwind mb-3 0.75rem), as in 2.79: it
+   collapses through the wrapper, so the buttons span the row only. In the page header it is 0, as in 2.79. */
+.nowo-ui-page-header__nav > .nowo-ui-tabs-overflow,
+.nowo-ui-page-header__nav > .nowo-ui-tabs-overflow > .nowo-ui-tabs {
   margin-bottom: 0;
 }
 
@@ -7930,11 +7940,8 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   flex-wrap: nowrap !important;
   overflow-x: auto !important;
   overflow-y: hidden !important;
-  margin-top: 0 !important;
-  margin-bottom: 0 !important;
   overscroll-behavior-inline: contain;
-  scrollbar-width: none;
-  scroll-padding-inline: var(--nowo-ui-tabs-overflow-button-size, 2.5rem);
+  scroll-padding-inline: max(var(--nowo-ui-tabs-overflow-button-size, 2.5rem), var(--nowo-tabs-fade-size));
   mask:
     linear-gradient(black, black) no-clip subtract,
     linear-gradient(to var(--nowo-tabs-fade-dir), black, transparent) var(--nowo-tabs-fade-start-pos) 0 / var(--nowo-tabs-fade-start) 100% no-repeat no-clip,
@@ -7944,7 +7951,13 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   animation-range: 0 var(--nowo-tabs-fade-size), calc(100% - var(--nowo-tabs-fade-size)) 100%;
 }
 
-.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip]::-webkit-scrollbar {
+/* The scrollbar is hidden only once the runtime runs (its buttons replace it); without the script the native one stays,
+   so a mouse without a horizontal wheel can still reach every tab. */
+.nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-ready] > [data-nowo-ui-tabs-overflow-strip] {
+  scrollbar-width: none;
+}
+
+.nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-ready] > [data-nowo-ui-tabs-overflow-strip]::-webkit-scrollbar {
   display: none;
 }
 

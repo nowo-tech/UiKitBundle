@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const KEY = Symbol.for('nowo-ui.tabs-overflow.bound');
 
@@ -19,6 +19,10 @@ const MARKUP = `<div data-nowo-ui-tabs-overflow="scroll_buttons">
  * the page-wide bound flag itself, so the result does not depend on the test order or on other files in the worker.
  */
 describe('nowo-ui-tabs-overflow start-up', () => {
+  beforeEach(() => {
+    delete (window as unknown as Record<symbol, unknown>)[KEY];
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

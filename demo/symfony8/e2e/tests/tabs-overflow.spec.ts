@@ -118,11 +118,18 @@ test.describe('tab overflow buttons (2.80)', () => {
   test('the current tab is in view on load and a focused hidden tab scrolls into view', async ({ page }) => {
     await open(page, 700);
     const r = root(page, 'primary');
+    // In view and not under a shown chevron button (every engine: WebKit's own focus reveal must not undo it).
     const inView = (link: Locator): Promise<boolean> =>
       link.evaluate((a) => {
         const s = a.parentElement!.getBoundingClientRect();
         const b = a.getBoundingClientRect();
-        return b.left >= s.left - 1 && b.right <= s.right + 1;
+        const covered = [...a.closest('.nowo-ui-tabs-overflow')!.querySelectorAll<HTMLElement>('[data-nowo-ui-tabs-overflow-button]')]
+          .filter((button) => !button.hidden)
+          .some((button) => {
+            const c = button.getBoundingClientRect();
+            return b.left < c.right - 1 && b.right > c.left + 1;
+          });
+        return b.left >= s.left - 1 && b.right <= s.right + 1 && !covered;
       });
     expect(await inView(strip(r).locator('[aria-current="page"]'))).toBe(true);
     const last = strip(r).locator('a').last();

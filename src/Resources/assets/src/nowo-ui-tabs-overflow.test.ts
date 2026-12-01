@@ -264,6 +264,49 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(root.hasAttribute(mod.READY)).toBe(true);
       mod.adoptAll(root);
     });
+
+    it('observes tabs added later, re-syncs on a relabelled tab or a button hidden by a morph, and releases removed rows', async () => {
+      const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+      const { root, strip, end } = mount();
+      mod.adopt(root);
+      expect(observed.length).toBe(9);
+      const added = document.createElement('a');
+      added.className = 'nowo-ui-tabs__item';
+      strip.appendChild(added);
+      await tick();
+      expect(observed).toContain(added);
+      expect(observed.length).toBe(10);
+      // A morph writes the server's `hidden` back on a button while tabs are still hidden on its side.
+      end.hidden = true;
+      await tick();
+      frames.run(16);
+      expect(end.hidden).toBe(false);
+      // A relabelled tab (text node change) re-measures the row.
+      Object.defineProperty(strip, 'scrollWidth', { configurable: true, get: () => 300 });
+      strip.querySelector('a')!.firstChild!.nodeValue = 'Renamed';
+      await tick();
+      frames.run(32);
+      expect(end.hidden).toBe(true);
+      // Removed (with a hover scroll running): released, observed again when put back.
+      Object.defineProperty(strip, 'scrollWidth', { configurable: true, get: () => 800 });
+      mod.sync(root);
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+      mod.startHover(end);
+      const host = root.parentElement!;
+      root.remove();
+      await tick();
+      expect(unobserved).toContain(strip);
+      expect(unobserved).toContain(added);
+      expect(mod.isHovering(end)).toBe(false);
+      observed.length = 0;
+      host.appendChild(root);
+      await tick();
+      expect(observed).toContain(strip);
+      // A row still in the document is not released.
+      mod.release(root);
+      expect(root.hasAttribute(mod.READY)).toBe(true);
+      now.mockRestore();
+    });
   });
 
   describe('click paging', () => {
@@ -440,6 +483,22 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(mod.isHovering(end)).toBe(false);
       mod.stopHover(end);
     });
+
+    it('a window blur or a hidden page stops every hover scroll; a visible page does not', () => {
+      const { root, end } = mount();
+      mod.adopt(root);
+      enter(end);
+      window.dispatchEvent(new Event('blur'));
+      expect(mod.isHovering(end)).toBe(false);
+      enter(end);
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(mod.isHovering(end)).toBe(true);
+      hidden.mockReturnValue(true);
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(mod.isHovering(end)).toBe(false);
+      hidden.mockRestore();
+    });
   });
 
   describe('focus and current tab into view', () => {
@@ -462,25 +521,56 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(other.scrollBy).not.toHaveBeenCalled();
     });
 
-    it('scrolls a focused hidden tab into view (smooth; jump under reduced motion)', () => {
+    it('scrolls a focused hidden tab into view on the next frame, instantly (WebKit cancels a smooth one)', () => {
       const { root, strip, scrollBy } = mount();
       mod.adopt(root);
       const tabs = root.querySelectorAll<HTMLElement>('nav a');
       tabs[4].focus();
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 240, behavior: 'smooth' });
+      expect(scrollBy).not.toHaveBeenCalled();
       frames.run(16);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 240, behavior: 'auto' });
+      frames.run(32);
       // Now 240: tab 1 (100–200) is under the start button (240 + 40): back to 100 - 40.
-      setMotion(true);
       tabs[1].focus();
+      frames.run(48);
       expect(scrollBy).toHaveBeenLastCalledWith({ left: -180, behavior: 'auto' });
       expect(strip.scrollLeft).toBe(60);
+    });
+
+    it('skips the reveal when the focus moved on or the row left before the frame', () => {
+      const { root, scrollBy } = mount();
+      mod.adopt(root);
+      const tabs = root.querySelectorAll<HTMLElement>('nav a');
+      tabs[4].focus();
+      tabs[4].blur();
+      frames.run(16);
+      tabs[5].focus();
+      root.remove();
+      frames.run(32);
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('stops clear of the edge fade when it is wider than the button', () => {
+      const { root, scrollBy } = mount();
+      mod.adopt(root);
+      const style = window.getComputedStyle(root);
+      vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'ltr', getPropertyValue: (name: string) => ('--nowo-tabs-fade-size' === name ? '60px' : '') } as unknown as CSSStyleDeclaration);
+      expect(mod.fadeSize(root)).toBe(60);
+      // Tab 4 (400–500); the end side shows its 40px button but the 60px fade is wider: 500 - (300 - 60).
+      root.querySelectorAll<HTMLElement>('nav a')[4].focus();
+      frames.run(16);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 260, behavior: 'auto' });
+      vi.mocked(window.getComputedStyle).mockReturnValue(style);
+      expect(mod.fadeSize(root)).toBe(0);
+      vi.mocked(window.getComputedStyle).mockRestore();
     });
 
     it('a tab wider than the space aligns its start', () => {
       const { root, scrollBy } = mount(MARKUP(-1, 2), { ...wide(), scrollWidth: 900, items: [[0, 100], [100, 800]] });
       mod.adopt(root);
       root.querySelectorAll<HTMLElement>('nav a')[1].focus();
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 100, behavior: 'smooth' });
+      frames.run(16);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 100, behavior: 'auto' });
     });
 
     it('reveals in right-to-left text', () => {
@@ -490,7 +580,8 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(scrollBy).toHaveBeenCalledWith({ left: -440, behavior: 'auto' });
       // Tab 0: content x 700 → physical 640–740; the start button is now shown on the right: min(740 - 260, 640 - 40).
       root.querySelectorAll<HTMLElement>('nav a')[0].focus();
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 480, behavior: 'smooth' });
+      frames.run(16);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 480, behavior: 'auto' });
     });
 
     it('ignores focus outside a strip', () => {

@@ -14,12 +14,15 @@
  *   unless `data-motion="full"`);
  * - hovering a button with a mouse scrolls continuously toward its side (not under reduced motion, not for touch or
  *   pen; it starts on a real mouse movement over the button, never on a button that reappears under a resting pointer);
- *   it stops when the pointer leaves, on press, or at the end, where the button hides. A focused button that
+ *   it stops when the pointer leaves, on press, at the end (where the button hides), when the window loses focus or
+ *   the page is hidden. A focused button that
  *   hides gives the focus to the edge tab on its side (never lost to <body>);
- * - a focused tab is scrolled into view (clear of the buttons), and the current tab (`aria-current`, the active class)
+ * - a focused tab is scrolled into view on the next frame, instantly (WebKit's own focus reveal would cancel a smooth
+ *   scroll), clear of the button or the fade on each side (the wider of the two), and the current tab (`aria-current`, the active class)
  *   is scrolled into view, without motion, when a strip is first seen;
- * - re-syncs on scroll, on resize (one `ResizeObserver` per strip and its tabs), and on DOM changes (a
- *   `MutationObserver` adopts strips added later: Turbo visits, morphs, Stimulus / Live Component re-renders).
+ * - re-syncs on scroll, on resize (one `ResizeObserver` for the strips and their tabs, tabs added later included), and
+ *   on DOM changes: a `MutationObserver` adopts strips added later (Turbo visits, morphs), re-measures a row whose
+ *   tabs, labels or button `hidden` state change, and releases rows removed from the document.
  *
  * Delegated listeners on the document; no inline styles in the markup, no inline handlers (CSP). State lives in
  * WeakMaps / the DOM only (nothing per request on the server side).
@@ -117,14 +120,24 @@ function scrollByX(strip: HTMLElement, delta: number, smooth: boolean): void {
   strip.scrollLeft += delta;
 }
 
-/** Width of the button overlay on a side (0 when hidden): a revealed tab stops clear of it. */
-function inset(root: Element, side: Side): number {
+/** Edge fade width of a strip in px (`--nowo-tabs-fade-size`, registered as a <length>, so computed in px). */
+export function fadeSize(strip: Element): number {
+  const value = Number.parseFloat(window.getComputedStyle(strip).getPropertyValue('--nowo-tabs-fade-size'));
+
+  return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * What covers a side of the strip while tabs are hidden there (0 when its button is hidden): the button overlay or
+ * the edge fade, whichever is wider (the CSS `scroll-padding-inline` uses the same max). A revealed tab stops clear of it.
+ */
+function inset(root: Element, strip: Element, side: Side): number {
   const button = buttonOf(root, side);
   if (!button || button.hidden) {
     return 0;
   }
 
-  return button.getBoundingClientRect().width;
+  return Math.max(button.getBoundingClientRect().width, fadeSize(strip));
 }
 
 /**
@@ -135,8 +148,8 @@ export function reveal(root: Element, strip: HTMLElement, item: HTMLElement, smo
   const box = strip.getBoundingClientRect();
   const rect = item.getBoundingClientRect();
   const rtl = isRtl(strip);
-  const leftInset = inset(root, rtl ? 'end' : 'start');
-  const rightInset = inset(root, rtl ? 'start' : 'end');
+  const leftInset = inset(root, strip, rtl ? 'end' : 'start');
+  const rightInset = inset(root, strip, rtl ? 'start' : 'end');
   let delta = 0;
   if (rect.left < box.left + leftInset) {
     delta = rect.left - (box.left + leftInset);
@@ -332,12 +345,20 @@ function onFocusIn(event: FocusEvent): void {
   }
   const root = strip.closest<HTMLElement>(ROOT);
   if (root) {
-    reveal(root, strip, el, !reducedMotion());
-    schedule(root);
+    // WebKit runs its own focus reveal after `focusin` and cancels a smooth scroll started here: reveal on the next
+    // frame, instantly (a focus move is a jump in every engine anyway).
+    requestAnimationFrame(() => {
+      if (root.isConnected && el.isConnected && document.activeElement === el) {
+        reveal(root, strip, el, false);
+        schedule(root);
+      }
+    });
   }
 }
 
 const adopted = new WeakSet<HTMLElement>();
+/** Strips and tabs the ResizeObserver already watches (tabs added later are observed on the next adoption). */
+const observed = new WeakSet<Element>();
 let resizer: ResizeObserver | null = null;
 
 function onResize(entries: ResizeObserverEntry[]): void {
@@ -345,6 +366,7 @@ function onResize(entries: ResizeObserverEntry[]): void {
     const root = entry.target.closest<HTMLElement>(ROOT);
     if (!root || !root.isConnected) {
       resizer?.unobserve(entry.target);
+      observed.delete(entry.target);
 
       return;
     }
@@ -352,21 +374,30 @@ function onResize(entries: ResizeObserverEntry[]): void {
   });
 }
 
-/** First sight of a root: observe its sizes, show the current tab (no motion), sync. Idempotent. */
+/** Observes the sizes of a strip and of its tabs that are not observed yet. */
+function observeSizes(strip: HTMLElement): void {
+  if (null === resizer && typeof ResizeObserver !== 'undefined') {
+    resizer = new ResizeObserver(onResize);
+  }
+  const observer = resizer;
+  if (!observer) {
+    return;
+  }
+  [strip, ...itemsOf(strip)].filter((el) => !observed.has(el)).forEach((el) => {
+    observed.add(el);
+    observer.observe(el);
+  });
+}
+
+/** First sight of a root: observe its sizes, show the current tab (no motion), sync. Later calls observe new tabs. */
 export function adopt(root: HTMLElement): void {
   const strip = stripOf(root);
   if (!strip) {
     return;
   }
+  observeSizes(strip);
   if (!adopted.has(root)) {
     adopted.add(root);
-    if (null === resizer && typeof ResizeObserver !== 'undefined') {
-      resizer = new ResizeObserver(onResize);
-    }
-    if (resizer) {
-      resizer.observe(strip);
-      itemsOf(strip).forEach((item) => resizer?.observe(item));
-    }
     sync(root);
     const current = itemsOf(strip).find((item) => item.matches(CURRENT));
     if (current) {
@@ -376,6 +407,22 @@ export function adopt(root: HTMLElement): void {
   sync(root);
 }
 
+/** A root that left the document: stop its hover scroll and its size observation (a root put back is adopted again). */
+export function release(root: HTMLElement): void {
+  if (root.isConnected) {
+    return;
+  }
+  adopted.delete(root);
+  root.querySelectorAll<HTMLElement>(BUTTON).forEach(stopHover);
+  const strip = stripOf(root);
+  if (strip) {
+    [strip, ...itemsOf(strip)].forEach((el) => {
+      observed.delete(el);
+      resizer?.unobserve(el);
+    });
+  }
+}
+
 export function adoptAll(scope: ParentNode = document): void {
   if (scope instanceof HTMLElement && scope.matches(ROOT)) {
     adopt(scope);
@@ -383,23 +430,46 @@ export function adoptAll(scope: ParentNode = document): void {
   scope.querySelectorAll<HTMLElement>(ROOT).forEach(adopt);
 }
 
+/** The roots in and around a node (a text node counts through its parent). */
+function rootsOf(node: Node): HTMLElement[] {
+  const el = node instanceof Element ? node : node.parentElement;
+  const around = el?.closest<HTMLElement>(ROOT);
+
+  return [...(around ? [around] : []), ...(el ? el.querySelectorAll<HTMLElement>(ROOT) : [])];
+}
+
+/**
+ * DOM changes: rows added later are adopted; a change inside a row (tabs added or removed, a relabelled tab, a morph that
+ * writes `hidden` back on a button) re-measures it and observes its new tabs; rows removed from the document are released.
+ */
 function onMutations(records: MutationRecord[]): void {
+  const touched = new Set<HTMLElement>();
   records.forEach((record) => {
-    record.addedNodes.forEach((node) => {
-      if (node instanceof HTMLElement) {
-        adoptAll(node);
-        const root = node.closest<HTMLElement>(ROOT);
-        if (root) {
-          adopt(root);
-        }
+    record.addedNodes.forEach((node) => rootsOf(node).forEach((root) => touched.add(root)));
+    rootsOf(record.target).forEach((root) => touched.add(root));
+    record.removedNodes.forEach((node) => {
+      if (node instanceof Element) {
+        [...(node.matches(ROOT) ? [node as HTMLElement] : []), ...node.querySelectorAll<HTMLElement>(ROOT)].forEach(release);
       }
     });
   });
+  touched.forEach((root) => {
+    if (root.isConnected) {
+      adopt(root);
+      schedule(root);
+    }
+  });
 }
 
-/** Ends every running hover scroll (Turbo snapshot, page hide). */
+/** Ends every running hover scroll (Turbo snapshot, page hide, window blur, hidden tab). */
 export function stopAll(): void {
   document.querySelectorAll<HTMLElement>(`${ROOT} ${BUTTON}`).forEach(stopHover);
+}
+
+function onVisibilityChange(): void {
+  if (document.hidden) {
+    stopAll();
+  }
 }
 
 let bound = false;
@@ -416,8 +486,16 @@ export function bindNowoUiTabsOverflow(): void {
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('turbo:before-cache', stopAll);
     window.addEventListener('pagehide', stopAll);
+    window.addEventListener('blur', stopAll);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(onMutations).observe(document.documentElement, { childList: true, subtree: true });
+      new MutationObserver(onMutations).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['hidden'],
+      });
     }
   }
   adoptAll();

@@ -44,13 +44,16 @@ the focused and the current tab in view. The existing `nowo-ui-edge-tabs.js` (pa
   `<button type="button" hidden>` with translated `aria-label` `tabs.overflow.previous` / `.next`, 7 locales, inline
   aria-hidden SVG), and `data-nowo-ui-tabs-overflow-strip` on the `<nav>`. No inline handlers or styles.
 - **FR-TABSOVERFLOW-003**: CSS: no wrap, horizontal scroll, hidden scrollbar, buttons absolutely positioned over the
-  edges (no layout shift), scroll-driven edge-fade mask with a runtime-attribute fallback, colours from tokens
+  edges (showing them never moves the tabs; the scrollbar is hidden only once the runtime is ready), scroll-driven edge-fade mask with a runtime-attribute fallback, colours from tokens
   (`--nowo-ui-tabs-overflow-*`), both levels, Bootstrap / Tailwind / semantic classes, every `data-tab-style`, RTL,
   forced colours.
 - **FR-TABSOVERFLOW-004**: Runtime `nowo-ui-tabs-overflow.js`: per-side visibility, hover continuous scroll (mouse only)
   stopping at the end, click paging (~85 % of the visible width), reduced motion = jump and no hover scroll, focused and
-  current tab scrolled into view (strip only), a focused button that hides hands the focus to the edge tab; delegated
-  listeners, `MutationObserver` adoption, `ResizeObserver`, `turbo:before-cache` stop; REQ-ASSETS-005 banner.
+  current tab scrolled into view (strip only; a focused tab on the next frame, instantly, for WebKit), clear of the
+  wider of the button and the fade, a focused button that hides hands the focus to the edge tab; delegated listeners,
+  `MutationObserver` adoption / re-measure (tabs, labels, button `hidden`) / release of removed rows, `ResizeObserver`
+  on the strip and every tab (later ones included), hover stopped on `turbo:before-cache`, `pagehide`, window `blur`
+  and a hidden page; REQ-ASSETS-005 banner. (Audit ZGO M1, M2, L1–L4, I1–I3, I6.)
 - **FR-TABSOVERFLOW-005**: The `scripts` partial appends `tabs-overflow` once when `theme.tabs_overflow` is not `none`;
   it is not in `nowo_ui_script_names()`.
 

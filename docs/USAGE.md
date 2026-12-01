@@ -4395,17 +4395,20 @@ nowo_ui_kit:
 The runtime is `js/nowo-ui-tabs-overflow.js`. With `theme.tabs_overflow: scroll_buttons` the `scripts` partial loads it
 by itself; a host that only passes the partial option adds it:
 `script_names: nowo_ui_script_names()|merge(['tabs-overflow'])`. It is CSP-safe (external file, the `scripts` partial's
-nonce, no inline handlers or styles) and binds by delegation, so Turbo visits, morphs and Stimulus / Live Component
-re-renders are covered (a `MutationObserver` adopts new rows, a `ResizeObserver` follows resizes).
+nonce, no inline handlers or styles) and binds by delegation. A `MutationObserver` adopts rows added later (Turbo
+visits, Turbo morphs, Stimulus re-renders), re-measures a row whose tabs or labels change or whose buttons get their
+`hidden` attribute written back by a morph, and releases rows removed from the page; a `ResizeObserver` follows the row
+and its tabs (tabs added later included). Covered by unit tests on DOM mutations; Live Component morphs were not tested
+in a real Live Component app.
 
 | What | Behaviour |
 | --- | --- |
-| Row | One line (`flex-wrap: nowrap`), scrolls sideways; the scrollbar is hidden, touch, trackpad and wheel-with-Shift still scroll it |
-| Buttons | `<button type="button">` before and after the `<nav>` ("Previous tabs" / "More tabs", key `tabs.overflow.previous` / `.next`, 7 locales). Rendered `hidden` and absolutely positioned over the row's edges: no layout shift when they show |
+| Row | One line (`flex-wrap: nowrap`), scrolls sideways; once the runtime runs the scrollbar is hidden (touch, trackpad and wheel-with-Shift still scroll it). Without the runtime the native scrollbar stays, so every tab stays reachable |
+| Buttons | `<button type="button">` before and after the `<nav>` ("Previous tabs" / "More tabs", key `tabs.overflow.previous` / `.next`, 7 locales). Rendered `hidden` and absolutely positioned over the row's edges, so showing or hiding them never moves the tabs. One shift can remain: with classic (non-overlay) scrollbars, an overflowing row loses its scrollbar's height when the runtime starts and hides it (overlay scrollbars — macOS, phones — have no height, so no shift) |
 | Visibility | A button shows only while tabs are hidden on its side, together with a fade on that edge (scroll-driven mask; without scroll-driven animations the runtime's `data-nowo-ui-tabs-overflow-start` / `-end` on the root drive it) |
-| Hover | Hovering a button with a mouse scrolls continuously toward its side; it stops when the pointer leaves or at the end, where the button hides |
+| Hover | Hovering a button with a mouse scrolls continuously toward its side; it stops when the pointer leaves, at the end (where the button hides), when the window loses focus or when the page is hidden |
 | Click / keyboard | Click, Enter or Space pages by about one visible width (85 %), smoothly; the buttons are in the Tab order |
-| Focus | A focused tab is scrolled into view clear of the buttons; the current tab (`aria-current="page"`) is scrolled into view, without motion, on load. A focused button that hides at the end gives the focus to the edge tab |
+| Focus | A focused tab is scrolled into view on the next frame, instantly (WebKit's own focus reveal cancels a smooth scroll), clear of the button or the edge fade, whichever is wider (`scroll-padding-inline` uses the same max); the current tab (`aria-current="page"`) is scrolled into view, without motion, on load. A focused button that hides at the end gives the focus to the edge tab |
 | Reduced motion | `prefers-reduced-motion: reduce` (or `data-motion="reduce"` on `<html>` / `<body>`): no hover scroll, no smooth scroll — a click jumps |
 | RTL | The sides are logical: "Previous" is on the right and the chevrons flip |
 
@@ -4421,8 +4424,13 @@ tab with CSS anchor positioning where supported, so the scrolling row does not c
 </div>
 ```
 
-The wrapper carries the row's bottom margin (`--nowo-ui-tabs-overflow-margin`, `1rem`; `0` inside the page header);
-colours, sizes and the fade width are tokens: [THEMING](THEMING.md#tabs).
+The row keeps its framework's bottom margin, as in 2.79 (Bootstrap `mb-3` and the semantic `.nowo-ui-tabs` 1rem,
+Tailwind `mb-3` 0.75rem; `0` inside the page header): it collapses through the wrapper, so the buttons span the row
+only. `--nowo-ui-tabs-overflow-margin` (unset) adds a bottom margin on the wrapper. The buttons' corners use
+`--nowo-ui-tabs-overflow-button-radius`, falling back to `--nowo-ui-radius` (`0.375rem`, the same as Bootstrap 5's
+default `--bs-border-radius`); a host whose Bootstrap theme changes `--bs-border-radius` sets the token to match
+(`--nowo-ui-tabs-overflow-button-radius: var(--bs-border-radius)`). Colours, sizes and the fade width are tokens:
+[THEMING](THEMING.md#tabs).
 
 ## Overriding templates (REQ-TWIG-001)
 
