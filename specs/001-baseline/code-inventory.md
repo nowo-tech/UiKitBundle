@@ -1,6 +1,6 @@
 # Code inventory — 100% traceability
 
-**Last audited**: 2026-11-28 (2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
+**Last audited**: 2026-12-01 (2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/ui-kit-bundle`
 
@@ -10,7 +10,7 @@ one row per file. Paths are relative to `src/`. Requirement IDs are defined in [
 
 **Scope**: every file tracked by Git under `src/` (`git ls-files src`), i.e. PHP, TypeScript, Twig, YAML, CSS, SCSS,
 the built JavaScript and the Stimulus peers README. **Excluded**: the co-located Vitest files `*.test.ts` under
-`Resources/assets/` (105 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
+`Resources/assets/` (107 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
 TwigInspectorBundle). `tests/`, `demo/` apps and caches are outside `src/` and out of scope. Built files that live
 under `src/` (the Vite IIFEs, the layered stylesheet and the inline theme-boot copy) are committed (Packagist installs
 no Node toolchain); they are listed in their own table as **outputs** of named sources (`FR-BUILD-*`) and are never
@@ -313,7 +313,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/views/partials/_stat_row.html.twig` | 2.21: key figures row (`<dl>` of compact `Stat` tiles) above the details (2.23 tile / value attributes) | FR-STAT-001, FR-ITEMATTR-001 |
 | `Resources/views/partials/_breadcrumbs.html.twig` | BreadcrumbKit trail or plain trail by `breadcrumbsMode` | FR-PAGEHEADER-001 |
 | `Resources/views/partials/_back_link.html.twig` | 2.7: "Back to …" link | FR-PAGEHEADER-001 |
-| `Resources/views/partials/_tabs.html.twig` | Link-based tabs (2.16 icons and tab style) | FR-TABS-001, FR-PARTIAL-001 |
+| `Resources/views/partials/_tabs.html.twig` | Link-based tabs (2.16 icons and tab style; 2.80 `overflow: 'scroll_buttons'`) | FR-TABS-001, FR-TABS-002, FR-PARTIAL-001 |
 | `Resources/views/partials/_locale_tabs.html.twig` | 2.5: per-locale panels behind a WAI-ARIA tab list | FR-LOCALE-001 |
 | `Resources/views/partials/_edge_tab.html.twig` | 1.17: fixed page-edge tab (2.13.2 eight slots, 2.12.1 `attr`) | FR-EDGETAB-001 |
 | `Resources/views/partials/_corner_tab.html.twig` | 1.17: card corner tab | FR-CORNERTAB-001 |
@@ -733,6 +733,14 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | `Resources/views/partials/_secret_once.html.twig` | One-time secret (theme partial `secret_once`): printed once, reveal / copy controls | FR-PARTIAL-001, FR-CLIPBOARD-001 |
 | `Resources/public/js/nowo-ui-secret-once.js` | Build output of `assets/src/nowo-ui-secret-once.ts` | FR-BUILD-001, FR-JS-001 |
 
+## Tab overflow buttons (2.80)
+
+| Source file | Spec section | Requirement IDs |
+| --- | --- | --- |
+| `Resources/views/partials/_tabs_overflow_button.html.twig` | One chevron button of a `tabs` row with `overflow: 'scroll_buttons'` (included by `_tabs`) | FR-TABS-002, FR-TABSOVERFLOW-002 |
+| `Resources/assets/src/nowo-ui-tabs-overflow.ts` | Opt-in runtime: chevron visibility, hover / click scrolling, focus into view | FR-TABS-002, FR-TABSOVERFLOW-004 |
+| `Resources/public/js/nowo-ui-tabs-overflow.js` | Build output of `nowo-ui-tabs-overflow.ts` | FR-BUILD-001, FR-TABSOVERFLOW-004 |
+
 ## Coverage summary
 
 | Category | Mapped |
@@ -784,15 +792,16 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Components and runtimes of 2.56-2.64 (31 sources) and their 6 built outputs | 37 |
 | Confirm runtimes, one-time secret and console banner (2.65-2.72) | 9 |
 | Pagination request helper (2.77) | 1 |
-| **Total** | **479** |
+| Tab overflow buttons (2.80) | 3 |
+| **Total** | **482** |
 
-Excluded: co-located Vitest `*.test.ts` (105 files at this audit).
+Excluded: co-located Vitest `*.test.ts` (107 files at this audit).
 
 Audit (2026-11-24, 2.74.0 line; previously 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
 
 ```bash
-git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 479
+git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 482
 git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 151
-git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 104
-git ls-files src | grep -c '\.test\.ts$'                              # 105 (excluded)
+git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 105
+git ls-files src | grep -c '\.test\.ts$'                              # 107 (excluded)
 ```

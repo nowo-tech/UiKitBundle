@@ -22,6 +22,15 @@
       of the two shows is the host's tab style, `data-tab-style` on any ancestor (usually <html>): absent or `text`
       (label only, as before), `icon-text`, `icon` (label visually hidden except on the current tab, shown as a tooltip
       on hover / focus). Items without an icon always show their label.
+    - overflow (2.80): `scroll_buttons` = the tabs stay on one row that scrolls sideways (scrollbar hidden; touch and
+      trackpad swipes still scroll), inside `<div class="nowo-ui-tabs-overflow" data-nowo-ui-tabs-overflow>` with a
+      chevron `<button type="button">` before and after the <nav> (aria-labels tabs.overflow.previous / .next). The
+      buttons are rendered `hidden` and overlay the row (no layout shift); the opt-in runtime `tabs-overflow`
+      (js/nowo-ui-tabs-overflow.js) shows each one, with an edge fade, only while tabs are hidden on its side: hover
+      scrolls continuously, click / Enter / Space pages by about one visible width (a jump under reduced motion), a
+      focused tab and the current tab are scrolled into view. Default: `nowo_ui_kit.theme.tabs_overflow` (`none`);
+      `none` or any other value renders the 2.79 markup, byte for byte. Both levels, every framework, every
+      `data-tab-style`.
 #}
 {% import '@NowoUiKitBundle/macros/ui.html.twig' as ui %}
 {% set framework = framework|default(null) %}
@@ -31,10 +40,16 @@
 {% set aria_label = aria_label|default('tabs.nav'|trans({}, 'NowoUiKitBundle')) %}
 {% set _attr = attr|default({}) %}
 {% set _secondary = level|default('primary') == 'secondary' %}
+{% set _overflow = (overflow ?? null) is not null ? overflow : (_t and _t.tabsOverflow is defined ? _t.tabsOverflow() : 'none') %}
+{% set _scroll_buttons = _overflow is same as('scroll_buttons') %}
+{% if _scroll_buttons %}<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--{{ _secondary ? 'secondary' : 'primary' }}" data-nowo-ui-tabs-overflow="scroll_buttons">
+{{ include('@NowoUiKitBundle/partials/_tabs_overflow_button.html.twig', {side: 'start'}, false) }}
+{% endif %}
 <nav class="{{ _secondary ? (_t ? _t.classFor('tabs_secondary', bundle, framework, _pt) : 'nowo-ui-tabs nowo-ui-tabs--secondary') : (_t ? _t.macroClasses('tabs', ui.tab_list(framework), bundle, _pt) : ui.tab_list(framework)) }}{{ (_attr.class ?? false) ? ' ' ~ _attr.class }}" aria-label="{{ aria_label }}"
     {{- _t ? _t.renderAttributes(_secondary ? 'tabs_secondary' : 'tabs', bundle, _attr|filter((v, k) => k != 'class'), _pt)|raw -}}
     {%- if not _t %}{% for name, value in _attr|filter((v, k) => k != 'class') %}{% if value is same as(true) %} {{ name }}{% elseif value is not null and value is not same as(false) %} {{ name }}="{{ value }}"{% endif %}{% endfor %}{% endif %}
-    {%- if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}>
+    {%- if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}
+    {%- if _scroll_buttons %} data-nowo-ui-tabs-overflow-strip{% endif %}>
     {% for item in items %}
         {% set is_current = item.current|default(false) %}
         {% set _label = item.label.key is defined ? item.label.key|trans(item.label.params|default({}), item.label.domain|default('messages')) : item.label %}
@@ -58,3 +73,7 @@
         >{% if _icon %}<span class="nowo-ui-tabs__icon" aria-hidden="true">{{ include('@NowoUiKitBundle/components/_icon.html.twig', {name: _icon, label: _label}, false)|trim|raw }}</span><span class="nowo-ui-tabs__label">{{ _label }}</span>{% else %}{{ _label }}{% endif %}</a>
     {% endfor %}
 </nav>
+{% if _scroll_buttons %}
+{{ include('@NowoUiKitBundle/partials/_tabs_overflow_button.html.twig', {side: 'end'}, false) }}
+</div>
+{% endif %}

@@ -92,6 +92,7 @@ type Entry =
   | 'filter-sheet'
   | 'form-busy'
   | 'secret-once'
+  | 'tabs-overflow'
   | 'demo-peers'
   | 'demo-page-actions'
   | 'demo-stimulus-dialogs';
@@ -723,6 +724,22 @@ const configs: Record<Entry, { build: object }> = {
         output: {
           format: 'iife' as const,
           entryFileNames: 'js/nowo-ui-secret-once.js',
+        },
+      },
+      minify: true,
+      sourcemap: false,
+    },
+  },
+  // 2.80: tab overflow buttons (tabs partial `overflow: 'scroll_buttons'`, theme.tabs_overflow).
+  'tabs-overflow': {
+    build: {
+      outDir: 'src/Resources/public',
+      emptyOutDir: false,
+      rollupOptions: {
+        input: 'src/Resources/assets/src/nowo-ui-tabs-overflow.ts',
+        output: {
+          format: 'iife' as const,
+          entryFileNames: 'js/nowo-ui-tabs-overflow.js',
         },
       },
       minify: true,

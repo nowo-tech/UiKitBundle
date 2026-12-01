@@ -322,6 +322,14 @@ Sortable headers (2.20, partial `sort_header`):
 | `--nowo-ui-tab-active-bg` | `var(--nowo-ui-tab-bg)` |
 | `--nowo-ui-tab-active-border` | `var(--nowo-ui-primary)` (2px bottom border) |
 | `--nowo-ui-tab-active-weight` | `600` |
+| `--nowo-ui-tabs-overflow-margin` *(2.80)* | `1rem` (bottom margin of an overflow row's wrapper; `0` in the page header) |
+| `--nowo-ui-tabs-overflow-fade` *(2.80)* | `3rem` (width of each edge fade) |
+| `--nowo-ui-tabs-overflow-button-size` *(2.80)* | `2.5rem` (chevron button width; also the row's `scroll-padding-inline`) |
+| `--nowo-ui-tabs-overflow-chevron-size` *(2.80)* | `1.25rem` |
+| `--nowo-ui-tabs-overflow-button-bg` / `--nowo-ui-tabs-overflow-button-text` *(2.80)* | `var(--nowo-ui-surface)` / `var(--nowo-ui-text)` |
+| `--nowo-ui-tabs-overflow-button-hover-bg` / `--nowo-ui-tabs-overflow-button-hover-text` *(2.80)* | `var(--nowo-ui-surface-muted)` / `var(--nowo-ui-text)` |
+| `--nowo-ui-tabs-overflow-button-border` *(2.80)* | `var(--nowo-ui-border-strong)` |
+| `--nowo-ui-tabs-overflow-button-radius` *(2.80)* | `var(--nowo-ui-radius)` |
 | `--nowo-ui-locale-tabs-gap` *(2.5)* | `0.75rem` (between the tab list and the panel of the `locale_tabs` partial) |
 | `--nowo-ui-locale-tabs-default` *(2.5)* | `var(--nowo-ui-primary)` (the default-language ★ marker) |
 

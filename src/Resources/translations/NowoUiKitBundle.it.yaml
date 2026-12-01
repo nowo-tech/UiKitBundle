@@ -43,6 +43,8 @@ action.retry: "Riprova"
 action.stop: "Ferma"
 empty.default: Nessun elemento trovato.
 tabs.nav: Sezioni
+tabs.overflow.next: "Altre schede"
+tabs.overflow.previous: "Schede precedenti"
 nav.aside: Navigazione
 nav.toggle_aside: Mostra o nascondi navigazione
 nav.sidebar_expand: Espandi navigazione

@@ -12,6 +12,8 @@
     - nonce: CSP nonce (default the request attribute csp_nonce)
   2.54: with theme.context_menus the opt-in `context-menu` runtime is appended to the list (once).
   2.65: with theme.pages.list.filters.sheet the opt-in `filter-sheet` runtime is appended to the list (once).
+  2.80: with theme.tabs_overflow other than `none` the opt-in `tabs-overflow` runtime is appended to the list (once);
+  a host that passes `overflow: 'scroll_buttons'` to the tabs partial only adds `tabs-overflow` to script_names itself.
   2.78: a list with `dialog` (the runtime of the remote form dialog, whose fragments use data-confirm) but without
   `confirm` gets `confirm` appended (once); the default list already holds both.
 #}
@@ -29,6 +31,10 @@
 {#- 2.65: the list_filters phone sheet (theme.pages.list.filters.sheet) needs the filter-sheet runtime -#}
 {% if _t and _t.listFilters is defined and _t.listFilters().sheet and 'filter-sheet' not in _script_names %}
     {% set _script_names = _script_names|merge(['filter-sheet']) %}
+{% endif %}
+{#- 2.80: theme.tabs_overflow (scroll_buttons) needs the tabs-overflow runtime -#}
+{% if _t and _t.tabsOverflow is defined and _t.tabsOverflow() != 'none' and 'tabs-overflow' not in _script_names %}
+    {% set _script_names = _script_names|merge(['tabs-overflow']) %}
 {% endif %}
 {% if ((nowo_ui_kit_focus_mode|default({})).enabled ?? false) is same as(true) and 'focus-mode' not in _script_names %}
     {% set _script_names = _script_names|merge(['focus-mode']) %}

@@ -185,6 +185,20 @@
 
 ## Unreleased
 
+### To 2.80.0 (tab overflow buttons, opt-in)
+
+Nothing to change: without the new option every `tabs` partial renders the 2.79 markup byte for byte. To keep long
+tab rows on one scrolling line with chevron buttons:
+
+1. Every tab row: `nowo_ui_kit.theme.tabs_overflow: scroll_buttons` (the `scripts` partial then loads
+   `js/nowo-ui-tabs-overflow.js` by itself).
+2. Or one row: pass `overflow: 'scroll_buttons'` to the `tabs` partial and add the runtime yourself:
+   `script_names: nowo_ui_script_names()|merge(['tabs-overflow'])`. `overflow: 'none'` turns one row off again.
+3. Host CSS that targeted `.nowo-ui-page-header__nav > .nowo-ui-tabs` or the tab `<nav>` as a direct child sees the
+   `<nav>` one level deeper, inside `.nowo-ui-tabs-overflow` (the wrapper now carries the row's bottom margin).
+4. A host that overrides the `tabs` partial keeps its own markup: copy the 2.80 `overflow` branch (wrapper, the two
+   `partials/_tabs_overflow_button.html.twig` includes, `data-nowo-ui-tabs-overflow-strip` on the `<nav>`) to opt in.
+
 ## To 2.79.0
 
 From **2.78.0**:

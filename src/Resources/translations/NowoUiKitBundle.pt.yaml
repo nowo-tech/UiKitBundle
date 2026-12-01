@@ -43,6 +43,8 @@ action.retry: "Tentar novamente"
 action.stop: "Parar"
 empty.default: Nenhum item encontrado.
 tabs.nav: Secções
+tabs.overflow.next: "Mais separadores"
+tabs.overflow.previous: "Separadores anteriores"
 nav.aside: Navegação
 nav.toggle_aside: Mostrar ou ocultar navegação
 nav.sidebar_expand: Expandir navegação

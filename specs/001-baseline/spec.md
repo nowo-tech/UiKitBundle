@@ -412,6 +412,7 @@ fonts painted above the fold.
 - **FR-FOCUSMODE-004**: Focus stays where it was unless hidden (then the exit control); every change is announced in a polite live region with texts in every UiKit locale (spec 014).
 - **FR-TREE-001**: The `tree` partial renders a navigation tree following the WAI-ARIA treeview pattern (plain links without JavaScript); `nowo-ui-tree.js` adds keyboard and disclosure behaviour.
 - **FR-EDGETAB-002**: The `edge_tabs_launcher` partial and the opt-in `nowo-ui-edge-tabs.js` fold the page-edge tabs behind one launcher tab on phones; the script only opens and closes the fold.
+- **FR-TABS-002** (2.80): Opt-in tab overflow buttons (`tabs` partial `overflow: 'scroll_buttons'`, `theme.tabs_overflow`, `partials/_tabs_overflow_button.html.twig`, `nowo-ui-tabs-overflow.js`): one scrolling tab row with chevron buttons and edge fades on the sides that hide tabs; off = the 2.79 markup. See [`specs/017-tabs-overflow`](../017-tabs-overflow/spec.md) (FR-TABSOVERFLOW-001..005).
 - **FR-OVERLAY-001**: `nowo-ui-overlay.js` is the single owner of "a modal overlay is open" for UiKit, host scripts and other bundles (also bundled into the dialog and side-panel scripts).
 - **FR-SCROLLREGION-001**: The opt-in `nowo-ui-scroll-region.js` makes table wraps and marked elements focusable scroll regions.
 - **FR-BASESTYLE-001**: `css/nowo-ui-base.css` is UiKit's opt-in default theme (2.51), on the `--nowo-ui-*` tokens.

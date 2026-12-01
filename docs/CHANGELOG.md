@@ -165,6 +165,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Target: **2.80.0**.
+
+### Added
+
+- Opt-in overflow handling for the `tabs` partial (Beacon request): `overflow: 'scroll_buttons'` on the partial, or
+  `nowo_ui_kit.theme.tabs_overflow: scroll_buttons` (new enum, default `none`) for every tab row (both levels, the page
+  header area nav included). The tabs stay on one row that scrolls sideways (scrollbar hidden, swipe kept) inside
+  `.nowo-ui-tabs-overflow`; a chevron `<button type="button">` on each side ("Previous tabs" / "More tabs", keys
+  `tabs.overflow.previous` / `tabs.overflow.next` in the 7 locales) and an edge fade show only while tabs are hidden on
+  that side. Hover scrolls continuously and stops at the end; click / Enter / Space pages by about one visible width;
+  a focused tab and the current tab are scrolled into view; reduced motion jumps instead of scrolling smoothly. The
+  buttons are rendered `hidden` over the row's edges (no layout shift). New opt-in runtime `tabs-overflow`
+  (`js/nowo-ui-tabs-overflow.js`, appended by the `scripts` partial with the theme option), new tokens
+  `--nowo-ui-tabs-overflow-*`, `Theme::tabsOverflow()` / `Theme::TABS_OVERFLOWS`. Without the option the markup is
+  byte-identical to 2.79 (fixture `tests/Fixtures/bc-2.79`). See [USAGE.md](USAGE.md#tab-overflow-buttons-280).
+- Demo: `/demo/tabs-overflow` (many tabs at both levels, Bootstrap and the icon tab styles) and its Playwright e2e.
+
 ### Documentation
 
 - Spec Kit code inventory re-audited at 479/479 source files up to 2.79.0 (`View/PaginationRequest.php` mapped).
