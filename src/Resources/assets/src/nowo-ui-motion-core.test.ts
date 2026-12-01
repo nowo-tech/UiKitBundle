@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CLOSING_ATTR, afterEffect, bindMotion, closeDialogWithEffect, closeWithEffect, effectMs, finishClosing, isClosing } from './nowo-ui-motion-core';
+import { CLOSING_ATTR, afterEffect, bindMotion, closeDialogWithEffect, closeWithEffect, effectMs, finishClosing, isClosing, reducedMotion } from './nowo-ui-motion-core';
 
 const styled = (duration: string, delay = '0s'): void => {
   vi.spyOn(window, 'getComputedStyle').mockReturnValue({ transitionDuration: duration, transitionDelay: delay } as CSSStyleDeclaration);
@@ -259,5 +259,26 @@ describe('keys and Turbo during a fade', () => {
     expect(isClosing(second)).toBe(false);
     vi.advanceTimersByTime(300);
     expect(closeFirst).toHaveBeenCalledOnce();
+  });
+});
+
+describe('reducedMotion (shared by edge-tabs and tabs-overflow)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.documentElement.removeAttribute('data-motion');
+    document.body.removeAttribute('data-motion');
+  });
+
+  it('data-motion on <html> or <body> wins, then the media query, and no matchMedia means full motion', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }) as MediaQueryList);
+    expect(reducedMotion()).toBe(true);
+    document.body.setAttribute('data-motion', 'full');
+    expect(reducedMotion()).toBe(false);
+    document.documentElement.setAttribute('data-motion', 'reduce');
+    expect(reducedMotion()).toBe(true);
+    document.documentElement.setAttribute('data-motion', 'system');
+    document.body.removeAttribute('data-motion');
+    vi.stubGlobal('matchMedia', undefined);
+    expect(reducedMotion()).toBe(false);
   });
 });

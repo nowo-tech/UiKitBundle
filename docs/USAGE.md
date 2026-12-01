@@ -82,6 +82,7 @@
 - [Compact header (2.27)](#compact-header-227)
   - [Page header variants (2.39)](#page-header-variants-239)
   - [Tabs and actions on one row (2.48)](#tabs-and-actions-on-one-row-248)
+- [Tab overflow buttons (2.80)](#tab-overflow-buttons-280)
 - [Overriding templates (REQ-TWIG-001)](#overriding-templates-req-twig-001)
 - [Override vs upgrade](#override-vs-upgrade)
 - [Overridable `<subpath>` values](#overridable-subpath-values)
@@ -143,7 +144,7 @@ Twig globals (from config):
 | `partials/_toasts.html.twig` | Fixed toast stack from flashes (string or `{title, message}`). 2.9: `toast_roles`, `timeouts`, `toast_classes`, `toast_type_classes` and the blocks `toast_attributes` / `toast_text` / `toast_dismiss_attributes` — see [Toasts in a host](#toasts-in-a-host) |
 | `partials/_row_actions.html.twig` | Edit / delete / view / copy cluster (`display`: `icon` \| `text` \| `icon_text`) |
 | `partials/_page_header.html.twig` | Title + intro + toolbar HTML |
-| `partials/_tabs.html.twig` | Tab **link** nav (no JS). In-page panels: `nowo-ui-tabs.js` / Stimulus `tabs` peer. 2.16: `icon` per item; the host's `data-tab-style` (`text`, `icon-text`, `icon`) on `<html>` picks what shows |
+| `partials/_tabs.html.twig` | Tab **link** nav (no JS). In-page panels: `nowo-ui-tabs.js` / Stimulus `tabs` peer. 2.16: `icon` per item; the host's `data-tab-style` (`text`, `icon-text`, `icon`) on `<html>` picks what shows. 2.80: `overflow: 'scroll_buttons'` (or `theme.tabs_overflow`) keeps the tabs on one scrolling row with chevron buttons — see [Tab overflow buttons](#tab-overflow-buttons-280) |
 | `partials/_filters.html.twig` | Search + apply/clear + actions slot |
 | `partials/_filter_actions.html.twig` | Opt-in filter bar actions: optional pager row + Filter + Clear on one row. See [Filter bar and data table](#filter-bar-and-data-table-opt-in) |
 | `partials/_form_actions.html.twig` | Form actions row (2.66, theme partial `form_actions`): page forms follow `theme.form_actions_order` (default `primary_first` since 2.66.1, opt-in `cancel_first`); dialog rows keep Cancel first. See [Form actions order](#form-actions-order-266) |
@@ -4372,6 +4373,67 @@ tab), `actionsLayout: split` keeps its icon buttons and "more" menu, and the roo
 `nowo-ui-page-header--tabs-inline`; the row is `.nowo-ui-page-header__bar`. Host `page_header` overrides receive
 `tabs_inline`.
 
+<a id="tab-overflow-buttons-280"></a>
+
+## Tab overflow buttons (2.80)
+
+By default a row of tabs that does not fit wraps onto a second line. Opt in to keep it on **one row** that scrolls
+sideways, with a large chevron button on each side that still has hidden tabs:
+
+```yaml
+# config/packages/nowo_ui_kit.yaml — every `tabs` partial (both levels, the page header area nav included)
+nowo_ui_kit:
+    theme:
+        tabs_overflow: scroll_buttons   # default: none (the 2.79 markup, byte for byte)
+```
+
+```twig
+{# or one tab row only (the partial option wins over the config, `overflow: 'none'` turns it off again) #}
+{{ include(nowo_ui_partial('tabs'), {items: items, level: 'secondary', overflow: 'scroll_buttons'}) }}
+```
+
+The runtime is `js/nowo-ui-tabs-overflow.js`. With `theme.tabs_overflow: scroll_buttons` the `scripts` partial loads it
+by itself; a host that only passes the partial option adds it:
+`script_names: nowo_ui_script_names()|merge(['tabs-overflow'])`. It is CSP-safe (external file, the `scripts` partial's
+nonce, no inline handlers or styles) and binds by delegation. A `MutationObserver` adopts rows added later (Turbo
+visits, Turbo morphs, Stimulus re-renders), re-measures a row whose tabs or labels change or whose buttons get their
+`hidden` attribute written back by a morph, and releases rows removed from the page; a `ResizeObserver` follows the row
+and its tabs (tabs added later included). Covered by unit tests on DOM mutations; Live Component morphs were not tested
+in a real Live Component app.
+
+| What | Behaviour |
+| --- | --- |
+| Row | One line (`flex-wrap: nowrap`), scrolls sideways; once the runtime runs the scrollbar is hidden (touch, trackpad and wheel-with-Shift still scroll it). Without the runtime the native scrollbar stays, so every tab stays reachable |
+| Buttons | `<button type="button">` before and after the `<nav>` ("Previous tabs" / "More tabs", key `tabs.overflow.previous` / `.next`, 7 locales). Rendered `hidden` and absolutely positioned over the row's edges, so showing or hiding them never moves the tabs. One shift can remain: with classic (non-overlay) scrollbars, an overflowing row loses its scrollbar's height when the runtime starts and hides it (overlay scrollbars — macOS, phones — have no height, so no shift) |
+| Visibility | A button shows only while tabs are hidden on its side, together with a fade on that edge (scroll-driven mask; without scroll-driven animations the runtime's `data-nowo-ui-tabs-overflow-start` / `-end` on the root drive it) |
+| Hover | Hovering a button with a mouse scrolls continuously toward its side; it stops when the pointer leaves, at the end (where the button hides), when the window loses focus or when the page is hidden |
+| Click / keyboard | Click, Enter or Space pages by about one visible width (85 %), smoothly; the buttons are in the Tab order |
+| Focus | A focused tab is scrolled into view on the next frame, instantly (WebKit's own focus reveal cancels a smooth scroll), clear of the button or the edge fade, whichever is wider (`scroll-padding-inline` uses the same max); the current tab (`aria-current="page"`) is scrolled into view, without motion, on load. A focused button that hides at the end gives the focus to the edge tab |
+| Reduced motion | `prefers-reduced-motion: reduce` (or `data-motion="reduce"` on `<html>` / `<body>`): no hover scroll, no smooth scroll — a click jumps |
+| RTL | The sides are logical: "Previous" is on the right and the chevrons flip |
+
+It works for both levels (`level: primary` slot `tabs`, `level: secondary` slot `tabs_secondary`), with Bootstrap,
+Tailwind and the semantic classes, and with every `data-tab-style` (`icon` mode: the label tooltip is anchored to the
+tab with CSS anchor positioning where supported, so the scrolling row does not cut it). Markup:
+
+```html
+<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary mb-3" data-nowo-ui-tabs-overflow="scroll_buttons">
+  <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--start" data-nowo-ui-tabs-overflow-button="start" aria-label="Previous tabs" hidden>…</button>
+  <nav class="nowo-ui-tabs nav nav-tabs" aria-label="Sections" data-nowo-ui-tabs-overflow-strip>…</nav>
+  <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--end" data-nowo-ui-tabs-overflow-button="end" aria-label="More tabs" hidden>…</button>
+</div>
+```
+
+The row keeps its 2.79 spacing, but on the wrapper: the partial moves the `<nav>`'s bottom-margin classes (Bootstrap /
+Tailwind `mb-3`, and any `mb-*` / `md:mb-*` / `mb-md-*` from `attr.class` or a theme slot) to the wrapper, so the
+buttons span the row only, also when the wrapper is a flex or grid item. A row without such a class (semantic markup)
+gets `nowo-ui-tabs-overflow--spaced`: `--nowo-ui-tabs-overflow-margin`, `1rem`, `0` inside the page header. The strip
+itself never has a vertical margin. The buttons' corners use
+`--nowo-ui-tabs-overflow-button-radius`, falling back to `--nowo-ui-radius` (`0.375rem`, the same as Bootstrap 5's
+default `--bs-border-radius`); a host whose Bootstrap theme changes `--bs-border-radius` sets the token to match
+(`--nowo-ui-tabs-overflow-button-radius: var(--bs-border-radius)`). Colours, sizes and the fade width are tokens:
+[THEMING](THEMING.md#tabs).
+
 ## Overriding templates (REQ-TWIG-001)
 
 Place a file at:
@@ -4398,7 +4460,7 @@ Every template the bundle renders by logical name `@NowoUiKitBundle/<subpath>` c
 | `layout/` | `layout/_bridge.html.twig`, `layout/admin.html.twig`, `layout/document.html.twig`, `layout/guest.html.twig`, `layout/status.html.twig` | Page layouts (`base`, `app`, `auth`, …) — prefer `layout_template` / blocks over forking |
 | `page/` | `page/_auth_form.html.twig`, `page/_detail_list.html.twig`, `page/_list_filters.html.twig`, `page/_page_header.html.twig`, `page/_scaffold.html.twig`, `page/_section_form.html.twig`, `page/_wizard_form.html.twig`, `page/auth.html.twig`, `page/confirm.html.twig`, `page/dashboard.html.twig`, `page/form.html.twig`, `page/list.html.twig`, `page/settings.html.twig`, `page/show.html.twig`, `page/wizard.html.twig` | Page scaffolds of the page contract (REQ-UI-003) — extend and override blocks instead of copying |
 | `shell/` | `shell/_burger.html.twig`, `shell/_close.html.twig`, `shell/_open.html.twig`, `shell/_shell.html.twig` | App shell chrome |
-| `partials/` | `partials/_action.html.twig`, `partials/_action_form_view.html.twig`, `partials/_action_inner.html.twig`, `partials/_action_post.html.twig`, `partials/_action_post_legacy.html.twig`, `partials/_aside.html.twig`, `partials/_aside_nav_items.html.twig`, `partials/_avatar.html.twig`, `partials/_avatar_group.html.twig`, `partials/_back_link.html.twig`, `partials/_brand.html.twig`, `partials/_breadcrumbs.html.twig`, `partials/_bulk_bar.html.twig`, `partials/_bulk_toggle.html.twig`, `partials/_burger.html.twig`, `partials/_card.html.twig`, `partials/_chip.html.twig`, `partials/_code_block.html.twig`, `partials/_confirm.html.twig`, `partials/_confirm_dialog.html.twig`, `partials/_corner_tab.html.twig`, `partials/_dialog.html.twig`, `partials/_disclosure_icon.html.twig`, `partials/_dropzone.html.twig`, `partials/_edge_tab.html.twig`, `partials/_empty.html.twig`, `partials/_error_summary.html.twig`, `partials/_filter_actions.html.twig`, `partials/_filter_bar.html.twig`, `partials/_filters.html.twig`, `partials/_filters_collapse.html.twig`, `partials/_filters_form.html.twig`, `partials/_filters_legacy.html.twig`, `partials/_flashes.html.twig`, `partials/_footer.html.twig`, `partials/_form_actions.html.twig`, `partials/_form_fieldset.html.twig`, `partials/_header_actions.html.twig`, `partials/_kebab.html.twig`, `partials/_listing_cells.html.twig`, `partials/_listing_customizer.html.twig`, `partials/_listing_filter_fields.html.twig`, `partials/_listing_head.html.twig`, `partials/_locale_switcher.html.twig`, `partials/_locale_switcher_form.html.twig`, `partials/_locale_switcher_legacy.html.twig`, `partials/_locale_tabs.html.twig`, `partials/_menu.html.twig`, `partials/_modal_shell.html.twig`, `partials/_open_modal_on_load.html.twig`, `partials/_option_cards.html.twig`, `form/nowo_ui_option_card_input.html.twig`, `partials/_page_header.html.twig`, `partials/_page_loader.html.twig`, `partials/_page_status.html.twig`, `partials/_page_transition.html.twig`, `partials/_pagination.html.twig`, `partials/_pagination_compact.html.twig`, `partials/_pagination_per_page_form.html.twig`, `partials/_pagination_per_page_legacy.html.twig`, `partials/_progress.html.twig`, `partials/_release_version.html.twig`, `partials/_responsive_table.html.twig`, `partials/_row_actions.html.twig`, `partials/_row_actions_form.html.twig`, `partials/_row_actions_legacy.html.twig`, `partials/_row_detail_cell.html.twig`, `partials/_row_detail_head.html.twig`, `partials/_scripts.html.twig`, `partials/_segmented.html.twig`, `partials/_segmented_checkbox_form.html.twig`, `partials/_segmented_field.html.twig`, `partials/_segmented_legacy_checkbox.html.twig`, `partials/_shell.html.twig`, `partials/_skeleton.html.twig`, `partials/_sort_header.html.twig`, `partials/_stat_row.html.twig`, `partials/_steps.html.twig`, `partials/_tab_panels.html.twig`, `partials/_table.html.twig`, `partials/_table_view.html.twig`, `partials/_tabs.html.twig`, `partials/_theme_boot.html.twig`, `partials/_theme_toggle.html.twig`, `partials/_thinking_orb.html.twig`, `partials/_timeline.html.twig`, `partials/_toasts.html.twig`, `partials/_tooltip.html.twig`, `partials/_tour.html.twig`, `partials/_ui_form.html.twig`, `partials/_user_menu.html.twig`, `partials/_user_menu_logout_form.html.twig`, `partials/_user_menu_logout_legacy.html.twig`, `partials/_width_toggle.html.twig` | Reusable partials (one concern each) — the usual surgical override target |
+| `partials/` | `partials/_action.html.twig`, `partials/_action_form_view.html.twig`, `partials/_action_inner.html.twig`, `partials/_action_post.html.twig`, `partials/_action_post_legacy.html.twig`, `partials/_aside.html.twig`, `partials/_aside_nav_items.html.twig`, `partials/_avatar.html.twig`, `partials/_avatar_group.html.twig`, `partials/_back_link.html.twig`, `partials/_brand.html.twig`, `partials/_breadcrumbs.html.twig`, `partials/_bulk_bar.html.twig`, `partials/_bulk_toggle.html.twig`, `partials/_burger.html.twig`, `partials/_card.html.twig`, `partials/_chip.html.twig`, `partials/_code_block.html.twig`, `partials/_confirm.html.twig`, `partials/_confirm_dialog.html.twig`, `partials/_corner_tab.html.twig`, `partials/_dialog.html.twig`, `partials/_disclosure_icon.html.twig`, `partials/_dropzone.html.twig`, `partials/_edge_tab.html.twig`, `partials/_empty.html.twig`, `partials/_error_summary.html.twig`, `partials/_filter_actions.html.twig`, `partials/_filter_bar.html.twig`, `partials/_filters.html.twig`, `partials/_filters_collapse.html.twig`, `partials/_filters_form.html.twig`, `partials/_filters_legacy.html.twig`, `partials/_flashes.html.twig`, `partials/_footer.html.twig`, `partials/_form_actions.html.twig`, `partials/_form_fieldset.html.twig`, `partials/_header_actions.html.twig`, `partials/_kebab.html.twig`, `partials/_listing_cells.html.twig`, `partials/_listing_customizer.html.twig`, `partials/_listing_filter_fields.html.twig`, `partials/_listing_head.html.twig`, `partials/_locale_switcher.html.twig`, `partials/_locale_switcher_form.html.twig`, `partials/_locale_switcher_legacy.html.twig`, `partials/_locale_tabs.html.twig`, `partials/_menu.html.twig`, `partials/_modal_shell.html.twig`, `partials/_open_modal_on_load.html.twig`, `partials/_option_cards.html.twig`, `form/nowo_ui_option_card_input.html.twig`, `partials/_page_header.html.twig`, `partials/_page_loader.html.twig`, `partials/_page_status.html.twig`, `partials/_page_transition.html.twig`, `partials/_pagination.html.twig`, `partials/_pagination_compact.html.twig`, `partials/_pagination_per_page_form.html.twig`, `partials/_pagination_per_page_legacy.html.twig`, `partials/_progress.html.twig`, `partials/_release_version.html.twig`, `partials/_responsive_table.html.twig`, `partials/_row_actions.html.twig`, `partials/_row_actions_form.html.twig`, `partials/_row_actions_legacy.html.twig`, `partials/_row_detail_cell.html.twig`, `partials/_row_detail_head.html.twig`, `partials/_scripts.html.twig`, `partials/_segmented.html.twig`, `partials/_segmented_checkbox_form.html.twig`, `partials/_segmented_field.html.twig`, `partials/_segmented_legacy_checkbox.html.twig`, `partials/_shell.html.twig`, `partials/_skeleton.html.twig`, `partials/_sort_header.html.twig`, `partials/_stat_row.html.twig`, `partials/_steps.html.twig`, `partials/_tab_panels.html.twig`, `partials/_table.html.twig`, `partials/_table_view.html.twig`, `partials/_tabs.html.twig`, `partials/_tabs_overflow_button.html.twig`, `partials/_theme_boot.html.twig`, `partials/_theme_toggle.html.twig`, `partials/_thinking_orb.html.twig`, `partials/_timeline.html.twig`, `partials/_toasts.html.twig`, `partials/_tooltip.html.twig`, `partials/_tour.html.twig`, `partials/_ui_form.html.twig`, `partials/_user_menu.html.twig`, `partials/_user_menu_logout_form.html.twig`, `partials/_user_menu_logout_legacy.html.twig`, `partials/_width_toggle.html.twig` | Reusable partials (one concern each) — the usual surgical override target |
 | `components/` | `components/_icon.html.twig`, `components/_icon_ux.html.twig` | Icon components |
 | `error/` | `error/layout.html.twig`, `error/status.html.twig` | Error page templates |
 | `form/` | `form/nowo_ui_date_range.html.twig`, `form/nowo_ui_kit_fields.html.twig`, `form/nowo_ui_layout.html.twig`, `form/nowo_ui_option_card_input.html.twig` | Form themes |

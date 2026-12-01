@@ -1,0 +1,10 @@
+{#
+  2.80: one chevron button of the `tabs` partial with `overflow: 'scroll_buttons'` (internal: included by
+  partials/_tabs.html.twig only). Rendered `hidden`; js/nowo-ui-tabs-overflow.js shows it while tabs are hidden on its
+  side. Logical sides: `start` (before the tabs: "Previous tabs") and `end` (after them: "More tabs"), mirrored in RTL
+  by the CSS. The chevron is an inline SVG (no icon set needed), aria-hidden: the aria-label is the accessible name.
+
+  Required:
+    - side: start | end
+#}
+<button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--{{ side }}" data-nowo-ui-tabs-overflow-button="{{ side }}" aria-label="{{ (side == 'start' ? 'tabs.overflow.previous' : 'tabs.overflow.next')|trans({}, 'NowoUiKitBundle') }}" hidden><svg class="nowo-ui-tabs-overflow__chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

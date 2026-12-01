@@ -43,6 +43,8 @@ action.retry: "Erneut versuchen"
 action.stop: "Stoppen"
 empty.default: Keine Einträge gefunden.
 tabs.nav: Abschnitte
+tabs.overflow.next: "Weitere Tabs"
+tabs.overflow.previous: "Vorherige Tabs"
 nav.aside: Navigation
 nav.toggle_aside: Navigation umschalten
 nav.sidebar_expand: Navigation ausklappen

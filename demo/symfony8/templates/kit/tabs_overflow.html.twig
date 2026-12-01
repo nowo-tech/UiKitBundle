@@ -1,0 +1,53 @@
+{#
+  UiKit 2.80 demo: tab overflow buttons (`tabs` partial `overflow: 'scroll_buttons'`, js/nowo-ui-tabs-overflow.js).
+  Both levels with many tabs, the three tab styles (data-tab-style on a wrapper), right-to-left, and the default
+  wrapping row for comparison. The opt-in runtime is merged into script_names below.
+#}
+{% extends 'kit/_showcase.html.twig' %}
+{% set nowo_ui_document_title = 'Tab overflow · UiKit 2.80' %}
+{% set showcase_intro = 'Long tab rows stay on one line: a chevron shows on each side that still hides tabs. Hover scrolls, click pages, focus scrolls a tab into view.' %}
+
+{% block body %}
+    <div id="main-content" data-testid="tabs-overflow-demo">
+        <h2>Primary level</h2>
+        <div data-testid="primary">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections', overflow: 'scroll_buttons'}) }}
+        </div>
+
+        <h2>Secondary level</h2>
+        <div data-testid="secondary">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections', level: 'secondary', overflow: 'scroll_buttons'}) }}
+        </div>
+
+        <h2>Inside a flex column</h2>
+        {# A flex / grid parent does not collapse margins: the row's `mb-3` moves to the wrapper, so the chevrons span the row only. #}
+        <div class="d-flex flex-column" data-testid="flex-column">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (flex column)', overflow: 'scroll_buttons'}) }}
+            <p>Content right under the tab row.</p>
+        </div>
+
+        <h2>Tab style: icon and text</h2>
+        <div data-tab-style="icon-text" data-testid="icon-text">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (icon and text)', overflow: 'scroll_buttons'}) }}
+        </div>
+
+        <h2>Tab style: icon</h2>
+        <div data-tab-style="icon" data-testid="icon">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (icons)', overflow: 'scroll_buttons'}) }}
+        </div>
+
+        <h2>Right to left</h2>
+        <div dir="rtl" data-testid="rtl">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (RTL)', level: 'secondary', overflow: 'scroll_buttons'}) }}
+        </div>
+
+        <h2>Default (no overflow option): the row wraps</h2>
+        <div data-testid="default">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (wrapping)', level: 'secondary'}) }}
+        </div>
+    </div>
+{% endblock %}
+
+{% block nowo_ui_scripts %}
+    {{ include(nowo_ui_partial('scripts', 'DemoPlatformCatalogue'), {script_names: nowo_ui_script_names()|merge(['tabs-overflow'])}) }}
+{% endblock %}

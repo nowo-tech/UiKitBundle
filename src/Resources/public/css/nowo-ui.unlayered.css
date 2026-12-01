@@ -7892,6 +7892,241 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   color: var(--nowo-ui-tab-pill-active-text, color-mix(in srgb, var(--nowo-ui-primary) 75%, var(--nowo-ui-text)));
 }
 
+/* --- Tab overflow (2.80): tabs partial `overflow: 'scroll_buttons'` / theme.tabs_overflow; js/nowo-ui-tabs-overflow.js.
+   The tabs stay on one row that scrolls sideways (scrollbar hidden; swipe, trackpad and keyboard focus still scroll it).
+   Chevron buttons overlay the row's edges (absolute: no layout shift whether they show or not) and show only while
+   tabs are hidden on their side; each edge with hidden tabs fades out (scroll-driven mask; without scroll-driven
+   animations the runtime's data-nowo-ui-tabs-overflow-start / -end markers drive it). The --nowo-tabs-fade-* custom
+   properties are internal (not tokens); the public knobs are --nowo-ui-tabs-overflow-*. Framework rules (Bootstrap .nav,
+   Tailwind flex-wrap / border-b / mb-3) are overridden with !important on the few properties the strip needs. --- */
+@property --nowo-tabs-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --nowo-tabs-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Registered so the runtime reads it in px (the reveal inset is the wider of the button and the fade). */
+@property --nowo-tabs-fade-size {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.nowo-ui-tabs-overflow {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The row's bottom margin sits on the wrapper, never on the strip, so the buttons span the row only (a flex / grid
+   parent would not collapse a strip margin): the partial moves the framework's margin classes (Bootstrap / Tailwind
+   `mb-3`) from the <nav> to the wrapper; without one (semantic markup, a host slot without margin class) the wrapper
+   gets `--spaced`, the semantic row's 1rem. In the page header the semantic wrapper has no margin, like the 2.79
+   `.nowo-ui-page-header__nav > .nowo-ui-tabs` (a framework `mb-3` keeps its own rule there, as on the 2.79 <nav>). */
+.nowo-ui-tabs-overflow--spaced {
+  margin-bottom: var(--nowo-ui-tabs-overflow-margin, 1rem);
+}
+
+.nowo-ui-page-header__nav > .nowo-ui-tabs-overflow--spaced {
+  margin-bottom: 0;
+}
+
+.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip] {
+  --nowo-tabs-fade-size: var(--nowo-ui-tabs-overflow-fade, 3rem);
+  --nowo-tabs-fade-dir: right;
+  --nowo-tabs-fade-start-pos: 0;
+  --nowo-tabs-fade-end-pos: 100%;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: max(var(--nowo-ui-tabs-overflow-button-size, 2.5rem), var(--nowo-tabs-fade-size));
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--nowo-tabs-fade-dir), black, transparent) var(--nowo-tabs-fade-start-pos) 0 / var(--nowo-tabs-fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--nowo-tabs-fade-dir), transparent, black) var(--nowo-tabs-fade-end-pos) 0 / var(--nowo-tabs-fade-end) 100% no-repeat no-clip;
+  animation: nowo-ui-tabs-fade-start linear both, nowo-ui-tabs-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--nowo-tabs-fade-size), calc(100% - var(--nowo-tabs-fade-size)) 100%;
+}
+
+/* The scrollbar is hidden only once the runtime runs (its buttons replace it); without the script the native one stays,
+   so a mouse without a horizontal wheel can still reach every tab. */
+.nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-ready] > [data-nowo-ui-tabs-overflow-strip] {
+  scrollbar-width: none;
+}
+
+.nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-ready] > [data-nowo-ui-tabs-overflow-strip]::-webkit-scrollbar {
+  display: none;
+}
+
+.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip]:dir(rtl) {
+  --nowo-tabs-fade-dir: left;
+  --nowo-tabs-fade-start-pos: 100%;
+  --nowo-tabs-fade-end-pos: 0;
+}
+
+@keyframes nowo-ui-tabs-fade-start {
+  to {
+    --nowo-tabs-fade-start: var(--nowo-tabs-fade-size);
+  }
+}
+
+@keyframes nowo-ui-tabs-fade-end {
+  from {
+    --nowo-tabs-fade-end: var(--nowo-tabs-fade-size);
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip] {
+    animation: none;
+  }
+
+  .nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-start] > [data-nowo-ui-tabs-overflow-strip] {
+    --nowo-tabs-fade-start: var(--nowo-tabs-fade-size);
+  }
+
+  .nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-end] > [data-nowo-ui-tabs-overflow-strip] {
+    --nowo-tabs-fade-end: var(--nowo-tabs-fade-size);
+  }
+}
+
+.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip] > * {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The row clips vertically (overflow-y hidden): the focus ring of a tab is drawn inside it, never cut. */
+.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip] > :focus-visible {
+  outline-offset: -2px;
+}
+
+/* Underline level: the row's baseline is an inset shadow (the tabs' own bottom border paints over it), so no tab
+   overflows the strip downward (overflow-y hidden would otherwise cut the active underline). Same height as 2.79. */
+.nowo-ui-tabs-overflow--primary > [data-nowo-ui-tabs-overflow-strip]:not(.nowo-ui-tabs--pill) {
+  border-bottom-width: 0 !important;
+  box-shadow: inset 0 -1px 0 var(--nowo-ui-tabs-border, var(--nowo-ui-border));
+}
+
+.nowo-ui-tabs-overflow--primary > [data-nowo-ui-tabs-overflow-strip] > * {
+  margin-bottom: 0 !important;
+}
+
+.nowo-ui-tabs-overflow__button {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--nowo-ui-tabs-overflow-button-size, 2.5rem);
+  margin: 0;
+  padding: 0;
+  border: var(--nowo-ui-border-width, 1px) solid var(--nowo-ui-tabs-overflow-button-border, var(--nowo-ui-border-strong));
+  /* !important: in the layered nowo-ui.css an unlayered reset (Bootstrap reboot `button { border-radius: 0 }`) would
+     otherwise win; a layered !important beats any unlayered normal rule. */
+  border-radius: var(--nowo-ui-tabs-overflow-button-radius, var(--nowo-ui-radius, 0.375rem)) !important;
+  background: var(--nowo-ui-tabs-overflow-button-bg, var(--nowo-ui-surface));
+  color: var(--nowo-ui-tabs-overflow-button-text, var(--nowo-ui-text));
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nowo-ui-tabs-overflow--primary > .nowo-ui-tabs-overflow__button {
+  bottom: 1px;
+}
+
+.nowo-ui-tabs-overflow__button[hidden] {
+  display: none !important;
+}
+
+.nowo-ui-tabs-overflow__button--start {
+  inset-inline-start: 0;
+}
+
+.nowo-ui-tabs-overflow__button--end {
+  inset-inline-end: 0;
+}
+
+.nowo-ui-tabs-overflow__button:hover {
+  background: var(--nowo-ui-tabs-overflow-button-hover-bg, var(--nowo-ui-surface-muted));
+  color: var(--nowo-ui-tabs-overflow-button-hover-text, var(--nowo-ui-text));
+}
+
+.nowo-ui-tabs-overflow__button:focus-visible {
+  outline: 2px solid var(--nowo-ui-focus-ring-color, color-mix(in srgb, var(--nowo-ui-primary) 80%, transparent));
+  outline-offset: -2px;
+}
+
+.nowo-ui-tabs-overflow__chevron {
+  flex: none;
+  pointer-events: none; /* the button is the pointer target (hover scroll), never the icon */
+  width: var(--nowo-ui-tabs-overflow-chevron-size, 1.25rem);
+  height: var(--nowo-ui-tabs-overflow-chevron-size, 1.25rem);
+}
+
+/* The SVG points to the inline end; the start chevron mirrors it, and both flip in right-to-left text. */
+.nowo-ui-tabs-overflow__button--start .nowo-ui-tabs-overflow__chevron,
+.nowo-ui-tabs-overflow:dir(rtl) .nowo-ui-tabs-overflow__button--end .nowo-ui-tabs-overflow__chevron {
+  scale: -1 1;
+}
+
+.nowo-ui-tabs-overflow:dir(rtl) .nowo-ui-tabs-overflow__button--start .nowo-ui-tabs-overflow__chevron {
+  scale: 1 1;
+}
+
+/* Icon tab style: the hover / focus tooltip under a tab would be cut by the scrolling row; where anchor positioning
+   exists it is fixed to the tab instead (the tab is its implicit anchor), so it shows outside the row. */
+@supports (position-anchor: auto) and (top: anchor(bottom)) {
+  [data-tab-style='icon'] .nowo-ui-tabs-overflow .nowo-ui-tabs__item[data-rail-label]:not(.nowo-ui-tabs__item--active, .is-active, [aria-current='page']):is(:hover, :focus-visible)::after {
+    position: fixed;
+    position-anchor: auto;
+    top: calc(anchor(bottom) + 0.35rem);
+    right: auto;
+    left: anchor(center);
+    transform: translateX(-50%);
+  }
+
+  [data-tab-style='icon'] .nowo-ui-tabs-overflow .nowo-ui-tabs__item[data-rail-label]:first-child:not(.nowo-ui-tabs__item--active, .is-active, [aria-current='page']):is(:hover, :focus-visible)::after {
+    left: anchor(left);
+    transform: none;
+  }
+
+  [data-tab-style='icon'] .nowo-ui-tabs-overflow .nowo-ui-tabs__item[data-rail-label]:last-child:not(:first-child, .nowo-ui-tabs__item--active, .is-active, [aria-current='page']):is(:hover, :focus-visible)::after {
+    right: anchor(right);
+    left: auto;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nowo-ui-tabs-overflow__button {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .nowo-ui-tabs-overflow__button {
+    border-color: ButtonText;
+  }
+
+  .nowo-ui-tabs-overflow--primary > [data-nowo-ui-tabs-overflow-strip]:not(.nowo-ui-tabs--pill) {
+    border-bottom: 1px solid CanvasText !important;
+  }
+}
+
 /* Wizard step links (done steps): the step pill is the affordance, no underlined link inside it */
 .nowo-ui-wizard-steps__item > a {
   color: inherit;

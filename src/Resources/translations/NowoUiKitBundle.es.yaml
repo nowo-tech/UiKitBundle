@@ -43,6 +43,8 @@ action.retry: "Reintentar"
 action.stop: "Detener"
 empty.default: No hay elementos.
 tabs.nav: Secciones
+tabs.overflow.next: "Más pestañas"
+tabs.overflow.previous: "Pestañas anteriores"
 nav.aside: Navegación
 nav.toggle_aside: Mostrar u ocultar navegación
 nav.sidebar_expand: Expandir navegación

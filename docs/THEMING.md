@@ -322,6 +322,14 @@ Sortable headers (2.20, partial `sort_header`):
 | `--nowo-ui-tab-active-bg` | `var(--nowo-ui-tab-bg)` |
 | `--nowo-ui-tab-active-border` | `var(--nowo-ui-primary)` (2px bottom border) |
 | `--nowo-ui-tab-active-weight` | `600` |
+| `--nowo-ui-tabs-overflow-margin` *(2.80)* | `1rem` (bottom margin of an overflow row without a framework margin class, semantic markup; `0` in the page header. With Bootstrap / Tailwind the row's `mb-3` moves to the wrapper instead) |
+| `--nowo-ui-tabs-overflow-fade` *(2.80)* | `3rem` (width of each edge fade; a length only, e.g. `2rem` or `40px` — no percentage, no keyword: it is read as a registered `<length>`) |
+| `--nowo-ui-tabs-overflow-button-size` *(2.80)* | `2.5rem` (chevron button width; the row's `scroll-padding-inline` is the wider of this and the fade) |
+| `--nowo-ui-tabs-overflow-chevron-size` *(2.80)* | `1.25rem` |
+| `--nowo-ui-tabs-overflow-button-bg` / `--nowo-ui-tabs-overflow-button-text` *(2.80)* | `var(--nowo-ui-surface)` / `var(--nowo-ui-text)` |
+| `--nowo-ui-tabs-overflow-button-hover-bg` / `--nowo-ui-tabs-overflow-button-hover-text` *(2.80)* | `var(--nowo-ui-surface-muted)` / `var(--nowo-ui-text)` |
+| `--nowo-ui-tabs-overflow-button-border` *(2.80)* | `var(--nowo-ui-border-strong)` |
+| `--nowo-ui-tabs-overflow-button-radius` *(2.80)* | `var(--nowo-ui-radius)` (0.375rem, Bootstrap 5's default radius; set `var(--bs-border-radius)` to follow a Bootstrap theme). Applied with `!important`, so the reboot `button { border-radius: 0 }` never wins over the layered stylesheet |
 | `--nowo-ui-locale-tabs-gap` *(2.5)* | `0.75rem` (between the tab list and the panel of the `locale_tabs` partial) |
 | `--nowo-ui-locale-tabs-default` *(2.5)* | `var(--nowo-ui-primary)` (the default-language ★ marker) |
 

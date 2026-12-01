@@ -33,7 +33,11 @@
  * Delegated listeners on the document; importing touches no DOM. Members are read through the prototypes.
  */
 
+import { reducedMotion } from './nowo-ui-motion-core';
 import { announceScript } from './script-banner';
+
+/** 2.80: shared with the tab overflow buttons (`nowo-ui-motion-core`); still exported from here. */
+export { reducedMotion };
 
 declare const __UI_KIT_BUILD_TIME__: string;
 
@@ -95,15 +99,6 @@ export function linkTabs(button: HTMLElement): void {
   if (list.length > 0) {
     button.setAttribute('aria-controls', list.join(' '));
   }
-}
-
-/** Whether motion is reduced: `data-motion` on <html> or <body> first, then `prefers-reduced-motion`. */
-export function reducedMotion(): boolean {
-  const marked = [root(), document.body].map((el) => el?.getAttribute('data-motion')).find((v) => 'reduce' === v || 'full' === v);
-  if (marked) {
-    return 'reduce' === marked;
-  }
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** The tabs that fold behind the launcher (not expanded, not pinned), in document order. */

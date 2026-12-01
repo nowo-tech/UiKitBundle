@@ -43,6 +43,8 @@ action.retry: "Opnieuw proberen"
 action.stop: "Stoppen"
 empty.default: Geen items gevonden.
 tabs.nav: Secties
+tabs.overflow.next: "Meer tabbladen"
+tabs.overflow.previous: "Vorige tabbladen"
 nav.aside: Navigatie
 nav.toggle_aside: Navigatie tonen of verbergen
 nav.sidebar_expand: Navigatie uitklappen

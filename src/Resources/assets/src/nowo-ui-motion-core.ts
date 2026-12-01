@@ -7,6 +7,18 @@
  */
 const SLACK_MS = 50;
 
+/**
+ * Whether motion is reduced: `data-motion` on <html> or <body> first (`reduce` / `full`, the theme-boot preference), then
+ * `prefers-reduced-motion`. Shared by the edge-tabs launcher (2.45) and the tab overflow buttons (2.80).
+ */
+export function reducedMotion(): boolean {
+  const marked = [document.documentElement, document.body].map((el) => el?.getAttribute('data-motion')).find((v) => 'reduce' === v || 'full' === v);
+  if (marked) {
+    return 'reduce' === marked;
+  }
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 const seconds = (value: string): number => {
   const number = Number.parseFloat(value);
   if (Number.isNaN(number)) {

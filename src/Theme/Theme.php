@@ -42,6 +42,13 @@ final readonly class Theme
      */
     public const FORM_ACTIONS_ORDERS = ['cancel_first', 'primary_first'];
 
+    /**
+     * 2.80 (`theme.tabs_overflow`): default overflow handling of the `tabs` partial (both levels). `none` (default) =
+     * the 2.79 markup, byte for byte; `scroll_buttons` = a one-row strip that scrolls sideways, with chevron buttons and
+     * edge fades while tabs are hidden on that side (runtime `tabs-overflow`). The partial option `overflow` wins.
+     */
+    public const TABS_OVERFLOWS = ['none', 'scroll_buttons'];
+
     /** 2.31: the token `theme.dialog.height: size` prints on `:root` (1 = the size's height). */
     public const DIALOG_FILL_TOKEN = 'dialog-fill';
 
@@ -109,6 +116,7 @@ final readonly class Theme
      * @param string                                                   $dialogHeight           2.31: `content` (default) = dialogs as tall as their content, capped; `size` = the size's height (2.29 / 2.30)
      * @param bool                                                     $contextMenus           2.54: kebab / row-action menus also open as a context menu of their row or card (right-click, keyboard, long press)
      * @param string                                                   $formActionsOrder       2.66: `primary_first` (default since 2.66.1) or `cancel_first` ({@see self::FORM_ACTIONS_ORDERS})
+     * @param string                                                   $tabsOverflow           2.80: `none` (default) or `scroll_buttons` ({@see self::TABS_OVERFLOWS})
      */
     public function __construct(
         private string $framework = 'bootstrap5',
@@ -127,6 +135,7 @@ final readonly class Theme
         private string $dialogHeight = 'content',
         private bool $contextMenus = false,
         private string $formActionsOrder = 'primary_first',
+        private string $tabsOverflow = 'none',
     ) {
         if (null !== $menuSemantics && !\in_array($menuSemantics, self::MENU_SEMANTICS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme menu_semantics "%s": use null, "menu" or "disclosure".', $menuSemantics));
@@ -136,6 +145,9 @@ final readonly class Theme
         }
         if (!\in_array($formActionsOrder, self::FORM_ACTIONS_ORDERS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme form_actions_order "%s": use "cancel_first" or "primary_first".', $formActionsOrder));
+        }
+        if (!\in_array($tabsOverflow, self::TABS_OVERFLOWS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow "%s": use "none" or "scroll_buttons".', $tabsOverflow));
         }
         $this->classes = $this->normalizeClasses($classes, 'classes');
         $this->pages = $this->normalizePages($pages, 'pages');
@@ -219,7 +231,7 @@ final readonly class Theme
         /** @var array<string, array<string, mixed>> $pages */
         $pages = $theme['pages'] ?? [];
 
-        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null));
+        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null), self::tabsOverflowOption($theme['tabs_overflow'] ?? null));
     }
 
     /**
@@ -246,6 +258,19 @@ final readonly class Theme
         }
 
         return $order;
+    }
+
+    /**
+     * `theme.tabs_overflow` from the processed config (2.80; missing = `none`).
+     */
+    private static function tabsOverflowOption(mixed $overflow): string
+    {
+        $overflow ??= 'none';
+        if (!\is_string($overflow) || !\in_array($overflow, self::TABS_OVERFLOWS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow "%s": use "none" or "scroll_buttons".', \is_string($overflow) ? $overflow : get_debug_type($overflow)));
+        }
+
+        return $overflow;
     }
 
     /**
@@ -691,6 +716,16 @@ final readonly class Theme
     public function formActionsOrder(): string
     {
         return $this->formActionsOrder;
+    }
+
+    /**
+     * Default overflow handling of the `tabs` partial (`theme.tabs_overflow`, 2.80): `none` (default, the 2.79 markup)
+     * or `scroll_buttons` (one scrolling row with chevron buttons and edge fades). The partial option `overflow` wins;
+     * the `scripts` partial loads the opt-in `tabs-overflow` runtime when this is not `none`.
+     */
+    public function tabsOverflow(): string
+    {
+        return $this->tabsOverflow;
     }
 
     /**

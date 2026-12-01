@@ -1,0 +1,251 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nowo\UiKitBundle\Tests\Unit\PageContract;
+
+use InvalidArgumentException;
+use Nowo\UiKitBundle\DependencyInjection\Configuration;
+use Nowo\UiKitBundle\Theme\Theme;
+use Nowo\UiKitBundle\Theme\ThemeSlots;
+use Nowo\UiKitBundle\View\AreaNav;
+use Nowo\UiKitBundle\View\AreaNavItem;
+use Nowo\UiKitBundle\View\PageHeader;
+use Nowo\UiKitBundle\View\ShowPage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\Config\Definition\Processor;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * 2.80: opt-in overflow handling of the `tabs` partial (`overflow: 'scroll_buttons'`, default
+ * `nowo_ui_kit.theme.tabs_overflow`). Off (the default, `none` or any other value), the output is the 2.79 one byte for
+ * byte: tests/Fixtures/bc-2.79/_tabs.html.twig is the 2.79 template, rendered side by side with the current one.
+ */
+final class TabsOverflow280Test extends TestCase
+{
+    private const PARTIAL = '@NowoUiKitBundle/partials/_tabs.html.twig';
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1?: array<string, mixed>, 2?: string}>
+     */
+    public static function offCases(): iterable
+    {
+        $items = [
+            ['label' => 'Overview', 'href' => '/o', 'current' => true],
+            ['label' => 'Members', 'href' => '/m', 'attr' => ['class' => 'x', 'data-turbo' => 'false']],
+            ['label' => ['key' => 'tabs.nav', 'domain' => 'NowoUiKitBundle'], 'href' => '/s'],
+        ];
+        $icons = [
+            ['label' => 'Issues', 'href' => '/i', 'current' => true, 'icon' => 'view'],
+            ['label' => 'Bugs', 'href' => '/b', 'icon' => 'tabler:bug'],
+            ['label' => 'Gear', 'href' => '/g', 'icon' => 'bi:gear'],
+        ];
+
+        yield 'primary, defaults' => [['items' => $items]];
+        yield 'secondary' => [['items' => $items, 'level' => 'secondary']];
+        yield 'icons, attr, region, aria_label' => [['items' => $icons, 'attr' => ['class' => 'extra', 'data-turbo' => false, 'data-x' => true, 'data-y' => 'z'], 'region' => 'area-nav', 'aria_label' => 'Project']];
+        yield 'overflow none' => [['items' => $items, 'overflow' => 'none']];
+        yield 'overflow null' => [['items' => $items, 'overflow' => null]];
+        yield 'unknown overflow value' => [['items' => $items, 'overflow' => 'menu']];
+        yield 'tailwind' => [['items' => $items, 'level' => 'secondary'], [], 'tailwind'];
+        yield 'theme with classes and attributes' => [['items' => $icons, 'bundle' => 'NowoWikiBundle'], ['classes' => ['tabs' => 'app-tabs'], 'attributes' => ['tabs' => ['data-controller' => 'nav']]]];
+        yield 'theme tabs_overflow none' => [['items' => $items], ['tabs_overflow' => 'none']];
+        yield 'theme scroll_buttons, partial says none' => [['items' => $items, 'overflow' => 'none'], ['tabs_overflow' => 'scroll_buttons']];
+    }
+
+    /**
+     * @param array<string, mixed> $vars
+     * @param array<string, mixed> $theme
+     */
+    #[DataProvider('offCases')]
+    public function testOffIsByteIdenticalTo279(array $vars, array $theme = [], string $framework = 'bootstrap5'): void
+    {
+        $fixture = (string) file_get_contents(PageContractTwig::root().'/tests/Fixtures/bc-2.79/_tabs.html.twig');
+        $twig = PageContractTwig::create(['bc279_tabs' => $fixture], $theme, $framework);
+        // The 2.79 template ignores `overflow`, and its own theme default does not exist: render it with the same vars.
+        $expected = $twig->render('bc279_tabs', $vars);
+
+        self::assertSame($expected, $twig->render(self::PARTIAL, $vars));
+        self::assertStringNotContainsString('nowo-ui-tabs-overflow', $expected);
+    }
+
+    public function testScrollButtonsWrapTheNavWithTwoHiddenChevronButtons(): void
+    {
+        $html = PageContractTwig::create()->render(self::PARTIAL, ['overflow' => 'scroll_buttons', 'items' => [
+            ['label' => 'Overview', 'href' => '/o', 'current' => true],
+            ['label' => 'Members', 'href' => '/m'],
+        ]]);
+        $c = new Crawler($html);
+
+        $root = $c->filter('div.nowo-ui-tabs-overflow');
+        self::assertCount(1, $root);
+        self::assertSame('scroll_buttons', $root->attr('data-nowo-ui-tabs-overflow'));
+        self::assertStringContainsString('nowo-ui-tabs-overflow--primary', (string) $root->attr('class'));
+
+        $children = $root->children();
+        self::assertSame(['button', 'nav', 'button'], $children->each(static fn (Crawler $n): string => $n->nodeName()));
+
+        $nav = $root->filter('nav');
+        self::assertNotNull($nav->attr('data-nowo-ui-tabs-overflow-strip'));
+        // ZGT-L1: the framework margin class moves from the <nav> to the wrapper (the buttons span the row only).
+        self::assertSame('nowo-ui-tabs nav nav-tabs', $nav->attr('class'));
+        self::assertSame('nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary mb-3', $root->attr('class'));
+        self::assertSame('Sections', $nav->attr('aria-label'));
+        self::assertCount(2, $nav->filter('a'));
+        self::assertSame('page', $nav->filter('a')->first()->attr('aria-current'));
+
+        foreach (['start' => 'Previous tabs', 'end' => 'More tabs'] as $side => $label) {
+            $button = $root->filter('[data-nowo-ui-tabs-overflow-button="'.$side.'"]');
+            self::assertSame('button', $button->attr('type'));
+            self::assertSame($label, $button->attr('aria-label'));
+            self::assertNotNull($button->attr('hidden'), 'hidden until the runtime finds hidden tabs');
+            self::assertStringContainsString('nowo-ui-tabs-overflow__button--'.$side, (string) $button->attr('class'));
+            self::assertSame('true', $button->filter('svg')->attr('aria-hidden'));
+            self::assertSame('false', $button->filter('svg')->attr('focusable'));
+        }
+
+        // CSP: no inline handlers, no inline styles, no inline scripts.
+        self::assertDoesNotMatchRegularExpression('/\son[a-z]+=|\sstyle=|<script/i', $html);
+    }
+
+    public function testSecondaryLevelTailwindAndIconModes(): void
+    {
+        $twig = PageContractTwig::create([], [], 'tailwind');
+        $html = $twig->render(self::PARTIAL, ['overflow' => 'scroll_buttons', 'level' => 'secondary', 'items' => [
+            ['label' => 'Issues', 'href' => '/i', 'current' => true, 'icon' => 'view'],
+            ['label' => 'Settings', 'href' => '/s', 'icon' => 'config'],
+        ]]);
+        $c = new Crawler($html);
+
+        self::assertStringContainsString('nowo-ui-tabs-overflow--secondary', (string) $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
+        self::assertStringContainsString('nowo-ui-tabs--secondary', (string) $c->filter('nav')->attr('class'));
+        self::assertStringNotContainsString('mb-3', (string) $c->filter('nav')->attr('class'));
+        self::assertStringEndsWith(' mb-3', (string) $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
+        self::assertSame('Issues', $c->filter('nav a')->first()->attr('data-rail-label'));
+        self::assertCount(2, $c->filter('nav .nowo-ui-tabs__icon'));
+        self::assertCount(2, $c->filter('nav .nowo-ui-tabs__label'));
+    }
+
+    public function testEveryBottomMarginClassMovesToTheWrapperAndSemanticRowsGetTheSpacedModifier(): void
+    {
+        $items = [['label' => 'Overview', 'href' => '/o', 'current' => true]];
+        $c = new Crawler(PageContractTwig::create()->render(self::PARTIAL, ['overflow' => 'scroll_buttons', 'items' => $items, 'attr' => ['class' => 'md:mb-5 mb-lg-2 !mb-1 mt-2 extra']]));
+        self::assertSame('nowo-ui-tabs nav nav-tabs mt-2 extra', $c->filter('nav')->attr('class'));
+        self::assertSame('nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary mb-3 md:mb-5 mb-lg-2 !mb-1', $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
+
+        // No margin class (semantic markup: the margin is the CSS of .nowo-ui-tabs): the wrapper takes it over (--spaced).
+        $c = new Crawler(PageContractTwig::create([], [], 'foundation')->render(self::PARTIAL, ['overflow' => 'scroll_buttons', 'items' => $items]));
+        self::assertSame('nowo-ui-tabs tabs', $c->filter('nav')->attr('class'));
+        self::assertSame('nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary nowo-ui-tabs-overflow--spaced', $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function locales(): iterable
+    {
+        yield 'en' => ['en', 'Previous tabs', 'More tabs'];
+        yield 'es' => ['es', 'Pestañas anteriores', 'Más pestañas'];
+        yield 'fr' => ['fr', 'Onglets précédents', "Plus d'onglets"];
+        yield 'de' => ['de', 'Vorherige Tabs', 'Weitere Tabs'];
+        yield 'it' => ['it', 'Schede precedenti', 'Altre schede'];
+        yield 'nl' => ['nl', 'Vorige tabbladen', 'Meer tabbladen'];
+        yield 'pt' => ['pt', 'Separadores anteriores', 'Mais separadores'];
+    }
+
+    #[DataProvider('locales')]
+    public function testButtonLabelsAreTranslated(string $locale, string $previous, string $next): void
+    {
+        $html = PageContractTwig::create(locale: $locale)->render(self::PARTIAL, ['overflow' => 'scroll_buttons', 'items' => [['label' => 'A', 'href' => '/a']]]);
+        $c = new Crawler($html);
+
+        self::assertSame($previous, $c->filter('[data-nowo-ui-tabs-overflow-button="start"]')->attr('aria-label'));
+        self::assertSame($next, $c->filter('[data-nowo-ui-tabs-overflow-button="end"]')->attr('aria-label'));
+    }
+
+    public function testThemeDefaultAppliesToThePageHeaderAreaNav(): void
+    {
+        $twig = PageContractTwig::create([], ['tabs_overflow' => 'scroll_buttons']);
+        $nav = new AreaNav([new AreaNavItem('Board', '/b', true), new AreaNavItem('Files', '/f')]);
+        $html = $twig->render('@NowoUiKit/page/show.html.twig', ['page' => new ShowPage(new PageHeader('Project', null, [], [], null, $nav), [])]);
+        $c = new Crawler($html);
+
+        $root = $c->filter('.nowo-ui-page-header__nav > .nowo-ui-tabs-overflow');
+        self::assertCount(1, $root);
+        self::assertSame('area-nav', $root->filter('nav')->attr('data-nowo-ui-region'));
+        self::assertCount(2, $root->filter('button[hidden]'));
+    }
+
+    public function testScriptsPartialLoadsTheRuntimeWithTheThemeDefault(): void
+    {
+        $tpl = "{{ include(nowo_ui_partial('scripts'), names is null ? {} : {script_names: names}) }}";
+        $runtime = '/bundles/nowouikit/js/nowo-ui-tabs-overflow.js';
+        $render = static fn (array $vars, array $theme = []): string => PageContractTwig::create(['t' => $tpl], $theme)->render('t', $vars);
+
+        self::assertNotContains('tabs-overflow', ThemeSlots::SCRIPTS, 'opt-in runtime');
+        self::assertStringNotContainsString($runtime, $render(['names' => null]));
+        self::assertStringNotContainsString($runtime, $render(['names' => null], ['tabs_overflow' => 'none']));
+
+        $on = $render(['names' => null], ['tabs_overflow' => 'scroll_buttons']);
+        self::assertSame(1, substr_count($on, $runtime));
+        self::assertSame(\count(ThemeSlots::SCRIPTS) + 1, substr_count($on, '<script '));
+        self::assertSame(1, substr_count($render(['names' => ['tabs-overflow']], ['tabs_overflow' => 'scroll_buttons']), $runtime));
+        self::assertSame(1, substr_count($render(['names' => ['tabs-overflow']]), $runtime));
+        self::assertFileExists(PageContractTwig::root().'/src/Resources/public/js/nowo-ui-tabs-overflow.js');
+    }
+
+    public function testThemeOption(): void
+    {
+        self::assertSame('none', (new Theme())->tabsOverflow());
+        self::assertSame('none', Theme::fromConfig('bootstrap5', [])->tabsOverflow());
+        self::assertSame('scroll_buttons', Theme::fromConfig('bootstrap5', ['tabs_overflow' => 'scroll_buttons'])->tabsOverflow());
+        self::assertSame(['none', 'scroll_buttons'], Theme::TABS_OVERFLOWS);
+    }
+
+    public function testThemeRejectsUnknownValues(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid UiKit theme tabs_overflow "menu"');
+        new Theme(tabsOverflow: 'menu');
+    }
+
+    public function testThemeConfigRejectsUnknownValues(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid UiKit theme tabs_overflow "menu"');
+        Theme::fromConfig('bootstrap5', ['tabs_overflow' => 'menu']);
+    }
+
+    public function testThemeConfigRejectsNonStrings(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid UiKit theme tabs_overflow "int"');
+        Theme::fromConfig('bootstrap5', ['tabs_overflow' => 3]);
+    }
+
+    public function testBundleConfiguration(): void
+    {
+        $process = static fn (array $config): array => (new Processor())->processConfiguration(new Configuration(), [$config]);
+
+        self::assertSame('none', $process([])['theme']['tabs_overflow']);
+        self::assertSame('scroll_buttons', $process(['theme' => ['tabs_overflow' => 'scroll_buttons']])['theme']['tabs_overflow']);
+
+        $this->expectException(InvalidConfigurationException::class);
+        $process(['theme' => ['tabs_overflow' => 'wrap']]);
+    }
+
+    public function testStylesheetsCarryTheOverflowRules(): void
+    {
+        foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
+            $css = (string) file_get_contents(PageContractTwig::root().'/src/Resources/public/css/'.$file);
+            self::assertStringContainsString('.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip] {', $css, $file);
+            self::assertStringContainsString('flex-wrap: nowrap !important;', $css, $file);
+            self::assertStringContainsString('scrollbar-width: none;', $css, $file);
+            self::assertStringContainsString('animation-timeline: scroll(self inline);', $css, $file);
+            self::assertStringContainsString('@property --nowo-tabs-fade-start', $css, $file);
+            self::assertStringContainsString('.nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-end] > [data-nowo-ui-tabs-overflow-strip]', $css, $file);
+            self::assertStringContainsString('.nowo-ui-tabs-overflow__button[hidden] {', $css, $file);
+            self::assertStringContainsString('background: var(--nowo-ui-tabs-overflow-button-bg, var(--nowo-ui-surface));', $css, $file);
+        }
+    }
+}

@@ -1,0 +1,65 @@
+# Feature Specification: Tab overflow buttons (opt-in scrolling tab row)
+
+**Feature Branch**: `feat/tabs-overflow-scroll-buttons`  
+**Created**: 2026-12-01  
+**Status**: Implemented (target 2.80.0)  
+**Input**: Beacon request (2026-12-01, from the owner): Beacon renders the project section tabs through the `tabs`
+partial; at common widths the tabs past the right edge are invisible with no hint. Opt-in overflow handling on the
+partial, with a bundle config default, and the 2.79 output byte for byte when off.
+
+**Related docs**: [`docs/USAGE.md`](../../docs/USAGE.md#tab-overflow-buttons-280),
+[`docs/THEMING.md`](../../docs/THEMING.md#tabs), [`docs/THEME_SLOTS.md`](../../docs/THEME_SLOTS.md),
+[`docs/UPGRADING.md`](../../docs/UPGRADING.md)
+
+---
+
+## Summary
+
+`overflow: 'scroll_buttons'` on the `tabs` partial (default `nowo_ui_kit.theme.tabs_overflow`, `none` | `scroll_buttons`,
+default `none`) wraps the tab `<nav>` in `.nowo-ui-tabs-overflow` with a chevron button on each side. The row stays on
+one line and scrolls sideways (scrollbar hidden, swipe kept); the opt-in runtime `nowo-ui-tabs-overflow.js` shows a
+button and an edge fade only while tabs are hidden on its side, scrolls continuously on hover, pages on click and keeps
+the focused and the current tab in view. The existing `nowo-ui-edge-tabs.js` (page-edge tab launcher) and
+`nowo-ui-tabs.js` (in-page panels) do not cover link tab rows, so a new runtime is added; the reduced-motion check is shared with `nowo-ui-edge-tabs.js` through `nowo-ui-motion-core` (moved there, still exported by both).
+
+## User scenarios
+
+- **US-1 (hint)** — Given 12 project section tabs in a 900px column, when the page loads, then the tabs stay on one row,
+  the right edge fades and a "More tabs" chevron shows on it; no "Previous tabs" chevron at the start.
+- **US-2 (hover)** — When the mouse rests on "More tabs", the row scrolls continuously to the right, stops at the last
+  tab and the chevron hides; "Previous tabs" now shows.
+- **US-3 (click / keyboard)** — When "More tabs" is clicked, or focused and Enter / Space pressed, the row pages by about
+  one visible width; under reduced motion it jumps.
+- **US-4 (focus)** — When Tab reaches a tab hidden past the edge, the row scrolls it into view clear of the chevrons;
+  the current tab is in view on load, without motion.
+- **US-5 (off)** — Without the option (or `overflow: 'none'`), the partial renders the 2.79 markup byte for byte.
+
+## Requirements
+
+- **FR-TABSOVERFLOW-001**: The `tabs` partial option `overflow` (`scroll_buttons` | anything else = off) and the config
+  enum `theme.tabs_overflow` (`none` default | `scroll_buttons`; `Theme::tabsOverflow()`, `Theme::TABS_OVERFLOWS`) — the
+  partial option wins; off = 2.79 markup byte for byte (fixture `tests/Fixtures/bc-2.79/_tabs.html.twig`).
+- **FR-TABSOVERFLOW-002**: On: `<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--{primary|secondary}"
+  data-nowo-ui-tabs-overflow="scroll_buttons">`, `partials/_tabs_overflow_button.html.twig` (start, end: real
+  `<button type="button" hidden>` with translated `aria-label` `tabs.overflow.previous` / `.next`, 7 locales, inline
+  aria-hidden SVG), and `data-nowo-ui-tabs-overflow-strip` on the `<nav>`. No inline handlers or styles.
+- **FR-TABSOVERFLOW-003**: CSS: no wrap, horizontal scroll, hidden scrollbar, buttons absolutely positioned over the
+  edges (showing them never moves the tabs; the scrollbar is hidden only once the runtime is ready), scroll-driven edge-fade mask with a runtime-attribute fallback, colours from tokens
+  (`--nowo-ui-tabs-overflow-*`), both levels, Bootstrap / Tailwind / semantic classes, every `data-tab-style`, RTL,
+  forced colours.
+- **FR-TABSOVERFLOW-004**: Runtime `nowo-ui-tabs-overflow.js`: per-side visibility, hover continuous scroll (mouse only)
+  stopping at the end, click paging (~85 % of the visible width), reduced motion = jump and no hover scroll, focused and
+  current tab scrolled into view (strip only; a focused tab on the next frame, instantly, for WebKit), clear of the
+  wider of the button and the fade, a focused button that hides hands the focus to the edge tab; delegated listeners,
+  `MutationObserver` adoption / re-measure (tabs, labels, button `hidden`) / release of removed rows, `ResizeObserver`
+  on the strip and every tab (later ones included), hover stopped on `turbo:before-cache`, `pagehide`, window `blur`
+  and a hidden page; REQ-ASSETS-005 banner. (Audit ZGO M1, M2, L1–L4, I1–I3, I6.)
+- **FR-TABSOVERFLOW-005**: The `scripts` partial appends `tabs-overflow` once when `theme.tabs_overflow` is not `none`;
+  it is not in `nowo_ui_script_names()`.
+
+## Success criteria
+
+- PHP render tests for on / off (byte-identical off), the 7 locales, the theme default and the scripts partial.
+- Vitest at 100 % lines / statements / functions for the runtime (edges, hover stop, click paging, reduced motion,
+  focus into view, RTL, Turbo / mutation / resize).
+- Demo `/demo/tabs-overflow` and Playwright e2e `tabs-overflow.spec.ts` (Chromium).
