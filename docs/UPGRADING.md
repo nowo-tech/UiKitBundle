@@ -195,7 +195,7 @@ tab rows on one scrolling line with chevron buttons:
 2. Or one row: pass `overflow: 'scroll_buttons'` to the `tabs` partial and add the runtime yourself:
    `script_names: nowo_ui_script_names()|merge(['tabs-overflow'])`. `overflow: 'none'` turns one row off again.
 3. Host CSS that targeted `.nowo-ui-page-header__nav > .nowo-ui-tabs` or the tab `<nav>` as a direct child sees the
-   `<nav>` one level deeper, inside `.nowo-ui-tabs-overflow` (the row keeps its own framework bottom margin, which collapses through the wrapper).
+   `<nav>` one level deeper, inside `.nowo-ui-tabs-overflow` (with the option on, the `<nav>`'s `mb-*` classes move to the wrapper).
 4. A host that overrides the `tabs` partial keeps its own markup: copy the 2.80 `overflow` branch (wrapper, the two
    `partials/_tabs_overflow_button.html.twig` includes, `data-nowo-ui-tabs-overflow-strip` on the `<nav>`) to opt in.
 

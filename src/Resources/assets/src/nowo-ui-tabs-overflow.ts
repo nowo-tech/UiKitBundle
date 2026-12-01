@@ -314,16 +314,22 @@ function onPointerMove(event: PointerEvent): void {
   if ('mouse' !== event.pointerType || (0 === event.movementX && 0 === event.movementY)) {
     return;
   }
-  const el = elementOf(event.target);
-  if (el?.matches(`${ROOT} ${BUTTON}`)) {
-    startHover(el as HTMLElement);
+  // The chevron icon (or anything a host puts in the button) counts as the button.
+  const button = buttonFrom(event.target);
+  if (button) {
+    startHover(button);
   }
 }
 
+/**
+ * Press / cancel anywhere in a button stops its hover scroll. `pointerleave` fires on each element the pointer leaves,
+ * so only the button's own leave stops it (moving from the icon onto the button's padding does not).
+ */
 function onPointerStop(event: PointerEvent): void {
   const el = elementOf(event.target);
-  if (el?.matches(`${ROOT} ${BUTTON}`)) {
-    stopHover(el as HTMLElement);
+  const button = 'pointerleave' === event.type ? (el?.matches(`${ROOT} ${BUTTON}`) ? (el as HTMLElement) : null) : buttonFrom(event.target);
+  if (button) {
+    stopHover(button);
   }
 }
 
@@ -430,33 +436,49 @@ export function adoptAll(scope: ParentNode = document): void {
   scope.querySelectorAll<HTMLElement>(ROOT).forEach(adopt);
 }
 
-/** The roots in and around a node (a text node counts through its parent). */
-function rootsOf(node: Node): HTMLElement[] {
+/** The row a mutation target sits in (a text node counts through its parent); never searches below the target. */
+function rootAround(node: Node): HTMLElement | null {
   const el = node instanceof Element ? node : node.parentElement;
-  const around = el?.closest<HTMLElement>(ROOT);
 
-  return [...(around ? [around] : []), ...(el ? el.querySelectorAll<HTMLElement>(ROOT) : [])];
+  return el?.closest<HTMLElement>(ROOT) ?? null;
+}
+
+/** The rows an added element is or holds. */
+function rootsIn(node: Node): HTMLElement[] {
+  if (!(node instanceof Element)) {
+    return [];
+  }
+
+  return [...(node.matches(ROOT) ? [node as HTMLElement] : []), ...node.querySelectorAll<HTMLElement>(ROOT)];
 }
 
 /**
  * DOM changes: rows added later are adopted; a change inside a row (tabs added or removed, a relabelled tab, a morph that
- * writes `hidden` back on a button) re-measures it and observes its new tabs; rows removed from the document are released.
+ * writes `hidden` back on a button) observes its new tabs and re-measures it on the next frame (rAF-throttled: churn
+ * elsewhere on the page never syncs a row, churn inside one syncs it once per frame); rows removed are released.
  */
 function onMutations(records: MutationRecord[]): void {
   const touched = new Set<HTMLElement>();
   records.forEach((record) => {
-    record.addedNodes.forEach((node) => rootsOf(node).forEach((root) => touched.add(root)));
-    rootsOf(record.target).forEach((root) => touched.add(root));
-    record.removedNodes.forEach((node) => {
-      if (node instanceof Element) {
-        [...(node.matches(ROOT) ? [node as HTMLElement] : []), ...node.querySelectorAll<HTMLElement>(ROOT)].forEach(release);
-      }
-    });
+    const around = rootAround(record.target);
+    if (around) {
+      touched.add(around);
+    }
+    record.addedNodes.forEach((node) => rootsIn(node).forEach((root) => touched.add(root)));
+    record.removedNodes.forEach((node) => rootsIn(node).forEach(release));
   });
   touched.forEach((root) => {
-    if (root.isConnected) {
-      adopt(root);
+    if (!root.isConnected) {
+      return;
+    }
+    if (adopted.has(root)) {
+      const strip = stripOf(root);
+      if (strip) {
+        observeSizes(strip);
+      }
       schedule(root);
+    } else {
+      adopt(root);
     }
   });
 }

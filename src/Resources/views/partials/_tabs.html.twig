@@ -42,10 +42,19 @@
 {% set _secondary = level|default('primary') == 'secondary' %}
 {% set _overflow = (overflow ?? null) is not null ? overflow : (_t and _t.tabsOverflow is defined ? _t.tabsOverflow() : 'none') %}
 {% set _scroll_buttons = _overflow is same as('scroll_buttons') %}
-{% if _scroll_buttons %}<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--{{ _secondary ? 'secondary' : 'primary' }}" data-nowo-ui-tabs-overflow="scroll_buttons">
+{% set _nav_class = (_secondary ? (_t ? _t.classFor('tabs_secondary', bundle, framework, _pt) : 'nowo-ui-tabs nowo-ui-tabs--secondary') : (_t ? _t.macroClasses('tabs', ui.tab_list(framework), bundle, _pt) : ui.tab_list(framework))) ~ ((_attr.class ?? false) ? ' ' ~ _attr.class) %}
+{#- 2.80: with overflow, the bottom-margin classes (`mb-3`, `md:mb-4`, `mb-md-2`…) move from the <nav> to the wrapper, so the
+    chevron buttons span the row only, also when the wrapper is a flex / grid item (no margin collapsing there) -#}
+{% set _margin_classes = [] %}
+{% if _scroll_buttons %}
+    {% set _nav_tokens = _nav_class|split(' ')|filter(c => c != '') %}
+    {% set _margin_classes = _nav_tokens|filter(c => c matches '/^(?:[a-z0-9-]+:)?!?mb-/') %}
+    {% set _nav_class = _nav_tokens|filter(c => c not in _margin_classes)|join(' ') %}
+{% endif %}
+{% if _scroll_buttons %}<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--{{ _secondary ? 'secondary' : 'primary' }} {{ _margin_classes ? _margin_classes|join(' ') : 'nowo-ui-tabs-overflow--spaced' }}" data-nowo-ui-tabs-overflow="scroll_buttons">
 {{ include('@NowoUiKitBundle/partials/_tabs_overflow_button.html.twig', {side: 'start'}, false) }}
 {% endif %}
-<nav class="{{ _secondary ? (_t ? _t.classFor('tabs_secondary', bundle, framework, _pt) : 'nowo-ui-tabs nowo-ui-tabs--secondary') : (_t ? _t.macroClasses('tabs', ui.tab_list(framework), bundle, _pt) : ui.tab_list(framework)) }}{{ (_attr.class ?? false) ? ' ' ~ _attr.class }}" aria-label="{{ aria_label }}"
+<nav class="{{ _nav_class }}" aria-label="{{ aria_label }}"
     {{- _t ? _t.renderAttributes(_secondary ? 'tabs_secondary' : 'tabs', bundle, _attr|filter((v, k) => k != 'class'), _pt)|raw -}}
     {%- if not _t %}{% for name, value in _attr|filter((v, k) => k != 'class') %}{% if value is same as(true) %} {{ name }}{% elseif value is not null and value is not same as(false) %} {{ name }}="{{ value }}"{% endif %}{% endfor %}{% endif %}
     {%- if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}

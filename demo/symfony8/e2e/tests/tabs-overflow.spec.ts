@@ -115,6 +115,30 @@ test.describe('tab overflow buttons (2.80)', () => {
     expect(await scrollLeft(r)).toBe(first);
   });
 
+  test('the chevrons span the row only, also inside a flex column (the margin class sits on the wrapper)', async ({ page }) => {
+    await open(page);
+    for (const testid of ['primary', 'secondary', 'flex-column']) {
+      const r = root(page, testid);
+      await expect(more(r)).toBeVisible();
+      const [button, row] = await Promise.all([more(r).boundingBox(), strip(r).boundingBox()]);
+      expect(Math.abs(button!.y - row!.y), testid).toBeLessThanOrEqual(1);
+      expect(button!.y + button!.height, testid).toBeLessThanOrEqual(row!.y + row!.height + 1);
+      expect(await strip(r).evaluate((el) => getComputedStyle(el).marginBottom), testid).toBe('0px');
+    }
+    // The row keeps its 2.79 spacing: the wrapper carries the framework margin (Bootstrap mb-3 = 16px).
+    expect(await root(page, 'flex-column').evaluate((el) => getComputedStyle(el).marginBottom)).toBe('16px');
+  });
+
+  test('hovering the chevron icon itself scrolls too', async ({ page }) => {
+    await open(page);
+    const r = root(page, 'secondary');
+    const icon = more(r).locator('svg');
+    const box = (await icon.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y - 30);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    await expect.poll(() => scrollLeft(r)).toBeGreaterThan(20);
+  });
+
   test('the current tab is in view on load and a focused hidden tab scrolls into view', async ({ page }) => {
     await open(page, 700);
     const r = root(page, 'primary');

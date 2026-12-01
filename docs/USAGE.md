@@ -4417,16 +4417,18 @@ Tailwind and the semantic classes, and with every `data-tab-style` (`icon` mode:
 tab with CSS anchor positioning where supported, so the scrolling row does not cut it). Markup:
 
 ```html
-<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary" data-nowo-ui-tabs-overflow="scroll_buttons">
+<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary mb-3" data-nowo-ui-tabs-overflow="scroll_buttons">
   <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--start" data-nowo-ui-tabs-overflow-button="start" aria-label="Previous tabs" hidden>…</button>
-  <nav class="nowo-ui-tabs nav nav-tabs mb-3" aria-label="Sections" data-nowo-ui-tabs-overflow-strip>…</nav>
+  <nav class="nowo-ui-tabs nav nav-tabs" aria-label="Sections" data-nowo-ui-tabs-overflow-strip>…</nav>
   <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--end" data-nowo-ui-tabs-overflow-button="end" aria-label="More tabs" hidden>…</button>
 </div>
 ```
 
-The row keeps its framework's bottom margin, as in 2.79 (Bootstrap `mb-3` and the semantic `.nowo-ui-tabs` 1rem,
-Tailwind `mb-3` 0.75rem; `0` inside the page header): it collapses through the wrapper, so the buttons span the row
-only. `--nowo-ui-tabs-overflow-margin` (unset) adds a bottom margin on the wrapper. The buttons' corners use
+The row keeps its 2.79 spacing, but on the wrapper: the partial moves the `<nav>`'s bottom-margin classes (Bootstrap /
+Tailwind `mb-3`, and any `mb-*` / `md:mb-*` / `mb-md-*` from `attr.class` or a theme slot) to the wrapper, so the
+buttons span the row only, also when the wrapper is a flex or grid item. A row without such a class (semantic markup)
+gets `nowo-ui-tabs-overflow--spaced`: `--nowo-ui-tabs-overflow-margin`, `1rem`, `0` inside the page header. The strip
+itself never has a vertical margin. The buttons' corners use
 `--nowo-ui-tabs-overflow-button-radius`, falling back to `--nowo-ui-radius` (`0.375rem`, the same as Bootstrap 5's
 default `--bs-border-radius`); a host whose Bootstrap theme changes `--bs-border-radius` sets the token to match
 (`--nowo-ui-tabs-overflow-button-radius: var(--bs-border-radius)`). Colours, sizes and the fade width are tokens:

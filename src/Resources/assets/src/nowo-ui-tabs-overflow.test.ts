@@ -265,6 +265,33 @@ describe('nowo-ui-tabs-overflow', () => {
       mod.adoptAll(root);
     });
 
+    it('churn elsewhere on the page never syncs a row; churn inside one syncs it once, on the next frame', async () => {
+      const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+      const { root, strip } = mount();
+      mod.adopt(root);
+      // Let the records of the mount itself (the row was added) run first.
+      await tick();
+      frames.run(8);
+      const toggles = vi.spyOn(root, 'toggleAttribute');
+      for (let i = 0; i < 5; i++) {
+        const div = document.createElement('div');
+        div.innerHTML = '<p>noise</p>';
+        document.body.appendChild(div);
+      }
+      await tick();
+      frames.run(16);
+      expect(toggles).not.toHaveBeenCalled();
+      strip.querySelector('a')!.firstChild!.nodeValue = 'A';
+      strip.querySelectorAll('a')[1].firstChild!.nodeValue = 'B';
+      strip.appendChild(document.createElement('span'));
+      await tick();
+      expect(toggles).not.toHaveBeenCalled();
+      frames.run(32);
+      // One sync: the start and end markers, then ready.
+      expect(toggles).toHaveBeenCalledTimes(3);
+      toggles.mockRestore();
+    });
+
     it('observes tabs added later, re-syncs on a relabelled tab or a button hidden by a morph, and releases removed rows', async () => {
       const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
       const { root, strip, end } = mount();
@@ -458,6 +485,22 @@ describe('nowo-ui-tabs-overflow', () => {
       enter(end);
       expect(mod.startHover(end)).toBe(false);
       expect(mod.startHover(document.createElement('button'))).toBe(false);
+    });
+
+    it('a movement over the chevron icon inside the button starts the hover; leaving the icon for the button does not stop it', () => {
+      const { root, end } = mount();
+      mod.adopt(root);
+      end.innerHTML = '<svg class="nowo-ui-tabs-overflow__chevron"><path d="M0 0"/></svg>';
+      const icon = end.querySelector('svg')!;
+      enter(icon);
+      expect(mod.isHovering(end)).toBe(true);
+      icon.dispatchEvent(new Event('pointerleave', { bubbles: true }));
+      expect(mod.isHovering(end)).toBe(true);
+      icon.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      expect(mod.isHovering(end)).toBe(false);
+      enter(icon);
+      end.dispatchEvent(new Event('pointerleave', { bubbles: true }));
+      expect(mod.isHovering(end)).toBe(false);
     });
 
     it('a press stops the hover scroll and pages', () => {

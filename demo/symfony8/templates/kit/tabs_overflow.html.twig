@@ -19,6 +19,13 @@
             {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections', level: 'secondary', overflow: 'scroll_buttons'}) }}
         </div>
 
+        <h2>Inside a flex column</h2>
+        {# A flex / grid parent does not collapse margins: the row's `mb-3` moves to the wrapper, so the chevrons span the row only. #}
+        <div class="d-flex flex-column" data-testid="flex-column">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (flex column)', overflow: 'scroll_buttons'}) }}
+            <p>Content right under the tab row.</p>
+        </div>
+
         <h2>Tab style: icon and text</h2>
         <div data-tab-style="icon-text" data-testid="icon-text">
             {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (icon and text)', overflow: 'scroll_buttons'}) }}

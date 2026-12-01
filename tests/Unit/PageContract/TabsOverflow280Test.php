@@ -89,7 +89,9 @@ final class TabsOverflow280Test extends TestCase
 
         $nav = $root->filter('nav');
         self::assertNotNull($nav->attr('data-nowo-ui-tabs-overflow-strip'));
-        self::assertStringContainsString('nowo-ui-tabs nav nav-tabs mb-3', (string) $nav->attr('class'));
+        // ZGT-L1: the framework margin class moves from the <nav> to the wrapper (the buttons span the row only).
+        self::assertSame('nowo-ui-tabs nav nav-tabs', $nav->attr('class'));
+        self::assertSame('nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary mb-3', $root->attr('class'));
         self::assertSame('Sections', $nav->attr('aria-label'));
         self::assertCount(2, $nav->filter('a'));
         self::assertSame('page', $nav->filter('a')->first()->attr('aria-current'));
@@ -119,9 +121,24 @@ final class TabsOverflow280Test extends TestCase
 
         self::assertStringContainsString('nowo-ui-tabs-overflow--secondary', (string) $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
         self::assertStringContainsString('nowo-ui-tabs--secondary', (string) $c->filter('nav')->attr('class'));
+        self::assertStringNotContainsString('mb-3', (string) $c->filter('nav')->attr('class'));
+        self::assertStringEndsWith(' mb-3', (string) $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
         self::assertSame('Issues', $c->filter('nav a')->first()->attr('data-rail-label'));
         self::assertCount(2, $c->filter('nav .nowo-ui-tabs__icon'));
         self::assertCount(2, $c->filter('nav .nowo-ui-tabs__label'));
+    }
+
+    public function testEveryBottomMarginClassMovesToTheWrapperAndSemanticRowsGetTheSpacedModifier(): void
+    {
+        $items = [['label' => 'Overview', 'href' => '/o', 'current' => true]];
+        $c = new Crawler(PageContractTwig::create()->render(self::PARTIAL, ['overflow' => 'scroll_buttons', 'items' => $items, 'attr' => ['class' => 'md:mb-5 mb-lg-2 !mb-1 mt-2 extra']]));
+        self::assertSame('nowo-ui-tabs nav nav-tabs mt-2 extra', $c->filter('nav')->attr('class'));
+        self::assertSame('nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary mb-3 md:mb-5 mb-lg-2 !mb-1', $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
+
+        // No margin class (semantic markup: the margin is the CSS of .nowo-ui-tabs): the wrapper takes it over (--spaced).
+        $c = new Crawler(PageContractTwig::create([], [], 'foundation')->render(self::PARTIAL, ['overflow' => 'scroll_buttons', 'items' => $items]));
+        self::assertSame('nowo-ui-tabs tabs', $c->filter('nav')->attr('class'));
+        self::assertSame('nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary nowo-ui-tabs-overflow--spaced', $c->filter('.nowo-ui-tabs-overflow')->attr('class'));
     }
 
     /** @return iterable<string, array{string, string, string}> */
