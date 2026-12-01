@@ -14,7 +14,10 @@ const MARKUP = `<div data-nowo-ui-tabs-overflow="scroll_buttons">
   <button type="button" data-nowo-ui-tabs-overflow-button="end" hidden></button>
 </div>`;
 
-/** Start-up paths of the IIFE (each import is a fresh module: a second copy of the script on the page). */
+/**
+ * Start-up paths of the IIFE (each import is a fresh module: a second copy of the script on the page). Every test sets
+ * the page-wide bound flag itself, so the result does not depend on the test order or on other files in the worker.
+ */
 describe('nowo-ui-tabs-overflow start-up', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -23,6 +26,7 @@ describe('nowo-ui-tabs-overflow start-up', () => {
   });
 
   it('waits for DOMContentLoaded while the document is loading, and works without ResizeObserver', async () => {
+    delete (window as unknown as Record<symbol, unknown>)[KEY];
     vi.stubGlobal('ResizeObserver', undefined);
     vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
     const mod = await load();
@@ -35,6 +39,7 @@ describe('nowo-ui-tabs-overflow start-up', () => {
   });
 
   it('does not bind again when the script is loaded twice', async () => {
+    (window as unknown as Record<symbol, unknown>)[KEY] = true;
     const add = vi.spyOn(document, 'addEventListener');
     await load();
     expect(add).not.toHaveBeenCalled();
