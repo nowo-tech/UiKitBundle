@@ -3,6 +3,8 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.80.0](#to-2800)
+  - [To 2.80.0 (tab overflow buttons, opt-in)](#to-2800-tab-overflow-buttons-opt-in)
 - [To 2.79.0](#to-2790)
 - [To 2.78.0](#to-2780)
 - [To 2.77.0](#to-2770)
@@ -184,6 +186,14 @@
   - [Install](#install)
 
 ## Unreleased
+
+## To 2.80.0
+
+From **2.79.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
 
 ### To 2.80.0 (tab overflow buttons, opt-in)
 
