@@ -8,7 +8,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
-- [[2.81.0] - 2026-12-02](#2810---2026-12-02)
 - [[2.80.0] - 2026-12-01](#2800---2026-12-01)
 - [[2.79.0] - 2026-11-28](#2790---2026-11-28)
 - [[2.78.0] - 2026-11-28](#2780---2026-11-28)
@@ -166,8 +165,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [[1.0.0] - 2026-08-03](#100---2026-08-03)
 
 ## [Unreleased]
-
-## [2.81.0] - 2026-12-02
 
 Target: **2.81.0**.
 

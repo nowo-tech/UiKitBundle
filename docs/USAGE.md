@@ -4400,6 +4400,9 @@ the fields. `page/form.html.twig` (`FormPage`), the settings section form (`Sett
   default, so the message shows once. A host that keeps `{{ parent() }}` **and** prints `form_errors(form)` should
   pass `rootErrors: false` (`new FormPage(..., rootErrors: false)`, `SettingsSection(..., rootErrors: false)`,
   `new WizardPage(..., rootErrors: false)`; default `true`).
+- A host that overrides `nowo_ui_form_body` (or the partials) and prints `form_errors(form)` itself should also pass
+  `rootErrors: false`: `FormPage` adds `aria-describedby="{form id}_root_errors"` to the `<form>` whenever it is on and
+  the form has errors, so without the opt-out that reference would dangle.
 - Messages go through `form_errors(form)`, so they are escaped and follow the form theme.
 
 <a id="tab-overflow-buttons-280"></a>
