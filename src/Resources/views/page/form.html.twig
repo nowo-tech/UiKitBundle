@@ -11,6 +11,10 @@
   Data blocks: nowo_ui_form_body (default: REQ-TWIG-003 child loop), nowo_ui_form_aside (side column).
   page.formThemes (2.1): form_theme applied to page.form before it renders. page.formAttributes (2.3): extra form-element
   attributes (class appended to the `form` slot).
+  Root form errors (2.81; form.vars.errors of the root form: addError(), CSRF, bubbled child errors): printed above the
+  fields in the `form_errors` slot (role="alert", the form element gets aria-describedby), inside the default
+  nowo_ui_form_body block — a bundle that overrides the block and prints form_errors(form) itself replaces it, so
+  nothing renders twice; page.rootErrors = false skips it.
   Body-only mode (2.2, page.form null or page.formTag false): the form panel holds only nowo_ui_form_body — no
   form_start / form_end, no submit / cancel row (a component rendering its own form, e.g. a Live component).
 #}
@@ -28,7 +32,7 @@
 {% block nowo_ui_content %}
     {% set _b = page.bundle %}
     {% set form = page.form %}
-    {% set _form_tag = form is not null and page.formTag %}
+    {% set _form_tag = form is not null and page.formTag %}{% set _root_errors = form is not null and page.rootErrors and form.vars.errors|length > 0 %}
     {% if form is not null and page.formThemes is not empty %}
         {% form_theme form with page.formThemes %}
     {% endif %}
@@ -37,11 +41,11 @@
             <div class="{{ nowo_ui_class('form_panel', _b) }}"{{ nowo_ui_attrs('form_panel', _b) }}>
                 {% if _form_tag %}
                 {% set _fa = page.formAttributes|filter(v => v is not null) %}
-                {{ form_start(form, {attr: {class: (nowo_ui_class('form', _b) ~ ' ' ~ (_fa.class ?? ''))|trim, 'data-nowo-ui-region': 'form'}|merge(nowo_ui_theme.attributesFor('form', _b, {}, nowo_ui_page_type))|merge(_fa|filter((v, k) => k != 'class'))}) }}
+                {{ form_start(form, {attr: {class: (nowo_ui_class('form', _b) ~ ' ' ~ (_fa.class ?? ''))|trim, 'data-nowo-ui-region': 'form'}|merge(_root_errors ? {'aria-describedby': form.vars.id ~ '_root_errors'} : {})|merge(nowo_ui_theme.attributesFor('form', _b, {}, nowo_ui_page_type))|merge(_fa|filter((v, k) => k != 'class'))}) }}
                 {% endif %}
                     {% block nowo_ui_form_body %}
                         {% if form is not null %}
-                        {% for child in form %}
+                        {% if page.rootErrors %}{{ include('@NowoUiKitBundle/partials/_form_root_errors.html.twig', {form: form, bundle: _b}, false) }}{% endif %}{% for child in form %}
                             {% if not child.rendered %}
                                 {{ form_row(child) }}
                             {% endif %}

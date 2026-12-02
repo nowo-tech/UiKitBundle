@@ -1,0 +1,16 @@
+{#
+  Root form errors (2.81; internal include of the form scaffolds, not a theme partial): the errors of the root form
+  itself (`$form->addError()`, the CSRF error, errors bubbled up from children with error_bubbling) in the
+  `form_errors` slot, above the fields, as role="alert". Nothing for a form without root errors. Messages are
+  printed by form_errors(form) (escaped; the UiKit form theme adds the per-error ids). The scaffold points the
+  form element at the box with aria-describedby (the box id is `{form id}_root_errors`, see form.vars.id).
+
+  Required: form (FormView)
+  Optional: bundle
+  Not printed twice: each scaffold includes it from the default body only (page/form.html.twig inside the
+  `nowo_ui_form_body` block, section_form / wizard_form partials), so a host that overrides the block / partial and
+  prints form_errors(form) itself replaces it; `rootErrors: false` on the view model skips it.
+#}
+{% if form.vars.errors|length > 0 %}
+    <div id="{{ form.vars.id }}_root_errors" class="{{ nowo_ui_class('form_errors', bundle|default(null)) }}" role="alert" data-nowo-ui-region="form-errors"{{ nowo_ui_attrs('form_errors', bundle|default(null)) }}>{{ form_errors(form) }}</div>
+{% endif %}

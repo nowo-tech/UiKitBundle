@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.81.0](#to-2810)
 - [To 2.80.0](#to-2800)
   - [To 2.80.0 (tab overflow buttons, opt-in)](#to-2800-tab-overflow-buttons-opt-in)
 - [To 2.79.0](#to-2790)
@@ -186,6 +187,23 @@
   - [Install](#install)
 
 ## Unreleased
+
+## To 2.81.0
+
+From **2.80.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+Forms with errors on the root form (`$form->addError()`, CSRF, `error_bubbling` children) now show them above the fields
+in `FormPage`, settings section and wizard step forms (`role="alert"` box, the `<form>` gets `aria-describedby`). Forms
+without root errors render as in 2.80. Check only if your bundle already prints `form_errors(form)` **and** keeps
+`{{ parent() }}` in `nowo_ui_form_body` (or does not override the `section_form` / `wizard_form` partial): the message
+would show twice, so pass `rootErrors: false` to `FormPage` / `SettingsSection` / `WizardPage`. Hosts that override the
+block or the partial entirely print their own errors, but `FormPage` still points the `<form>`'s `aria-describedby`
+at the default box id (`{form id}_root_errors`), which then does not exist: such hosts also set `rootErrors: false`
+(or pass their own `formAttributes['aria-describedby']`, which wins).
 
 ## To 2.80.0
 

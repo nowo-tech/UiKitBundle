@@ -4,6 +4,8 @@
   Required:
     - form: FormView
   Optional:
+    - root_errors (2.81, default true): print the root form errors above the fields (partials/_form_root_errors; false
+      when the host prints form_errors(form) itself; SettingsSection::rootErrors)
     - submit_label (View\Label|string; default action.save), bundle, extra_actions (pre-rendered HTML, after the
       submit button)
     - actions (2.2): list of View\Action rendered inline right after the submit button (`action` partial, toolbar
@@ -15,6 +17,7 @@
 {% set _pt = nowo_ui_page_type|default(null) %}
 {% set _actions = actions|default([]) %}
 {% set _form_id = _actions is empty ? null : (form.vars.attr.id ?? (form.vars.id ? form.vars.id ~ '-form' : 'nowo-ui-section-form')) %}
+{% set _root_errors = (root_errors ?? true) and form.vars.errors|length > 0 %}
 {% set _row %}
     <div class="{{ nowo_ui_class('form_actions', bundle) }}"{{ nowo_ui_attrs('form_actions', bundle) }}>
         <button type="submit" class="{{ nowo_ui_class('btn_primary', bundle) }}"{% if _form_id %} form="{{ _form_id }}"{% endif %}>{{ submit_label|default(null) is null ? 'action.save'|trans({}, 'NowoUiKitBundle') : submit_label|nowo_ui_trans }}</button>
@@ -24,8 +27,8 @@
         {{ extra_actions|default('')|raw }}
     </div>
 {% endset %}
-{{ form_start(form, {attr: {class: nowo_ui_class('form', bundle), 'data-nowo-ui-region': 'form'}|merge(_form_id ? {id: _form_id} : {})|merge(nowo_ui_theme.attributesFor('form', bundle, {}, _pt))}) }}
-    {% for child in form %}
+{{ form_start(form, {attr: {class: nowo_ui_class('form', bundle), 'data-nowo-ui-region': 'form'}|merge(_root_errors ? {'aria-describedby': form.vars.id ~ '_root_errors'} : {})|merge(_form_id ? {id: _form_id} : {})|merge(nowo_ui_theme.attributesFor('form', bundle, {}, _pt))}) }}
+    {% if _root_errors %}{{ include('@NowoUiKitBundle/partials/_form_root_errors.html.twig', {form: form, bundle: bundle}, false) }}{% endif %}{% for child in form %}
         {% if not child.rendered %}
             {{ form_row(child) }}
         {% endif %}

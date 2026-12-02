@@ -12,6 +12,7 @@ use Symfony\Component\Form\FormView;
  * `formThemes` (2.1) are applied to the section form with `form_theme` before the scaffold renders it.
  * `actions` (2.2): extra {@see Action}s rendered inline right after the submit button of the section form.
  * `icon` (2.17): the section tab's icon (canonical kind or icon name), shown per the host's tab style.
+ * `rootErrors` (2.81, default true): the section form's root errors render above its fields (false: the host prints them).
  */
 final readonly class SettingsSection
 {
@@ -35,6 +36,7 @@ final readonly class SettingsSection
         iterable $formThemes = [],
         iterable $actions = [],
         public ?string $icon = null,
+        public bool $rootErrors = true,
     ) {
         $this->actions = ViewList::of($actions, Action::class, 'SettingsSection actions');
         $this->formThemes = FormPage::themes($formThemes, 'SettingsSection formThemes');

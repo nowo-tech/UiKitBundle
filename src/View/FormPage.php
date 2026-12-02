@@ -19,7 +19,8 @@ use Symfony\Component\Form\FormView;
  * Body-only mode (2.2): `form` null, or `formTag: false`, renders only the `nowo_ui_form_body` block inside the form
  * panel — no `<form>`, no submit / cancel row — for a component that renders its own form (e.g. a Live component).
  * `formAttributes` (2.3): extra `<form>` attributes (`novalidate`, `data-turbo`…; `class` is appended to the `form`
- * slot).
+ * slot). `rootErrors` (2.81, default true): the errors of the root form (`addError()`, CSRF, bubbled child errors) render
+ * above the fields in the `form_errors` slot (`role="alert"`); false skips them.
  */
 final readonly class FormPage
 {
@@ -34,6 +35,7 @@ final readonly class FormPage
      * @param array<string, string|int|float|bool|null> $attributes       extra attributes of the scaffold root (data-testid…; no on* handlers)
      * @param iterable<string>                          $formThemes       form theme templates applied to `form` (`form_theme`)
      * @param array<string, string|int|float|bool|null> $formAttributes   extra `<form>` attributes (2.3; `class` is appended, no on* handlers)
+     * @param bool                                      $rootErrors       render the root form errors above the fields (2.81; false when the bundle prints `form_errors(form)` itself)
      */
     public function __construct(
         public PageHeader $header,
@@ -52,6 +54,7 @@ final readonly class FormPage
         iterable $formThemes = [],
         public bool $formTag = true,
         public array $formAttributes = [],
+        public bool $rootErrors = true,
     ) {
         Action::assertAttributes($attributes);
         Action::assertAttributes($formAttributes);

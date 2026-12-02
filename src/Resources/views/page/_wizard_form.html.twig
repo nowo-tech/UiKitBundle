@@ -1,10 +1,12 @@
 {#
   Default body of page/wizard.html.twig (theme partial `wizard_form`; separate file: form_start / form_end need
-  symfony/form). Variables: page (View\WizardPage), bundle, nowo_ui_page_type.
+  symfony/form). Variables: page (View\WizardPage), bundle, nowo_ui_page_type. 2.81: the root form errors print above the fields
+  (partials/_form_root_errors; WizardPage::rootErrors = false skips them).
 #}
 {% set _b = bundle|default(page.bundle) %}
-{{ form_start(page.form, {attr: {class: nowo_ui_class('form', _b), 'data-nowo-ui-region': 'form'}|merge(nowo_ui_theme.attributesFor('form', _b, {}, nowo_ui_page_type|default(null)))}) }}
-    {% for child in page.form %}
+{% set _root_errors = page.rootErrors and page.form.vars.errors|length > 0 %}
+{{ form_start(page.form, {attr: {class: nowo_ui_class('form', _b), 'data-nowo-ui-region': 'form'}|merge(_root_errors ? {'aria-describedby': page.form.vars.id ~ '_root_errors'} : {})|merge(nowo_ui_theme.attributesFor('form', _b, {}, nowo_ui_page_type|default(null)))}) }}
+    {% if _root_errors %}{{ include('@NowoUiKitBundle/partials/_form_root_errors.html.twig', {form: page.form, bundle: _b}, false) }}{% endif %}{% for child in page.form %}
         {% if not child.rendered %}
             {{ form_row(child) }}
         {% endif %}

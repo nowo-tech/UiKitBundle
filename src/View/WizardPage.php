@@ -12,6 +12,7 @@ use Symfony\Component\Form\FormView;
  * Bundles may override `nowo_ui_wizard_step` (default: REQ-TWIG-003 child loop of `form`).
  * `guest` (2.2): true renders the wizard in the guest layout (`nowo_ui_kit.layouts.guest`: setup / install /
  * restore wizards before sign-in); `layout` still wins. Default false (admin layout, as in 2.0 / 2.1).
+ * `rootErrors` (2.81, default true): the step form's root errors render above its fields (false: the host prints them).
  */
 final readonly class WizardPage
 {
@@ -34,6 +35,7 @@ final readonly class WizardPage
         public ?string $layout = null,
         public array $attributes = [],
         public bool $guest = false,
+        public bool $rootErrors = true,
     ) {
         Action::assertAttributes($attributes);
         $this->steps = ViewList::of($steps, WizardStep::class, 'WizardPage steps');
