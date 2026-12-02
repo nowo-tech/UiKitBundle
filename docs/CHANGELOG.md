@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.81.0] - 2026-12-02](#2810---2026-12-02)
 - [[2.80.0] - 2026-12-01](#2800---2026-12-01)
 - [[2.79.0] - 2026-11-28](#2790---2026-11-28)
 - [[2.78.0] - 2026-11-28](#2780---2026-11-28)
@@ -165,6 +166,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [[1.0.0] - 2026-08-03](#100---2026-08-03)
 
 ## [Unreleased]
+
+## [2.81.0] - 2026-12-02
+
+Target: **2.81.0**.
+
+### Added
+
+- The form scaffolds render **form-level errors** (Beacon request 2/12, from ApiStudio): `form.vars.errors` of the root
+  form (`$form->addError()`, the CSRF error, errors bubbled from children with `error_bubbling`) were printed by no
+  scaffold. `page/form.html.twig`, the settings `section_form` and the wizard `wizard_form` now print them above the
+  fields in the `form_errors` slot (`<div id="<form id>_root_errors" role="alert" data-nowo-ui-region="form-errors">`
+  around `form_errors(form)`; the `<form>` gets `aria-describedby` on it). New internal include
+  `partials/_form_root_errors.html.twig`. Forms without root errors render byte for byte as in 2.80.
+- `rootErrors` (default `true`) on `FormPage`, `SettingsSection` and `WizardPage`, as on `AuthPage`: `false` skips the
+  box when the host prints `form_errors(form)` itself. Not rendered twice by default: the box lives in the default
+  `nowo_ui_form_body` block / the `section_form` and `wizard_form` partials, so a host override of those replaces it.
+  See [USAGE.md](USAGE.md#form-level-errors-in-the-form-scaffolds-281).
 
 ## [2.80.0] - 2026-12-01
 
