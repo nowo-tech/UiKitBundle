@@ -15,6 +15,9 @@ use InvalidArgumentException;
  * 2.73), `pageDefaults` adds fixed page route parameters (`{section: access}`), and `pageResolver` names a
  * {@see RemoteDialogPageResolverInterface} service for page parameters that come from the record.
  *
+ * 2.82: `pages` replaces `page` when the owning page itself depends on the record: a closed list of owning pages the
+ * entry's `pageResolver` (required) chooses from. `page` and `pages` are exclusive ({@see ownerPages()}).
+ *
  * A top-level navigation to the route (address bar, bookmark, a link opened in a new tab) is redirected to the owning
  * page with a reopen query, and the owning page opens the dialog on that route ({@see RemoteDialogDirectGetListener},
  * {@see RemoteDialogReopen}).
@@ -32,6 +35,9 @@ final readonly class RemoteDialogContent
     /** At most this many characters per `page_defaults` value (same bound as a carried parameter value). */
     private const MAX_DEFAULT_LENGTH = 512;
 
+    /** 2.82: at most this many owning pages in `pages`. */
+    public const MAX_PAGES = 32;
+
     /**
      * @param array<int|string, string> $pageParameters     route parameters of the dialog route the owning page route is
      *                                                      generated with: a list (copied by identical name) or, 2.74,
@@ -43,6 +49,8 @@ final readonly class RemoteDialogContent
      *                                                      the route's own page for them, the no-JS fallback
      * @param array<string, string|int> $pageDefaults       2.74: fixed page route parameters (`{section: access}`)
      * @param string|null               $pageResolver       2.74: id of a {@see RemoteDialogPageResolverInterface} service
+     * @param list<string>              $pages              2.82: the owning pages the resolver chooses from, instead of
+     *                                                      one `page` (which is then the empty string)
      *
      * @throws InvalidArgumentException when a name is not a route name, a dialog id, a parameter name or a service id
      */
@@ -54,8 +62,9 @@ final readonly class RemoteDialogContent
         public bool $redirectSameOrigin = false,
         public array $pageDefaults = [],
         public ?string $pageResolver = null,
+        public array $pages = [],
     ) {
-        $error = self::invalid($route, $page, $dialog, $pageParameters, $pageDefaults, $pageResolver);
+        $error = self::invalid($route, $page, $dialog, $pageParameters, $pageDefaults, $pageResolver, $pages);
         if (null !== $error) {
             throw new InvalidArgumentException($error);
         }
@@ -66,16 +75,13 @@ final readonly class RemoteDialogContent
      *
      * @param array<mixed> $pageParameters
      * @param array<mixed> $pageDefaults
+     * @param array<mixed> $pages
      */
-    public static function invalid(string $route, string $page, string $dialog, array $pageParameters, array $pageDefaults = [], ?string $pageResolver = null): ?string
+    public static function invalid(string $route, string $page, string $dialog, array $pageParameters, array $pageDefaults = [], ?string $pageResolver = null, array $pages = []): ?string
     {
-        foreach (['dialog route' => $route, 'page route' => $page] as $role => $name) {
-            if (1 !== preg_match(self::ROUTE, $name)) {
-                return \sprintf('The remote dialog %s "%s" must be a route name of letters, digits, "_", "." and "-".', $role, $name);
-            }
-        }
-        if ($route === $page) {
-            return \sprintf('The remote dialog route "%s" cannot be its own owning page.', $route);
+        $error = self::invalidPages($route, $page, $pages, $pageResolver);
+        if (null !== $error) {
+            return $error;
         }
         if (1 !== preg_match(self::DIALOG_ID, $dialog)) {
             return \sprintf('The remote dialog id "%s" of route "%s" must be an element id starting with a letter (letters, digits, "_", ":", ".", "-").', $dialog, $route);
@@ -105,6 +111,48 @@ final readonly class RemoteDialogContent
         }
 
         return null;
+    }
+
+    /**
+     * The error of the owning page(s) of an entry: one `page`, or 2.82 a closed `pages` list (with a `page_resolver`,
+     * without `page`, at most {@see MAX_PAGES} distinct route names, none the dialog route itself), or null.
+     *
+     * @param array<mixed> $pages
+     */
+    private static function invalidPages(string $route, string $page, array $pages, ?string $pageResolver): ?string
+    {
+        if (1 !== preg_match(self::ROUTE, $route)) {
+            return \sprintf('The remote dialog dialog route "%s" must be a route name of letters, digits, "_", "." and "-".', $route);
+        }
+        if ([] === $pages) {
+            $pages = [$page];
+        } elseif ('' !== $page) {
+            return \sprintf('The remote dialog route "%s" sets both page and pages: use one of them.', $route);
+        } elseif (null === $pageResolver) {
+            return \sprintf('The pages of remote dialog route "%s" need a page_resolver that chooses one of them.', $route);
+        } elseif (!array_is_list($pages) || \count($pages) > self::MAX_PAGES || \count($pages) !== \count(array_unique($pages, \SORT_REGULAR))) {
+            return \sprintf('The pages of remote dialog route "%s" must be a list of at most %d distinct route names.', $route, self::MAX_PAGES);
+        }
+        foreach ($pages as $name) {
+            if (!\is_string($name) || 1 !== preg_match(self::ROUTE, $name)) {
+                return \sprintf('The remote dialog page route "%s" must be a route name of letters, digits, "_", "." and "-".', \is_string($name) ? $name : get_debug_type($name));
+            }
+            if ($route === $name) {
+                return \sprintf('The remote dialog route "%s" cannot be its own owning page.', $route);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 2.82: the owning pages of the entry: its `page`, or its `pages` (the routes its resolver may choose from).
+     *
+     * @return list<string>
+     */
+    public function ownerPages(): array
+    {
+        return [] === $this->pages ? [$this->page] : $this->pages;
     }
 
     /**

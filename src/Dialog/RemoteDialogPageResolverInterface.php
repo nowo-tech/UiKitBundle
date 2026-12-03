@@ -9,6 +9,9 @@ namespace Nowo\UiKitBundle\Dialog;
  * the dialog route (`nowo_ui_kit.remote_dialog.direct_get.routes.<route>.page_resolver: <service id>`). Example: a
  * working-time correction dialog `{uuid}` whose owning page is the day `{uuid}` the correction belongs to.
  *
+ * 2.82: with `pages` instead of `page` (`routes.<route>.pages: [issue_show, monitor_show]`), the resolver also chooses
+ * the owning page by record: its `route` must be one of that closed list, any other route makes no redirect.
+ *
  * It is called by the direct-GET redirect only, on `kernel.response`, for a `200` HTML answer of a request whose
  * controller ran without an exception (not a streamed answer). That is not proof that the user may see the record (a
  * host may answer `200` to a denial, or check lazily): **the resolver must check access to the record itself** (e.g.
@@ -27,8 +30,8 @@ interface RemoteDialogPageResolverInterface
      * @param array<string, string> $params its route parameters, as strings
      *
      * @return array{route: string, params: array<string, string|int>}|null the owning page route (must be the entry's
-     *                                                                      `page`) and its parameters, or null for no
-     *                                                                      redirect
+     *                                                                      `page`, or 2.82 one of its `pages`) and its
+     *                                                                      parameters, or null for no redirect
      */
     public function resolve(string $route, array $params): ?array;
 }

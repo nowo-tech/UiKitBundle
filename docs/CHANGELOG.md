@@ -167,6 +167,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`remote_dialog.direct_get.routes.<route>.pages`** (Beacon request 2026-12-02, D-20261202-14): a direct-GET entry
+  whose owning page depends on the record lists the owning pages it may land on (`pages: [issue_show, monitor_show]`,
+  instead of `page`) and a `page_resolver` (required) chooses one per record. The resolver's route must be one of the
+  list, else no redirect (the same answer as "no page link"). `page` and `pages` are exclusive; at most 32 distinct
+  route names. Each listed page is checked like `page` when the cache is warmed, and a listed page that is itself a
+  marked route fails the build. The route is in the reopen safe list of every listed page for its dialog id
+  (`RemoteDialogContent::ownerPages()`, `RemoteDialogContentMap::routesOf()`).
+- **List query values on the reopen**: a direct GET of a marked route with `tags[]=a&tags[]=b` is now redirected and
+  reopened with the list (before: no redirect, the route kept its own page). One level of scalars only (a map, a deeper
+  nesting or an empty list still cancels the redirect), each item ≤ 512 characters and counted in the bound of 32
+  values. On the owning page a list is accepted only when the router puts it in the dialog URL's query string (a crafted
+  list for a path variable prints no target).
+
 ## [2.81.0] - 2026-12-02
 
 Target: **2.81.0**.

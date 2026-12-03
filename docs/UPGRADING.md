@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.82.0](#to-2820)
 - [To 2.81.0](#to-2810)
 - [To 2.80.0](#to-2800)
   - [To 2.80.0 (tab overflow buttons, opt-in)](#to-2800-tab-overflow-buttons-opt-in)
@@ -187,6 +188,33 @@
   - [Install](#install)
 
 ## Unreleased
+
+## To 2.82.0
+
+From **2.81.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+No breaking change: `remote_dialog.direct_get` entries with `page` work as before. A dialog route whose owning page
+depends on the record can now be marked with `pages` + `page_resolver` (USAGE "Owning page chosen by record"):
+
+```yaml
+nowo_ui_kit:
+    remote_dialog:
+        direct_get:
+            routes:
+                wiki_documentation_link:
+                    pages: [issue_show, uptime_monitor_show]   # instead of page; the resolver picks one of them
+                    dialog: wiki-documentation-dialog
+                    page_resolver: App\Wiki\UI\Http\Dialog\DocumentationOwnerResolver
+```
+
+- Render the dialog with the same id on every listed page; run `bin/console cache:warmup` in CI (each listed page is
+  checked against your routes).
+- A direct GET with a list query value (`?tags[]=a&tags[]=b`) of a marked route used to keep the route's own page; it is
+  now redirected to the owning page and the dialog reopens with the list.
 
 ## To 2.81.0
 

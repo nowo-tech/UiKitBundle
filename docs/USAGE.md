@@ -62,6 +62,7 @@
   - [Stimulus runtime (2.70)](#stimulus-runtime-270)
   - [Remote dialog content opened directly (2.73)](#remote-dialog-content-opened-directly-273)
   - [Owning page parameters: map, defaults, resolver (2.74)](#owning-page-parameters-map-defaults-resolver-274)
+  - [Owning page chosen by record: `pages` (2.82)](#owning-page-chosen-by-record-pages-282)
 - [Small element options (2.34)](#small-element-options-234)
 - [Focusable scroll regions (2.28)](#focusable-scroll-regions-228)
 - [Dialog back button](#dialog-back-button)
@@ -3158,8 +3159,10 @@ loop, `a → b → c` would drop the first dialog): the container build fails. T
 - **After a login hop**, the last redirect back to the route is same-origin (`Sec-Fetch-Site: same-origin`): a route
   with the default `redirect_same_origin: false` then shows its own page, not the owning page with the dialog. Set
   `redirect_same_origin: true` when the dialog must open after login too.
-- The `302` carries every route parameter and scalar query value whole; when one cannot be carried (a nested value,
-  one over 512 characters, more than 32 values) the route keeps its own answer rather than reopening another state.
+- The `302` carries every route parameter and scalar query value whole (2.82: and list query values such as
+  `tags[]=a&tags[]=b`, one level of scalars, each item counting as a value); when one cannot be carried (a map or a
+  deeper nesting, one over 512 characters, more than 32 values) the route keeps its own answer rather than reopening
+  another state.
 
 **Server** (`Nowo\UiKitBundle\Dialog\RemoteDialogDirectGetListener`, `kernel.response`, priority -5, registered only
 when `routes` is not empty). It converts an answer to a `302` only when all of these hold:
@@ -3304,6 +3307,64 @@ is the real gate.** A later boot on the same cache directory does not run the wa
 dumped), and a route change in dev that does not rebuild the container is not re-checked; at runtime a wrong mapping
 fails closed (no redirect). 2.73 entries (a plain list, no defaults, no resolver) are not checked and get no new
 service, so they behave exactly as before.
+
+### Owning page chosen by record: `pages` (2.82)
+
+Some dialog routes have no single owning page: a "link documentation" dialog `{type}/{id}` belongs to an issue page,
+a task page or an uptime monitor page depending on the record. Such an entry lists the owning pages in **`pages`**
+(instead of `page`) and names a **`page_resolver`** (required) that chooses one of them per record:
+
+```yaml
+nowo_ui_kit:
+    remote_dialog:
+        direct_get:
+            routes:
+                wiki_documentation_link:
+                    pages: [issue_show, board_task_show, uptime_monitor_show]   # closed list
+                    dialog: wiki-documentation-dialog                              # the same dialog id on every page
+                    page_resolver: App\Wiki\UI\Http\Dialog\DocumentationOwnerResolver
+                working_time_correction_request:                                  # ?date (optional)
+                    pages: [working_time_day, working_time_index]
+                    dialog: working-time-correction-dialog
+                    page_resolver: App\WorkingTime\CorrectionRequestResolver
+```
+
+```php
+final readonly class DocumentationOwnerResolver implements RemoteDialogPageResolverInterface
+{
+    public function __construct(private OwnerReader $owners, private AuthorizationCheckerInterface $auth) {}
+
+    public function resolve(string $route, array $params): ?array
+    {
+        // Read-only, per call, fail closed: check access to the record itself.
+        $owner = $this->owners->find($params['type'] ?? '', $params['id'] ?? '');
+        if (null === $owner || !$this->auth->isGranted('VIEW', $owner)) {
+            return null;
+        }
+
+        return match ($owner->kind()) {
+            'issue' => ['route' => 'issue_show', 'params' => ['id' => $owner->id()]],
+            'task' => ['route' => 'board_task_show', 'params' => ['board' => $owner->boardId(), 'id' => $owner->id()]],
+            'monitor' => ['route' => 'uptime_monitor_show', 'params' => ['id' => $owner->id()]],
+            default => null,
+        };
+    }
+}
+```
+
+- `page` and `pages` are exclusive; `pages` without `page_resolver` fails the build. At most 32 distinct route names,
+  none the dialog route itself.
+- The resolver's `route` **must be one of `pages`**: any other route (or `null`, an exception, a reserved or
+  uncarriable parameter) makes no redirect, the route keeps its own answer, exactly as with `page` (no existence
+  oracle). The resolver contract is unchanged (2.74): read-only, stateless, checks access to the record itself.
+- The resolver receives the dialog route parameters only. A value that travels in the query (`?date=`) is read from
+  the request being answered (`RequestStack::getMainRequest()`, per call, never kept in a property).
+- `page_parameters` and `page_defaults` still apply and are merged under the resolver's parameters; the cache warmer
+  checks them against **every** listed page (each page exists and has those variables), and the configuration refuses
+  a listed page that is itself a marked route.
+- **Owning pages:** the route is in the reopen safe list of each listed page for that `dialog` id, so the reopen query
+  is accepted on whichever page the resolver chose. Render the dialog (`remote_form_dialog` with that `id`) on every
+  listed page.
 
 ## Small element options (2.34)
 

@@ -20,7 +20,7 @@ final readonly class RemoteDialogContentMap
     private array $routes;
 
     /**
-     * @param array<string, array{page: string, dialog: string, page_parameters?: array<int|string, string>, redirect_same_origin?: bool, page_defaults?: array<string, string|int>, page_resolver?: string|null}|RemoteDialogContent> $routes
+     * @param array<string, array{page?: string|null, dialog: string, page_parameters?: array<int|string, string>, redirect_same_origin?: bool, page_defaults?: array<string, string|int>, page_resolver?: string|null, pages?: list<string>}|RemoteDialogContent> $routes
      *
      * @throws InvalidArgumentException for an invalid entry or parameter name, or a page parameter named like the
      *                                  reopen parameter
@@ -34,7 +34,7 @@ final readonly class RemoteDialogContentMap
         foreach ($routes as $route => $entry) {
             $entries[(string) $route] = $entry instanceof RemoteDialogContent
                 ? $entry
-                : new RemoteDialogContent((string) $route, $entry['page'], $entry['dialog'], $entry['page_parameters'] ?? [], (bool) ($entry['redirect_same_origin'] ?? false), $entry['page_defaults'] ?? [], $entry['page_resolver'] ?? null);
+                : new RemoteDialogContent((string) $route, (string) ($entry['page'] ?? ''), $entry['dialog'], $entry['page_parameters'] ?? [], (bool) ($entry['redirect_same_origin'] ?? false), $entry['page_defaults'] ?? [], $entry['page_resolver'] ?? null, $entry['pages'] ?? []);
         }
         $error = self::cycle($entries) ?? self::reopenClash($entries, $parameter);
         if (null !== $error) {
@@ -45,16 +45,18 @@ final readonly class RemoteDialogContentMap
 
     /**
      * The error of an owning page that is itself a marked route (a redirect loop A → B → A, or a chain that drops the
-     * first dialog), or null (also used by the configuration).
+     * first dialog), or null (also used by the configuration). 2.82: every page of a `pages` list is checked.
      *
-     * @param array<array-key, RemoteDialogContent|array{page: string, ...}> $routes
+     * @param array<array-key, RemoteDialogContent|array{page?: string|null, pages?: list<string>, ...}> $routes
      */
     public static function cycle(array $routes): ?string
     {
         foreach ($routes as $route => $entry) {
-            $page = $entry instanceof RemoteDialogContent ? $entry->page : $entry['page'];
-            if (\array_key_exists($page, $routes)) {
-                return \sprintf('The owning page "%s" of remote dialog route "%s" is itself a marked dialog route: a direct visit would redirect again (loop).', $page, (string) $route);
+            $pages = $entry instanceof RemoteDialogContent ? $entry->ownerPages() : ($entry['pages'] ?? [(string) ($entry['page'] ?? '')]);
+            foreach ($pages as $page) {
+                if (\array_key_exists($page, $routes)) {
+                    return \sprintf('The owning page "%s" of remote dialog route "%s" is itself a marked dialog route: a direct visit would redirect again (loop).', $page, (string) $route);
+                }
             }
         }
 
@@ -135,7 +137,8 @@ final readonly class RemoteDialogContentMap
     }
 
     /**
-     * The routes a dialog of an owning page may reopen: its safe list, sorted.
+     * The routes a dialog of an owning page may reopen: its safe list, sorted. 2.82: a route whose `pages` lists this
+     * page is in the safe list of each of those pages.
      *
      * @return list<string>
      */
@@ -143,7 +146,7 @@ final readonly class RemoteDialogContentMap
     {
         $routes = [];
         foreach ($this->routes as $route => $entry) {
-            if ($entry->page === $page && $entry->dialog === $dialog) {
+            if ($entry->dialog === $dialog && \in_array($page, $entry->ownerPages(), true)) {
                 $routes[] = $route;
             }
         }

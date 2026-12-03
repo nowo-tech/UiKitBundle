@@ -461,7 +461,7 @@ final class Configuration implements ConfigurationInterface
                                     ->end()
                                 ->end()
                                 ->arrayNode('routes')
-                                    ->info('Dialog content route name => {page: owning page route, dialog: dialog element id, page_parameters: route parameters copied to the page route (list, or 2.74 map {pageParam: dialogParam}), page_defaults: {} (2.74), page_resolver: null (2.74), redirect_same_origin: false}, or false to unmark a route a kit marked. A later entry replaces an earlier one whole. An owning page cannot itself be a marked route.')
+                                    ->info('Dialog content route name => {page: owning page route, dialog: dialog element id, page_parameters: route parameters copied to the page route (list, or 2.74 map {pageParam: dialogParam}), page_defaults: {} (2.74), page_resolver: null (2.74), pages: [] (2.82, instead of page, with a page_resolver), redirect_same_origin: false}, or false to unmark a route a kit marked. A later entry replaces an earlier one whole. An owning page cannot itself be a marked route.')
                                     ->useAttributeAsKey('route')
                                     ->normalizeKeys(false)
                                     ->arrayPrototype()
@@ -474,6 +474,11 @@ final class Configuration implements ConfigurationInterface
                                                 ->info('false (or the entry itself set to false) unmarks a route a kit marked.')
                                             ->end()
                                             ->scalarNode('page')->defaultNull()->end()
+                                            ->arrayNode('pages')
+                                                ->info('2.82: instead of page, the closed list of owning pages a page_resolver (required) chooses from by record (its answer must name one of them, else no redirect). The dialog is reopened on any of them.')
+                                                ->scalarPrototype()->end()
+                                                ->defaultValue([])
+                                            ->end()
                                             ->scalarNode('dialog')->defaultNull()->end()
                                             ->arrayNode('page_parameters')
                                                 ->info('Route parameters of the owning page: a list copies them by identical name from the dialog route; 2.74: a map {pageParam: dialogParam} renames them (e.g. {id: projectId}).')
@@ -507,7 +512,7 @@ final class Configuration implements ConfigurationInterface
                                                     continue;
                                                 }
                                                 unset($entry['enabled']);
-                                                $error = RemoteDialogContent::invalid((string) $route, (string) $entry['page'], (string) $entry['dialog'], $entry['page_parameters'], $entry['page_defaults'], $entry['page_resolver']);
+                                                $error = RemoteDialogContent::invalid((string) $route, (string) $entry['page'], (string) $entry['dialog'], $entry['page_parameters'], $entry['page_defaults'], $entry['page_resolver'], $entry['pages']);
                                                 if (null !== $error) {
                                                     throw new InvalidConfigurationException('Invalid nowo_ui_kit.remote_dialog.direct_get.routes: '.$error);
                                                 }
@@ -517,6 +522,12 @@ final class Configuration implements ConfigurationInterface
                                                 }
                                                 if (null === $entry['page_resolver']) {
                                                     unset($entry['page_resolver']);
+                                                }
+                                                // 2.82: `pages` only when used, and then no `page`.
+                                                if ([] === $entry['pages']) {
+                                                    unset($entry['pages']);
+                                                } else {
+                                                    unset($entry['page']);
                                                 }
                                                 $marked[$route] = $entry;
                                             }
@@ -534,7 +545,7 @@ final class Configuration implements ConfigurationInterface
                                 ->always(static function (array $directGet): array {
                                     $entries = [];
                                     foreach ($directGet['routes'] as $route => $entry) {
-                                        $entries[(string) $route] = new RemoteDialogContent((string) $route, (string) $entry['page'], (string) $entry['dialog'], $entry['page_parameters'], (bool) $entry['redirect_same_origin'], $entry['page_defaults'] ?? [], $entry['page_resolver'] ?? null);
+                                        $entries[(string) $route] = new RemoteDialogContent((string) $route, (string) ($entry['page'] ?? ''), (string) $entry['dialog'], $entry['page_parameters'], (bool) $entry['redirect_same_origin'], $entry['page_defaults'] ?? [], $entry['page_resolver'] ?? null, $entry['pages'] ?? []);
                                     }
                                     $error = RemoteDialogContentMap::reopenClash($entries, (string) $directGet['query_parameter']);
                                     if (null !== $error) {
