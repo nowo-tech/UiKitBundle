@@ -88,7 +88,8 @@ behave and wire exactly as in 2.73.
 
 - A resolver for the dialog side (the reopen target is still generated from the dialog route and its parameters).
 - An owning page chosen per record among several pages (the resolver must return the entry's `page`, so the page's
-  dialog safe list stays enumerable from the configuration).
+  dialog safe list stays enumerable from the configuration). 2.82 adds it as a closed `pages` list, which keeps the safe
+  lists enumerable: [spec 019](../019-remote-dialog-page-choice/spec.md).
 - Front-end changes: none (the reopen contract of the owning page is unchanged).
 
 ## Validation

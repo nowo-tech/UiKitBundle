@@ -383,7 +383,7 @@ final class NowoUiKitExtension extends Extension implements PrependExtensionInte
      * hidden parameter {@see RemoteDialogPageResolverPass} checks, and the non-optional cache warmer that checks the
      * entries against the route collection when the container is built.
      *
-     * @param array<string, array{page: string, dialog: string, page_parameters: array<int|string, string>, redirect_same_origin: bool, page_defaults?: array<string, string|int>, page_resolver?: string|null}> $routes
+     * @param array<string, array{page?: string|null, dialog: string, page_parameters: array<int|string, string>, redirect_same_origin: bool, page_defaults?: array<string, string|int>, page_resolver?: string|null, pages?: list<string>}> $routes
      */
     private function registerRemoteDialogPageMapping(ContainerBuilder $container, Definition $reopen, array $routes, string $parameter): void
     {
@@ -420,7 +420,7 @@ final class NowoUiKitExtension extends Extension implements PrependExtensionInte
      */
     private function registerRemoteDialog(ContainerBuilder $container, array $config): void
     {
-        /** @var array{convert_redirects: bool, step_routes: list<string>, direct_get: array{query_parameter: string, routes: array<string, array{page: string, dialog: string, page_parameters: array<int|string, string>, redirect_same_origin: bool, page_defaults?: array<string, string|int>, page_resolver?: string|null}>}, request_header: string, redirect_header: string, location_header: string} $remoteDialog */
+        /** @var array{convert_redirects: bool, step_routes: list<string>, direct_get: array{query_parameter: string, routes: array<string, array{page?: string|null, dialog: string, page_parameters: array<int|string, string>, redirect_same_origin: bool, page_defaults?: array<string, string|int>, page_resolver?: string|null, pages?: list<string>}>}, request_header: string, redirect_header: string, location_header: string} $remoteDialog */
         $remoteDialog = $config['remote_dialog'];
         $container->register('nowo_ui_kit.remote_dialog_headers', RemoteDialogHeaders::class)
             ->setArguments([$remoteDialog['request_header'], $remoteDialog['redirect_header'], $remoteDialog['location_header']]);

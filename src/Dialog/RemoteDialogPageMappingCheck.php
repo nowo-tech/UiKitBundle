@@ -19,6 +19,8 @@ use Symfony\Component\Routing\RouterInterface;
  * (audit ZBD-L2); at runtime a wrong mapping fails closed (no redirect). It checks:
  *
  *  - the dialog route and the owning page route exist (a localized route counts through its `.<locale>` variants);
+ *    2.82: with `pages`, each listed page is checked like `page` (that none of them is itself a marked route is
+ *    already refused by the configuration, {@see RemoteDialogContentMap::cycle()});
  *  - every mapped page parameter and every `page_defaults` key is a variable of the page route;
  *  - every `page_defaults` value matches the page route's requirement for it;
  *  - every mapped dialog parameter is a variable or a default of the dialog route;
@@ -71,10 +73,6 @@ final readonly class RemoteDialogPageMappingCheck implements CacheWarmerInterfac
         if ([] === $dialogRoutes) {
             return \sprintf('the remote dialog route "%s" is not a route of the application.', $entry->route);
         }
-        $pageRoutes = self::variants($routes, $entry->page);
-        if ([] === $pageRoutes) {
-            return \sprintf('the owning page "%s" of remote dialog route "%s" is not a route of the application.', $entry->page, $entry->route);
-        }
         $map = $entry->pageParameterMap();
         foreach ($dialogRoutes as $dialogRoute) {
             $known = array_merge($dialogRoute->compile()->getVariables(), array_keys($dialogRoute->getDefaults()));
@@ -84,17 +82,39 @@ final readonly class RemoteDialogPageMappingCheck implements CacheWarmerInterfac
                 }
             }
         }
+        foreach ($entry->ownerPages() as $page) {
+            $error = self::checkPage($entry, $page, $routes, $map);
+            if (null !== $error) {
+                return $error;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The error of one owning page of an entry (its `page`, or 2.82 each of its `pages`) against the route collection,
+     * or null.
+     *
+     * @param array<string, string> $map the entry's page parameter map
+     */
+    private static function checkPage(RemoteDialogContent $entry, string $page, RouteCollection $routes, array $map): ?string
+    {
+        $pageRoutes = self::variants($routes, $page);
+        if ([] === $pageRoutes) {
+            return \sprintf('the owning page "%s" of remote dialog route "%s" is not a route of the application.', $page, $entry->route);
+        }
         foreach ($pageRoutes as $pageRoute) {
             $variables = $pageRoute->compile()->getVariables();
             foreach (array_merge(array_keys($map), array_keys($entry->pageDefaults)) as $name) {
                 if (!\in_array($name, $variables, true)) {
-                    return \sprintf('the page parameter "%s" of remote dialog route "%s" is not a parameter of the owning page "%s".', $name, $entry->route, $entry->page);
+                    return \sprintf('the page parameter "%s" of remote dialog route "%s" is not a parameter of the owning page "%s".', $name, $entry->route, $page);
                 }
             }
             foreach ($entry->pageDefaults as $name => $value) {
                 $requirement = $pageRoute->getRequirement($name);
                 if (null !== $requirement && 1 !== preg_match('#^(?:'.$requirement.')$#Du', (string) $value)) {
-                    return \sprintf('the page_defaults value of "%s" of remote dialog route "%s" does not match the requirement of the owning page "%s".', $name, $entry->route, $entry->page);
+                    return \sprintf('the page_defaults value of "%s" of remote dialog route "%s" does not match the requirement of the owning page "%s".', $name, $entry->route, $page);
                 }
             }
             if (null !== $entry->pageResolver) {
@@ -102,7 +122,7 @@ final readonly class RemoteDialogPageMappingCheck implements CacheWarmerInterfac
             }
             foreach ($variables as $name) {
                 if (!$pageRoute->hasDefault($name) && !\array_key_exists($name, $map) && !\array_key_exists($name, $entry->pageDefaults)) {
-                    return \sprintf('the owning page "%s" of remote dialog route "%s" requires the parameter "%s": map it in page_parameters, set it in page_defaults or use a page_resolver.', $entry->page, $entry->route, $name);
+                    return \sprintf('the owning page "%s" of remote dialog route "%s" requires the parameter "%s": map it in page_parameters, set it in page_defaults or use a page_resolver.', $page, $entry->route, $name);
                 }
             }
         }
