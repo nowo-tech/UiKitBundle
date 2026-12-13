@@ -3207,7 +3207,10 @@ requirement, a missing one, a nested value, more than 32) or a result that is no
 connect): the dialog opens when the page query names a route that is in the safe list **and** equals the server's
 `-reopen-route`, and the server's `-reopen-url` passes the same-origin path check of the dialog (no other origin, no
 `//`, no backslash, no dot segment, no `javascript:`). The dialog is titled from a page opener of that dialog and URL
-when there is one (it also gets the focus back on close), else keeps its title. Once it opens, the reopen parameter
+when there is one (it also gets the focus back on close), else keeps its title. Openers are the IIFE kind
+(`data-nowo-ui-dialog-open` + `data-nowo-ui-dialog-src`, same URL) and, since 2.83, the peer's own links in the
+controller's scope (`a[href][data-action~="remote-form-dialog#open"]`, title from `data-remote-form-dialog-title`): the
+one whose `href` equals the reopen URL (path and query), else the first with the same path. Once it opens, the reopen parameter
 (`_dialog` and every `_dialog[…]` key) is removed from the history entry with `history.replaceState` (state kept), so
 the URL is clean while the dialog is open and after it closes, and a reload does not reopen it. A failed load shows the
 dialog's alert instead of following the dialog URL (that would bounce back to the page). A dialog that a Stimulus peer
@@ -4500,7 +4503,8 @@ in a real Live Component app.
 | Buttons | `<button type="button">` before and after the `<nav>` ("Previous tabs" / "More tabs", key `tabs.overflow.previous` / `.next`, 7 locales). Rendered `hidden` and absolutely positioned over the row's edges, so showing or hiding them never moves the tabs. One shift can remain: with classic (non-overlay) scrollbars, an overflowing row loses its scrollbar's height when the runtime starts and hides it (overlay scrollbars — macOS, phones — have no height, so no shift) |
 | Visibility | A button shows only while tabs are hidden on its side, together with a fade on that edge (scroll-driven mask; without scroll-driven animations the runtime's `data-nowo-ui-tabs-overflow-start` / `-end` on the root drive it) |
 | Hover | Hovering a button with a mouse scrolls continuously toward its side; it stops when the pointer leaves, at the end (where the button hides), when the window loses focus or when the page is hidden |
-| Click / keyboard | Click, Enter or Space pages by about one visible width (85 %), smoothly; the buttons are in the Tab order |
+| Click / keyboard | Click, Enter or Space pages by whole tabs (2.83: the first tab cut or hidden on that side becomes the first / last visible one; about one visible width, 85 %, when no tab can be measured), smoothly; the buttons are in the Tab order |
+| Whole tabs (2.83) | The row has `scroll-snap-type: inline proximity` and its tabs `scroll-snap-align: start`, so it settles with a tab right after the start chevron (a swipe still moves freely). On load the current tab is shown and the row nudged to a tab boundary; when the last tab is current and the row has no room left the runtime leaves an empty tail after it (`--nowo-ui-tabs-overflow-tail`, set through the CSSOM, dropped when the row fits). Opt out of the snap: `--nowo-ui-tabs-overflow-snap: none` |
 | Focus | A focused tab is scrolled into view on the next frame, instantly (WebKit's own focus reveal cancels a smooth scroll), clear of the button or the edge fade, whichever is wider (`scroll-padding-inline` uses the same max); the current tab (`aria-current="page"`) is scrolled into view, without motion, on load. A focused button that hides at the end gives the focus to the edge tab |
 | Reduced motion | `prefers-reduced-motion: reduce` (or `data-motion="reduce"` on `<html>` / `<body>`): no hover scroll, no smooth scroll — a click jumps |
 | RTL | The sides are logical: "Previous" is on the right and the chevrons flip |

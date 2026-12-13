@@ -47,8 +47,10 @@ interface Layout {
 /** Fakes the strip's layout: scroll metrics, rects of the strip, its tabs and the buttons. */
 function layout(root: HTMLElement, l: Layout): { strip: HTMLElement; scrollBy: ReturnType<typeof vi.fn> } {
   const strip = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!;
-  const range = (): number => Math.max(0, l.scrollWidth - l.clientWidth);
-  Object.defineProperty(strip, 'scrollWidth', { configurable: true, get: () => l.scrollWidth });
+  const range = (): number => Math.max(0, l.scrollWidth + (Number.parseFloat(strip.style.getPropertyValue('--nowo-ui-tabs-overflow-tail')) || 0) - l.clientWidth);
+  // The runtime's tail (a custom property on the strip) widens the scrollable content.
+  const tail = (): number => Number.parseFloat(strip.style.getPropertyValue('--nowo-ui-tabs-overflow-tail')) || 0;
+  Object.defineProperty(strip, 'scrollWidth', { configurable: true, get: () => l.scrollWidth + tail() });
   Object.defineProperty(strip, 'clientWidth', { configurable: true, get: () => l.clientWidth });
   Object.defineProperty(strip, 'scrollLeft', {
     configurable: true,
@@ -337,16 +339,88 @@ describe('nowo-ui-tabs-overflow', () => {
   });
 
   describe('click paging', () => {
-    it('pages one visible width toward the side, smoothly', () => {
+    it('pages by whole tabs toward the side, smoothly', () => {
       const { root, end, start, scrollBy, strip } = mount();
       mod.adopt(root);
+      // Tab 2 (200–300) is the first one cut by the end button (260): it becomes the first visible, after the 40px start button.
       end.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 255, behavior: 'smooth' });
-      expect(strip.scrollLeft).toBe(255);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 160, behavior: 'smooth' });
+      expect(strip.scrollLeft).toBe(160);
       frames.run(16);
       expect(start.hidden).toBe(false);
+      // Tab 1 (now -60 … 40) is the last one hidden at the start: it becomes the last visible, before the end button.
       start.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -220, behavior: 'smooth' });
+    });
+
+    it('2.83: paging to the end leaves a tail, so the first visible tab starts after the start chevron', () => {
+      const { root, strip, end } = mount(MARKUP(-1), wide(0));
+      mod.adopt(root);
+      strip.scrollLeft = 400;
+      mod.sync(root);
+      // Tab 6 is the first one cut at the end; moving it to the chevron needs 160 but only 100 is left: 60px of tail.
+      end.click();
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(true);
+      expect(strip.scrollLeft).toBe(560);
+      const tabs = [...root.querySelectorAll<HTMLElement>('nav a')];
+      const clear = 40;
+      const first = tabs.find((tab) => tab.getBoundingClientRect().right > clear)!;
+      expect(first).toBe(tabs[6]);
+      expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(clear);
+    });
+
+    it('2.83: the tail takes the row gap back; a gap that is not a length (normal) counts as none', () => {
+      const gapOf = (columnGap: string): string => {
+        const { root, strip, end } = mount(MARKUP(-1), wide(0));
+        mod.adopt(root);
+        strip.scrollLeft = 400;
+        mod.sync(root);
+        const spy = vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'ltr', columnGap, getPropertyValue: () => '' } as unknown as CSSStyleDeclaration);
+        end.click();
+        spy.mockRestore();
+        return strip.style.getPropertyValue('--nowo-ui-tabs-overflow-tail-gap');
+      };
+      expect(gapOf('4px')).toBe('4px');
+      expect(gapOf('normal')).toBe('0px');
+    });
+
+    it('2.83: a hover scroll in progress keeps the snap off after a focus reveal', () => {
+      const { root, strip, end } = mount();
+      mod.adopt(root);
+      expect(mod.startHover(end)).toBe(true);
+      mod.revealAligned(root, strip, root.querySelectorAll<HTMLElement>('nav a')[1]);
+      expect(strip.hasAttribute(mod.SCROLLING)).toBe(true);
+      mod.stopHover(end);
+      expect(strip.hasAttribute(mod.SCROLLING)).toBe(false);
+      mod.revealAligned(root, strip, root.querySelectorAll<HTMLElement>('nav a')[1]);
+      expect(strip.hasAttribute(mod.SCROLLING)).toBe(false);
+    });
+
+    it('pages one visible width when no tab can move the row', () => {
+      const { root, end, scrollBy } = mount(MARKUP(0, 1), { ...wide(), scrollWidth: 800, items: [[0, 800]] });
+      mod.adopt(root);
+      end.click();
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 255, behavior: 'smooth' });
+    });
+
+    it('pages one visible width toward the start when no hidden tab fits before the end chevron', () => {
+      const { root, strip, start, scrollBy } = mount(MARKUP(0, 1), { ...wide(300), scrollWidth: 800, items: [[0, 800]] });
+      mod.adopt(root);
+      strip.scrollLeft = 300;
+      mod.sync(root);
+      start.click();
       expect(scrollBy).toHaveBeenLastCalledWith({ left: -255, behavior: 'smooth' });
+    });
+
+    it('pages by whole tabs in right-to-left text', () => {
+      const { root, end, start, scrollBy } = mount(MARKUP(0), wide(0, true));
+      mod.adopt(root);
+      end.click();
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -160, behavior: 'smooth' });
+      frames.run(16);
+      start.click();
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 220, behavior: 'smooth' });
     });
 
     it('jumps under reduced motion', () => {
@@ -354,7 +428,7 @@ describe('nowo-ui-tabs-overflow', () => {
       const { root, end, scrollBy } = mount();
       mod.adopt(root);
       end.click();
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 255, behavior: 'auto' });
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 160, behavior: 'auto' });
     });
 
     it('honours data-motion on <html> over the media query', () => {
@@ -375,8 +449,10 @@ describe('nowo-ui-tabs-overflow', () => {
       mod.adopt(root);
       end.click();
       end.click();
+      end.click();
       frames.run(16);
-      expect(strip.scrollLeft).toBe(500);
+      // The third page needs 200 with 140 left: 60px of tail, so the row ends on a whole tab (2.83).
+      expect(strip.scrollLeft).toBe(560);
       expect(end.hidden).toBe(true);
     });
 
@@ -473,7 +549,10 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(mod.isHovering(end)).toBe(false);
       enter(end, 'mouse', 0, 1);
       expect(mod.isHovering(end)).toBe(true);
+      // 2.83: the snap is off while the row scrolls continuously, and back on afterwards.
+      expect(root.querySelector('nav')!.hasAttribute(mod.SCROLLING)).toBe(true);
       mod.stopHover(end);
+      expect(root.querySelector('nav')!.hasAttribute(mod.SCROLLING)).toBe(false);
       enter(root.querySelector('nav a')!);
       enter(document.body);
       document.body.dispatchEvent(new Event('pointerleave'));
@@ -550,9 +629,72 @@ describe('nowo-ui-tabs-overflow', () => {
       mod.adopt(root);
       // Tab 6 spans 600–700; the strip is 300 wide with a 40px end button: 700 - 260 = 440.
       expect(scrollBy).toHaveBeenCalledWith({ left: 440, behavior: 'auto' });
-      expect(strip.scrollLeft).toBe(440);
+      // 2.83: tab 4 (400–500) was left half under the start button at 440: the row moves on to start at tab 5 (500).
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 20, behavior: 'auto' });
+      expect(strip.scrollLeft).toBe(460);
       mod.adopt(root);
-      expect(scrollBy).toHaveBeenCalledTimes(1);
+      expect(scrollBy).toHaveBeenCalledTimes(2);
+    });
+
+    it('2.83: aligns to a tab boundary: forward, back, or not at all', () => {
+      const { root, strip, scrollBy } = mount(MARKUP(-1), wide());
+      mod.adopt(root);
+      const tabs = root.querySelectorAll<HTMLElement>('nav a');
+      const at = (left: number): void => {
+        strip.scrollLeft = left;
+        mod.sync(root);
+        scrollBy.mockClear();
+      };
+      // Nothing hidden at the start: nothing to cut.
+      expect(mod.alignToTab(root, strip)).toBe(0);
+      // Tab 3 starts exactly after the 40px button: no tab is cut.
+      at(260);
+      expect(mod.alignToTab(root, strip)).toBe(0);
+      // Tab 2 is cut (-40 … 60): the next tab (3) moves to the button's edge.
+      at(240);
+      expect(mod.alignToTab(root, strip)).toBe(20);
+      expect(strip.scrollLeft).toBe(260);
+      // The tab to keep is the cut one: forward would hide it, so the row goes back to start it after the button.
+      at(240);
+      expect(mod.alignToTab(root, strip, tabs[2])).toBe(-80);
+      expect(strip.scrollLeft).toBe(160);
+      // At the end of the row the cut tab (5) cannot go forward: back, while the kept tab still clears the end.
+      at(500);
+      expect(mod.alignToTab(root, strip, tabs[5])).toBe(-40);
+      // The kept tab (7) is clear of the start side but the row has no room to go forward: only the tab shown on load
+      // (`allowTail`) leaves a tail; a focus reveal leaves the row as it is.
+      at(500);
+      expect(mod.alignToTab(root, strip, tabs[7])).toBe(0);
+      expect(mod.alignToTab(root, strip, tabs[7], true)).toBe(60);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(true);
+      // A kept tab that would end under the end button blocks the way back (and a missing room as wide as the row).
+      const wideTabs = mount(MARKUP(-1, 3), { ...wide(), scrollWidth: 1500, items: [[0, 500], [500, 500], [1000, 500]] });
+      mod.adopt(wideTabs.root);
+      wideTabs.strip.scrollLeft = 1200;
+      mod.sync(wideTabs.root);
+      expect(mod.alignToTab(wideTabs.root, wideTabs.strip, wideTabs.root.querySelectorAll<HTMLElement>('nav a')[2], true)).toBe(0);
+      // Without the start side covered (no buttons, no fade) nothing is cut.
+      root.querySelectorAll<HTMLElement>('[data-nowo-ui-tabs-overflow-button]').forEach((b) => (b.hidden = true));
+      expect(mod.alignToTab(root, strip)).toBe(0);
+    });
+
+    it('2.83: with the last tab current, the first visible tab starts after the start chevron (a tail makes the room)', () => {
+      const l = wide();
+      const { root, strip, start } = mount(MARKUP(7), l);
+      mod.adopt(root);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      expect(start.hidden).toBe(false);
+      const tabs = [...root.querySelectorAll<HTMLElement>('nav a')];
+      const clear = start.getBoundingClientRect().width;
+      const visible = tabs.filter((tab) => tab.getBoundingClientRect().right > clear && tab.getBoundingClientRect().left < 300);
+      expect(visible[0].getBoundingClientRect().left).toBeGreaterThanOrEqual(clear);
+      expect(visible[visible.length - 1]).toBe(tabs[7]);
+      // The row fits again (a wider screen): the tail goes, so it never makes a fitting row scroll.
+      l.scrollWidth = 300;
+      mod.sync(root);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(false);
     });
 
     it('does not scroll when the current tab is visible or there is none', () => {
@@ -571,12 +713,14 @@ describe('nowo-ui-tabs-overflow', () => {
       tabs[4].focus();
       expect(scrollBy).not.toHaveBeenCalled();
       frames.run(16);
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 240, behavior: 'auto' });
+      expect(scrollBy).toHaveBeenCalledWith({ left: 240, behavior: 'auto' });
+      // 2.83: tab 2 was left half under the start button: on to tab 3 starting after it (the focused tab stays clear).
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 20, behavior: 'auto' });
       frames.run(32);
-      // Now 240: tab 1 (100–200) is under the start button (240 + 40): back to 100 - 40.
+      // Now 260: tab 1 (100–200) is under the start button (260 + 40): back to 100 - 40.
       tabs[1].focus();
       frames.run(48);
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: -180, behavior: 'auto' });
+      expect(scrollBy).toHaveBeenCalledWith({ left: -200, behavior: 'auto' });
       expect(strip.scrollLeft).toBe(60);
     });
 
@@ -602,9 +746,20 @@ describe('nowo-ui-tabs-overflow', () => {
       // Tab 4 (400–500); the end side shows its 40px button but the 60px fade is wider: 500 - (300 - 60).
       root.querySelectorAll<HTMLElement>('nav a')[4].focus();
       frames.run(16);
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 260, behavior: 'auto' });
+      expect(scrollBy).toHaveBeenCalledWith({ left: 260, behavior: 'auto' });
       vi.mocked(window.getComputedStyle).mockReturnValue(style);
       expect(mod.fadeSize(root)).toBe(0);
+      vi.mocked(window.getComputedStyle).mockRestore();
+    });
+
+    it('2.83: the next tab that starts clear of the fade moves to its edge, even when the one after the cut also starts inside it', () => {
+      const { root, strip } = mount(MARKUP(-1), wide());
+      mod.adopt(root);
+      vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'ltr', getPropertyValue: (name: string) => ('--nowo-tabs-fade-size' === name ? '60px' : '') } as unknown as CSSStyleDeclaration);
+      strip.scrollLeft = 250;
+      mod.sync(root);
+      // Tab 2 (-50 … 50) is cut by the 60px fade and tab 3 starts at 50, still inside it: tab 4 (150) moves to 60.
+      expect(mod.alignToTab(root, strip)).toBe(90);
       vi.mocked(window.getComputedStyle).mockRestore();
     });
 
@@ -621,10 +776,12 @@ describe('nowo-ui-tabs-overflow', () => {
       mod.adopt(root);
       // RTL: tab 6 sits at content x 100, physical -400; the end button (40) is on the left: -400 - 40.
       expect(scrollBy).toHaveBeenCalledWith({ left: -440, behavior: 'auto' });
-      // Tab 0: content x 700 → physical 640–740; the start button is now shown on the right: min(740 - 260, 640 - 40).
+      // 2.83: then 20 more, to start at a whole tab (as in left-to-right text): the row rests at -460.
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -20, behavior: 'auto' });
+      // Tab 0: content x 700 → physical 660–760; the start button is now shown on the right: min(760 - 260, 660 - 40).
       root.querySelectorAll<HTMLElement>('nav a')[0].focus();
       frames.run(16);
-      expect(scrollBy).toHaveBeenLastCalledWith({ left: 480, behavior: 'auto' });
+      expect(scrollBy).toHaveBeenCalledWith({ left: 500, behavior: 'auto' });
     });
 
     it('ignores focus outside a strip', () => {

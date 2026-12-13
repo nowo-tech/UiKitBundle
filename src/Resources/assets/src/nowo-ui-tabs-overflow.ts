@@ -9,8 +9,9 @@
  *
  * - shows a button only while tabs are hidden on its side, and marks the root with `data-nowo-ui-tabs-overflow-start`
  *   / `-end` (the edge fades of browsers without scroll-driven animations; `-ready` once synced);
- * - click (or Enter / Space on the focused button) pages by about one visible width toward its side, smoothly, or
- *   with a jump under reduced motion (`prefers-reduced-motion: reduce` or `data-motion="reduce"` on <html> / <body>,
+ * - click (or Enter / Space on the focused button) pages toward its side by whole tabs (2.83: the next tab that is cut
+ *   or hidden there becomes the first visible one, right after the opposite chevron; about one visible width when no
+ *   tab can be measured), smoothly, or with a jump under reduced motion (`prefers-reduced-motion: reduce` or `data-motion="reduce"` on <html> / <body>,
  *   unless `data-motion="full"`);
  * - hovering a button with a mouse scrolls continuously toward its side (not under reduced motion, not for touch or
  *   pen; it starts on a real mouse movement over the button, never on a button that reappears under a resting pointer);
@@ -19,7 +20,9 @@
  *   hides gives the focus to the edge tab on its side (never lost to <body>);
  * - a focused tab is scrolled into view on the next frame, instantly (WebKit's own focus reveal would cancel a smooth
  *   scroll), clear of the button or the fade on each side (the wider of the two), and the current tab (`aria-current`, the active class)
- *   is scrolled into view, without motion, when a strip is first seen;
+ *   is scrolled into view, without motion, when a strip is first seen (2.83: then nudged to a tab boundary, so the first
+ *   visible tab starts right after the start chevron instead of leaving half a label under it; the CSS adds
+ *   `scroll-snap-type: x proximity` for the swipes);
  * - re-syncs on scroll, on resize (one `ResizeObserver` for the strips and their tabs, tabs added later included), and
  *   on DOM changes: a `MutationObserver` adopts strips added later (Turbo visits, morphs), re-measures a row whose
  *   tabs, labels or button `hidden` state change, and releases rows removed from the document.
@@ -46,6 +49,13 @@ export const CURRENT = '[aria-current="page"], [aria-selected="true"], .nowo-ui-
 export const READY = 'data-nowo-ui-tabs-overflow-ready';
 export const MORE_START = 'data-nowo-ui-tabs-overflow-start';
 export const MORE_END = 'data-nowo-ui-tabs-overflow-end';
+/** Custom property of the empty space the runtime leaves after the last tab (see `alignToTab`; the CSS paints it as the strip's `::after`). */
+export const TAIL = '--nowo-ui-tabs-overflow-tail';
+const TAIL_GAP = '--nowo-ui-tabs-overflow-tail-gap';
+/** Set on a strip while the runtime scrolls it continuously (hover): the CSS turns the snap off, or it would pull every step back. */
+/** Set while a tail is set: the CSS paints the strip's `::after` spacer only then (no extra flex gap otherwise). */
+export const TAIL_ATTR = 'data-nowo-ui-tabs-overflow-tail';
+export const SCROLLING = 'data-nowo-ui-tabs-overflow-scrolling';
 /** Continuous hover scroll speed, px per ms (≈ 480 px/s). */
 export const HOVER_SPEED = 0.48;
 /** Share of the visible width a click pages by. */
@@ -171,6 +181,10 @@ function edgeItem(strip: HTMLElement, side: Side): HTMLElement | undefined {
 /** Applies the edge state of one root: buttons, root markers; a focused button that hides hands the focus on. */
 export function sync(root: HTMLElement): Edges {
   const strip = stripOf(root);
+  // A tail only makes sense while the tabs overflow without it: a row that fits again drops it.
+  if (strip && tailOf(strip) > 0 && strip.scrollWidth - tailOf(strip) - strip.clientWidth <= EPSILON) {
+    dropTail(strip);
+  }
   const state = strip ? edges(strip) : { start: false, end: false };
   (['start', 'end'] as const).forEach((side) => {
     const on = state[side];
@@ -210,17 +224,180 @@ export function schedule(root: HTMLElement): void {
   });
 }
 
-/** Pages one visible width toward a side (a jump under reduced motion). Returns the physical delta. */
+/** A tab position in logical coordinates: `s` / `e` are the distances of its start / end edge from the strip's start edge. */
+interface Span {
+  item: HTMLElement;
+  s: number;
+  e: number;
+}
+
+function spansOf(strip: HTMLElement): Span[] {
+  const box = strip.getBoundingClientRect();
+  const rtl = isRtl(strip);
+
+  return itemsOf(strip).map((item) => {
+    const r = item.getBoundingClientRect();
+
+    return rtl ? { item, s: box.right - r.right, e: box.right - r.left } : { item, s: r.left - box.left, e: r.right - box.left };
+  });
+}
+
+/**
+ * What covers a side once tabs are hidden there, whether or not its button is shown right now: the button's width (the
+ * other side's when this one is hidden), or the edge fade, whichever is wider.
+ */
+function reserve(root: Element, strip: Element, side: Side): number {
+  const own = buttonOf(root, side);
+  const other = buttonOf(root, 'start' === side ? 'end' : 'start');
+  const button = own && !own.hidden ? own : other && !other.hidden ? other : null;
+
+  return Math.max(button ? button.getBoundingClientRect().width : 0, fadeSize(strip));
+}
+
+function setTail(strip: HTMLElement, px: number): void {
+  strip.style.setProperty(TAIL, `${px}px`);
+  // The spacer is one more flex item: the row's gap before it is taken back, so the room is exactly `px`.
+  const gap = Number.parseFloat(window.getComputedStyle(strip).columnGap);
+  strip.style.setProperty(TAIL_GAP, `${Number.isFinite(gap) ? gap : 0}px`);
+  strip.setAttribute(TAIL_ATTR, '');
+}
+
+function dropTail(strip: HTMLElement): void {
+  strip.style.removeProperty(TAIL);
+  strip.style.removeProperty(TAIL_GAP);
+  strip.removeAttribute(TAIL_ATTR);
+}
+
+/** The empty tail (px) the runtime left after the last tab of a strip. */
+function tailOf(strip: HTMLElement): number {
+  const value = Number.parseFloat(strip.style.getPropertyValue(TAIL));
+
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Logical scroll offset of a strip and how far it can still scroll toward its end. */
+function offsets(strip: HTMLElement): { offset: number; remaining: number } {
+  const range = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  const offset = isRtl(strip) ? -strip.scrollLeft : strip.scrollLeft;
+
+  return { offset, remaining: Math.max(0, range - offset) };
+}
+
+/** Scrolls `delta` logical px toward the end (negative: toward the start), instantly or smoothly. */
+function scrollLogical(strip: HTMLElement, delta: number, smooth: boolean): number {
+  const physical = sign(strip, 'end') * delta;
+  scrollByX(strip, physical, smooth);
+
+  return physical;
+}
+
+/**
+ * 2.83: after a scroll that left a tab cut under the start chevron, moves to a tab boundary: forward so the next tab
+ * starts right after the chevron when the row can still scroll (and `keep`, the tab that must stay visible, stays clear),
+ * else back so the cut tab starts there (when `keep` still clears the end side). With `allowTail` (the tab shown when a
+ * row is first seen) a row that ends before the next tab can reach the chevron gets an empty tail after its last tab.
+ * Returns the physical delta applied.
+ */
+export function alignToTab(root: Element, strip: HTMLElement, keep: HTMLElement | null = null, allowTail = false): number {
+  const startReserve = reserve(root, strip, 'start');
+  // Nothing is hidden on the start side (or nothing covers it): no tab can be cut there.
+  if (startReserve <= 0 || offsets(strip).offset <= EPSILON) {
+    return 0;
+  }
+  const spans = spansOf(strip);
+  // Cut: starts under the chevron or its fade (the fade masks the tab's first pixels) and shows beyond both.
+  const index = spans.findIndex((span) => span.s < startReserve - EPSILON && span.e > startReserve + EPSILON);
+  const cut = spans[index];
+  if (!cut) {
+    return 0;
+  }
+  const width = strip.getBoundingClientRect().width;
+  const endReserve = reserve(root, strip, 'end');
+  const kept = keep ? spans.find((span) => span.item === keep) : undefined;
+  const next = spans.slice(index + 1).find((span) => span.s >= startReserve - EPSILON);
+  if (next && (!kept || kept.s - (next.s - startReserve) >= startReserve - EPSILON)) {
+    const forward = next.s - startReserve;
+    const missing = forward - offsets(strip).remaining;
+    if (missing <= EPSILON) {
+      return scrollLogical(strip, forward, false);
+    }
+    // The row ends before the next tab can reach the chevron: leave the missing room after the last tab (an empty
+    // tail, set through the CSSOM, never an inline style attribute in the markup) so the row can rest on a tab start.
+    if (allowTail && missing < strip.clientWidth) {
+      setTail(strip, tailOf(strip) + missing);
+
+      return scrollLogical(strip, forward, false);
+    }
+  }
+  const back = cut.s - startReserve;
+  if (!kept || kept.e - back <= width - endReserve + EPSILON) {
+    return scrollLogical(strip, back, false);
+  }
+
+  return 0;
+}
+
+/**
+ * `reveal()` then `alignToTab()` with the snap switched off meanwhile (the browser would otherwise pull the row back to
+ * its nearest snap point, possibly under the end chevron), so the row rests on a tab boundary with `item` still clear.
+ */
+export function revealAligned(root: HTMLElement, strip: HTMLElement, item: HTMLElement, allowTail = false): number {
+  // A hover scroll in progress keeps the snap off after this returns.
+  const hovering = strip.hasAttribute(SCROLLING);
+  strip.setAttribute(SCROLLING, '');
+  const revealed = reveal(root, strip, item, false);
+  // The chevrons follow the new position before the leftover half tab under the start one is measured.
+  sync(root);
+  const aligned = alignToTab(root, strip, item, allowTail);
+  if (!hovering) {
+    strip.removeAttribute(SCROLLING);
+  }
+
+  return revealed + aligned;
+}
+
+/**
+ * Pages toward a side by whole tabs (a jump under reduced motion): toward the end, the first tab that is cut or hidden
+ * there becomes the first visible one, right after the start chevron; toward the start, the last tab hidden or cut
+ * there becomes the last visible one, right before the end chevron. A row whose tabs cannot be measured pages one
+ * visible width. Returns the physical delta.
+ */
 export function page(root: HTMLElement, side: Side): number {
   const strip = stripOf(root);
   if (!strip) {
     return 0;
   }
-  const delta = sign(strip, side) * Math.max(1, Math.round(strip.clientWidth * PAGE_RATIO));
-  scrollByX(strip, delta, !reducedMotion());
+  const width = strip.getBoundingClientRect().width;
+  const startReserve = reserve(root, strip, 'start');
+  const endReserve = reserve(root, strip, 'end');
+  const spans = spansOf(strip);
+  let delta = 0;
+  if ('end' === side) {
+    const hidden = spans.filter((span) => span.e > width - endReserve + EPSILON);
+    const target = hidden.find((span) => span.s - startReserve > EPSILON);
+    delta = target ? target.s - startReserve : 0;
+    // The row ends before that tab can reach the start chevron: leave the missing room after the last tab (the same
+    // tail as `alignToTab()`), so paging to the end does not leave half a tab under the chevron.
+    const missing = delta - offsets(strip).remaining;
+    if (target && missing > EPSILON && missing < strip.clientWidth) {
+      setTail(strip, tailOf(strip) + missing);
+    }
+  } else {
+    const hidden = spans.filter((span) => span.s < startReserve - EPSILON).reverse();
+    const target = hidden.find((span) => span.e - (width - endReserve) < -EPSILON);
+    delta = target ? target.e - (width - endReserve) : 0;
+  }
+  const smooth = !reducedMotion();
+  let physical: number;
+  if (0 !== delta) {
+    physical = scrollLogical(strip, delta, smooth);
+  } else {
+    physical = sign(strip, side) * Math.max(1, Math.round(strip.clientWidth * PAGE_RATIO));
+    scrollByX(strip, physical, smooth);
+  }
   schedule(root);
 
-  return delta;
+  return physical;
 }
 
 interface Hover {
@@ -267,6 +444,7 @@ export function startHover(button: HTMLElement): boolean {
   }
   const hover: Hover = { side, root, last: performance.now(), raf: 0 };
   hovers.set(button, hover);
+  stripOf(root)?.setAttribute(SCROLLING, '');
   hover.raf = requestAnimationFrame((t) => hoverStep(button, t));
 
   return true;
@@ -279,6 +457,7 @@ export function stopHover(button: HTMLElement): void {
   }
   cancelAnimationFrame(hover.raf);
   hovers.delete(button);
+  stripOf(hover.root)?.removeAttribute(SCROLLING);
 }
 
 export function isHovering(button: HTMLElement): boolean {
@@ -355,7 +534,7 @@ function onFocusIn(event: FocusEvent): void {
     // frame, instantly (a focus move is a jump in every engine anyway).
     requestAnimationFrame(() => {
       if (root.isConnected && el.isConnected && document.activeElement === el) {
-        reveal(root, strip, el, false);
+        revealAligned(root, strip, el);
         schedule(root);
       }
     });
@@ -407,7 +586,7 @@ export function adopt(root: HTMLElement): void {
     sync(root);
     const current = itemsOf(strip).find((item) => item.matches(CURRENT));
     if (current) {
-      reveal(root, strip, current, false);
+      revealAligned(root, strip, current, true);
     }
   }
   sync(root);

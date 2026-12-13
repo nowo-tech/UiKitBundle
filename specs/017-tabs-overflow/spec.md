@@ -56,6 +56,13 @@ the focused and the current tab in view. The existing `nowo-ui-edge-tabs.js` (pa
   and a hidden page; REQ-ASSETS-005 banner. (Audit ZGO M1, M2, L1–L4, I1–I3, I6.)
 - **FR-TABSOVERFLOW-005**: The `scripts` partial appends `tabs-overflow` once when `theme.tabs_overflow` is not `none`;
   it is not in `nowo_ui_script_names()`.
+- **FR-TABSOVERFLOW-006** (2.83, Beacon UX audit v1.200 #14): the row rests on whole tabs. CSS: `scroll-snap-type:
+  inline proximity` (token `--nowo-ui-tabs-overflow-snap`, `none` opts out) on the strip and `scroll-snap-align: start` on its
+  tabs, off while the runtime scrolls continuously (`data-nowo-ui-tabs-overflow-scrolling`). Runtime: after showing the
+  current tab (on load) or a focused one, `alignToTab()` moves the row to the next tab boundary when a tab is cut under
+  the start chevron or its fade, keeping the tab in view; on load, when the row has no room left, it leaves an empty
+  tail (`--nowo-ui-tabs-overflow-tail`, CSSOM) after the last tab; a chevron pages by whole tabs (to the end too, with the same tail). Tests: Vitest
+  (`alignToTab`, tail, paging, RTL) and Playwright at 390 px.
 
 ## Success criteria
 

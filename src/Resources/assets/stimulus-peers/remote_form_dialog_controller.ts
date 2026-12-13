@@ -48,7 +48,7 @@ import {
   type RemoteFormEvent,
   type RemoteFormSettings,
 } from '../src/nowo-ui-remote-form-core';
-import { reopenFromLocation, reopenOpener } from '../src/nowo-ui-remote-dialog-reopen';
+import { reopenFromLocation, reopenOpener, reopenOpenerTitle } from '../src/nowo-ui-remote-dialog-reopen';
 import { claim, release } from '../src/nowo-ui-runtime-owner';
 
 export { remoteNavigation as navigation } from '../src/nowo-ui-remote-form-core';
@@ -113,8 +113,8 @@ export default class extends Controller<HTMLElement> {
     document.addEventListener('click', this.onDocumentClick);
     // 2.73: the page URL asks for this dialog (direct-GET contract): open it once, no bounce on a failed load.
     reopenFromLocation(dialog, (url) => {
-      const opener = reopenOpener(dialog, url);
-      const title = opener ? openerTitle(opener, opener.getAttribute('data-nowo-ui-dialog-title') ?? undefined) : (this.hasTitleTarget ? (this.titleTarget.textContent ?? '') : '');
+      const opener = reopenOpener(dialog, url, this.element);
+      const title = opener ? openerTitle(opener, reopenOpenerTitle(opener)) : (this.hasTitleTarget ? (this.titleTarget.textContent ?? '') : '');
       return this.session?.open(url, opener, title, { followOnLoadError: false }) ?? false;
     });
   }

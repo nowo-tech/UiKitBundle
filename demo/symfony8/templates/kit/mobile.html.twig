@@ -27,6 +27,13 @@
         </nav>
         <p>Badges: <span class="nowo-ui-badge" data-testid="badge">Admin</span> <span class="nowo-ui-badge nowo-ui-lab-tiny-badge" data-testid="tiny-badge">10px host</span></p>
 
+        <h2>Breadcrumb ellipsis (2.83)</h2>
+        <p>The collapse toggle of BreadcrumbKit's trail in the page header, and the "…" button of the header crumbs: both are at least 44px on touch.</p>
+        <div class="nowo-ui-breadcrumbs" data-nowo-ui-breadcrumbs="kit" data-testid="kit-crumbs">
+            <nav class="breadcrumb-kit" aria-label="Breadcrumb"><ol class="breadcrumb-list"><li class="breadcrumb-collapse"><details class="breadcrumb-collapse__details"><summary class="breadcrumb-collapse__toggle" aria-label="Show the full path" title="Show the full path"><span aria-hidden="true">…</span></summary></details></li></ol></nav>
+        </div>
+        <nav class="nowo-ui-header-crumbs" aria-label="Path" data-testid="header-crumbs"><ol class="nowo-ui-header-crumbs__list"><li class="nowo-ui-header-crumbs__item nowo-ui-header-crumbs__item--more"><button type="button" class="nowo-ui-header-crumbs__more" aria-label="Show the full path" title="Show the full path">…</button></li></ol></nav>
+
         <h2>Selects</h2>
         <div class="nowo-ui-lab-selects" data-testid="selects">
             {# twig-005-ignore: demo controls for the select geometry e2e (MUX-40) #}

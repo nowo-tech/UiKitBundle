@@ -419,6 +419,74 @@ test.describe('phone mode', () => {
     expect(size).toBeGreaterThanOrEqual(12);
   });
 
+  test('MUX-04 (2.83): kebab menu items and toggles measure at least 44px on touch and answer 20px from their centre', async ({ page }) => {
+    await page.route('**/_wdt/**', (route) => route.abort());
+    await page.goto('/kit/context-menu');
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    const toggles = page.locator('.nowo-ui-kebab__summary');
+    expect(await toggles.count()).toBeGreaterThan(0);
+    // The toggle keeps its 2rem box; its invisible hit area (::after) is as large as the touch token.
+    const hit = await toggles.first().evaluate((el) => {
+      const after = getComputedStyle(el, '::after');
+      return { width: Number.parseFloat(after.width), height: Number.parseFloat(after.height), box: el.getBoundingClientRect().height };
+    });
+    expect(hit.width).toBeGreaterThanOrEqual(43.5);
+    expect(hit.height).toBeGreaterThanOrEqual(43.5);
+    expect(hit.box).toBeLessThan(40);
+    await toggles.first().tap();
+    const items = page.locator('.nowo-ui-kebab__menu:visible .nowo-ui-kebab__item');
+    expect(await items.count()).toBeGreaterThan(0);
+    for (const item of await items.all()) {
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    }
+    // The popover menu partial's items (`.nowo-ui-menu__item`, the "Project actions" card menu) are 44px too.
+    const menuTrigger = page.getByRole('button', { name: 'Project actions' });
+    await menuTrigger.scrollIntoViewIfNeeded();
+    await menuTrigger.tap();
+    const menuItems = page.locator('.nowo-ui-menu__item:visible');
+    expect(await menuItems.count()).toBeGreaterThan(0);
+    for (const item of await menuItems.all()) {
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    }
+    await page.keyboard.press('Escape');
+    // The hit area answers: a tap 20px away from the centre still lands on the toggle.
+    const reaches = (locator: Locator): Promise<boolean[]> =>
+      locator.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const cx = box.left + box.width / 2;
+        const cy = box.top + box.height / 2;
+        return [[cx, cy - 20], [cx, cy + 20], [cx - 20, cy], [cx + 20, cy]].map(([x, y]) => {
+          const hit = document.elementFromPoint(x as number, y as number);
+          return hit !== null && el.contains(hit);
+        });
+      });
+    await page.goto('/kit/context-menu');
+    await expect(page.locator('.nowo-ui-kebab__summary').first()).toBeVisible();
+    await page.locator('.nowo-ui-kebab__summary').first().scrollIntoViewIfNeeded();
+    expect(await reaches(page.locator('.nowo-ui-kebab__summary').first())).toEqual([true, true, true, true]);
+  });
+
+  test('MUX-04 (2.83): the breadcrumb ellipsis (BreadcrumbKit toggle and header crumbs button) is a 44px box on touch', async ({ page }) => {
+    await open(page);
+    // The header crumbs show their "…" above 30rem (a phone shows "‹" and the current level only): a tablet-width touch screen.
+    await page.setViewportSize({ width: 700, height: 844 });
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    for (const target of [page.getByTestId('kit-crumbs').locator('.breadcrumb-collapse__toggle'), page.getByTestId('header-crumbs').locator('.nowo-ui-header-crumbs__more')]) {
+      await target.scrollIntoViewIfNeeded();
+      const box = (await target.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(43.5);
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+      // Not clipped by an overflow ancestor: the points 20px around the centre still belong to it.
+      const hits = await target.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        return [[cx, cy - 20], [cx, cy + 20]].map(([x, y]) => el.contains(document.elementFromPoint(x as number, y as number)));
+      });
+      expect(hits).toEqual([true, true]);
+    }
+  });
+
   test('MUX-150: the guest header links home', async ({ page }, info) => {
     await page.route('**/_wdt/**', (route) => route.abort());
     await page.goto('/kit/mobile/guest');

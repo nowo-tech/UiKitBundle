@@ -27,6 +27,20 @@ const root = (page: Page, testid: string): Locator => page.getByTestId(testid).l
 const strip = (r: Locator): Locator => r.locator('[data-nowo-ui-tabs-overflow-strip]');
 const previous = (r: Locator): Locator => r.locator('[data-nowo-ui-tabs-overflow-button="start"]');
 const more = (r: Locator): Locator => r.locator('[data-nowo-ui-tabs-overflow-button="end"]');
+/** Px of the first visible tab that sit under the start chevron (0: it starts at or after the chevron's edge). */
+const cutUnderStart = (r: Locator): Promise<number> =>
+  r.evaluate((root) => {
+    const button = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-button="start"]')!;
+    if (button.hidden) {
+      return 0;
+    }
+    const strip = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!;
+    const fade = Number.parseFloat(getComputedStyle(strip).getPropertyValue('--nowo-tabs-fade-size')) || 0;
+    // The chevron and its fade (which masks the first pixels) cover the start edge.
+    const edge = strip.getBoundingClientRect().left + Math.max(button.getBoundingClientRect().width, fade);
+    const first = [...root.querySelectorAll<HTMLElement>('[data-nowo-ui-tabs-overflow-strip] > *')].find((tab) => tab.getBoundingClientRect().right > edge + 1);
+    return first ? Math.max(0, edge - first.getBoundingClientRect().left) : 0;
+  });
 const scrollLeft = (r: Locator): Promise<number> => strip(r).evaluate((el) => el.scrollLeft);
 
 /** A real mouse movement onto a button (the runtime ignores the synthetic enter of a button under a resting pointer). */
@@ -60,7 +74,7 @@ test.describe('tab overflow buttons (2.80)', () => {
     expect(await strip(r).evaluate((el) => el.offsetHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
-  test('click pages by about one visible width; the end hides "More tabs"', async ({ page }) => {
+  test('click pages by whole tabs (about one visible width); the end hides "More tabs"', async ({ page }) => {
     await open(page);
     const r = root(page, 'secondary');
     const width = await strip(r).evaluate((el) => el.clientWidth);
@@ -162,6 +176,27 @@ test.describe('tab overflow buttons (2.80)', () => {
     const first = strip(r).locator('a').first();
     await first.focus();
     await expect.poll(() => inView(first)).toBe(true);
+  });
+
+  test('2.83: at 390px a row that opens on its current tab never leaves half a tab under the start chevron (or its fade)', async ({ page }) => {
+    await open(page, 390);
+    for (const testid of ['primary', 'secondary']) {
+      await expect.poll(() => cutUnderStart(root(page, testid))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('2.83: paging to the end at 390px never leaves half a tab under the start chevron (or its fade)', async ({ page }) => {
+    await open(page, 390);
+    for (const testid of ['primary', 'secondary']) {
+      const r = root(page, testid);
+      for (let i = 0; i < 12 && (await more(r).isVisible()); i += 1) {
+        // The button hides once the end is reached: a click that races with that is fine.
+        await more(r).click({ timeout: 2000 }).catch(() => undefined);
+        await page.waitForTimeout(450);
+      }
+      await expect(more(r)).toBeHidden();
+      await expect.poll(() => cutUnderStart(r)).toBeLessThanOrEqual(1);
+    }
   });
 
   test('right to left: "More tabs" sits on the left', async ({ page }) => {

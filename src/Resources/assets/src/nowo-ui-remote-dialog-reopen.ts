@@ -90,15 +90,61 @@ export function reopenFromLocation(dialog: Element, open: (url: string) => boole
   return true;
 }
 
-/** The title and focus-return opener for a reopened dialog: a page opener of that dialog and URL, when there is one. */
-export function reopenOpener(dialog: Element, url: string): HTMLElement | null {
-  if (dialog.id === '') {
+/** Peer opener selector (2.83): the links of the `remote-form-dialog` Stimulus peer (`href` = the page of the dialog route). */
+export const PEER_OPENER = 'a[href][data-action~="remote-form-dialog#open"]';
+
+/** Path + query of a same-origin `href` (relative or absolute), null for another origin or an unparsable value. */
+function localPathAndQuery(href: string | null): { path: string; full: string } | null {
+  if (href === null || href === '') {
     return null;
   }
-  for (const opener of document.querySelectorAll<HTMLElement>('[data-nowo-ui-dialog-open][data-nowo-ui-dialog-src]')) {
-    if (opener.getAttribute('data-nowo-ui-dialog-open') === dialog.id && sameOriginPath(opener.getAttribute('data-nowo-ui-dialog-src')) === url) {
-      return opener;
+  try {
+    const url = new URL(href, window.location.href);
+    if (url.origin !== window.location.origin) {
+      return null;
+    }
+    return { path: url.pathname, full: `${url.pathname}${url.search}` };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The title and focus-return opener for a reopened dialog: a page opener of that dialog and URL, when there is one.
+ * IIFE openers (`[data-nowo-ui-dialog-open]` + `data-nowo-ui-dialog-src`, same URL) win. 2.83: else the peer's own
+ * openers in `scope` (`PEER_OPENER`): the one whose same-origin `href` equals the URL (path and query), else the first
+ * with the same path (the controller may add a query such as `?target=`).
+ */
+export function reopenOpener(dialog: Element, url: string, scope: ParentNode = document): HTMLElement | null {
+  if (dialog.id !== '') {
+    for (const opener of document.querySelectorAll<HTMLElement>('[data-nowo-ui-dialog-open][data-nowo-ui-dialog-src]')) {
+      if (opener.getAttribute('data-nowo-ui-dialog-open') === dialog.id && sameOriginPath(opener.getAttribute('data-nowo-ui-dialog-src')) === url) {
+        return opener;
+      }
     }
   }
-  return null;
+  const wanted = localPathAndQuery(url);
+  if (wanted === null) {
+    return null;
+  }
+  let samePath: HTMLElement | null = null;
+  for (const opener of scope.querySelectorAll<HTMLElement>(PEER_OPENER)) {
+    const own = localPathAndQuery(opener.getAttribute('href'));
+    if (own === null || own.path !== wanted.path) {
+      continue;
+    }
+    if (own.full === wanted.full) {
+      return opener;
+    }
+    samePath ??= opener;
+  }
+  return samePath;
+}
+
+/** The explicit title attribute of a reopen opener: the peer's `data-remote-form-dialog-title`, else the IIFE's. */
+export function reopenOpenerTitle(opener: HTMLElement): string | undefined {
+  if (opener.matches(PEER_OPENER)) {
+    return opener.dataset.remoteFormDialogTitle;
+  }
+  return opener.getAttribute('data-nowo-ui-dialog-title') ?? undefined;
 }

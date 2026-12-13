@@ -40,6 +40,31 @@ final class KebabAndLocaleTabsCssTest extends TestCase
         self::assertStringNotContainsString('mb-', ThemeSlots::defaults('locale_tabs_nav', 'tailwind'));
     }
 
+    /** 2.83 (Beacon UX audit v1.200 #24 / #35): kebab items, toggle and breadcrumb ellipsis on touch. */
+    public function testTouchTargetsCoverKebabItemsTogglesAndTheBreadcrumbEllipsis(): void
+    {
+        foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
+            $css = $this->css($file);
+            self::assertStringContainsString("  .nowo-ui-kebab__item {\n    display: flex;\n    align-items: center;\n  }\n\n  :is(.nowo-ui-kebab__item, .nowo-ui-menu__item) {\n    min-height: var(--nowo-ui-control-size-touch);\n  }", $css, $file);
+            self::assertStringContainsString('  .nowo-ui-kebab__summary::after {', $css, $file);
+            self::assertStringContainsString(".breadcrumb-collapse__toggle) {\n    min-height: var(--nowo-ui-control-size-touch);\n    min-width: var(--nowo-ui-control-size-touch);", $css, $file);
+            self::assertStringContainsString('.nowo-ui-breadcrumbs[data-nowo-ui-breadcrumbs=\'kit\'] .breadcrumb-collapse__toggle', $css, $file);
+            self::assertStringContainsString('    width: max(100%, var(--nowo-ui-control-size-touch));', $css, $file);
+        }
+    }
+
+    /** 2.83 (finding #14): the tab overflow strip snaps to whole tabs; the opt-out is a token. */
+    public function testTabOverflowStripSnapsToWholeTabs(): void
+    {
+        foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
+            $css = $this->css($file);
+            self::assertStringContainsString('  scroll-snap-type: var(--nowo-ui-tabs-overflow-snap, inline proximity);', $css, $file);
+            self::assertStringContainsString("  white-space: nowrap;\n  scroll-snap-align: start;\n}", $css, $file);
+            self::assertStringContainsString('[data-nowo-ui-tabs-overflow-tail]::after {', $css, $file);
+            self::assertStringContainsString('  width: var(--nowo-ui-tabs-overflow-tail, 0px);', $css, $file);
+        }
+    }
+
     private function css(string $file): string
     {
         return (string) file_get_contents(\dirname(__DIR__, 2).'/src/Resources/public/css/'.$file);
