@@ -185,13 +185,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `@media (pointer: coarse)` the items of `.nowo-ui-kebab__item` are at least `--nowo-ui-control-size-touch` (44px) tall
   (same text size, a flex row centres the label), and `.nowo-ui-kebab__summary` (the kebab / header-context actions
   toggle) and `.nowo-ui-header-crumbs__more` keep their box (a 2rem header row keeps its height) and get an invisible
-  `::after` hit area of the token's size. `--nowo-ui-control-size-touch: 0px` opts out of all of it.
-- **Tab overflow rows rest on whole tabs** (UX audit v1.200 #14): the strip has `scroll-snap-type: x proximity` and its
+  `::after` hit area of the token's size. The breadcrumb ellipsis sits in rows that clip their overflow, so it grows a
+  real box instead: `.nowo-ui-header-crumbs__more` and BreadcrumbKit's `.breadcrumb-collapse__toggle` (inside
+  `.nowo-ui-breadcrumbs[data-nowo-ui-breadcrumbs="kit"]`) get the token as `min-height` / `min-width`; the header row may
+  grow by a few pixels on touch. `.nowo-ui-menu__item` is lifted to the token's height too.
+  `--nowo-ui-control-size-touch: 0px` opts out of all of it.
+- **Tab overflow rows rest on whole tabs** (UX audit v1.200 #14): the strip has `scroll-snap-type: inline proximity` and its
   tabs `scroll-snap-align: start` (with the existing `scroll-padding-inline`), so a swipe settles with a tab starting
   right after the start chevron; the runtime's own scrolls follow: showing the current tab on load nudges the row to a
   tab boundary (when the last tab is current and the row has no room left, it leaves an empty tail after it through the
   `--nowo-ui-tabs-overflow-tail` custom property, dropped again once the row fits), and a chevron pages by whole tabs
-  (the first tab cut or hidden on that side becomes the first / last visible one) instead of 85 % of the width. A row
+  (the first tab cut or hidden on that side becomes the first / last visible one) instead of 85 % of the width; paging to
+  the end leaves the same tail when the row has no room left, so the last page does not leave half a tab under the
+  start chevron either. The tail spacer is only rendered while a tail is set (`data-nowo-ui-tabs-overflow-tail`). The
+  whole-tab nudge and paging have no opt-out of their own (only the snap has one). A row
   whose tabs cannot be measured still pages one visible width. Opt out of the snap with
   `--nowo-ui-tabs-overflow-snap: none`.
 

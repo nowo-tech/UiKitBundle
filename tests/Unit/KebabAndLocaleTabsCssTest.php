@@ -45,8 +45,10 @@ final class KebabAndLocaleTabsCssTest extends TestCase
     {
         foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
             $css = $this->css($file);
-            self::assertStringContainsString("  .nowo-ui-kebab__item {\n    display: flex;\n    align-items: center;\n    min-height: var(--nowo-ui-control-size-touch);\n  }", $css, $file);
-            self::assertStringContainsString('  :is(.nowo-ui-kebab__summary, .nowo-ui-header-crumbs__more)::after {', $css, $file);
+            self::assertStringContainsString("  .nowo-ui-kebab__item {\n    display: flex;\n    align-items: center;\n  }\n\n  :is(.nowo-ui-kebab__item, .nowo-ui-menu__item) {\n    min-height: var(--nowo-ui-control-size-touch);\n  }", $css, $file);
+            self::assertStringContainsString('  .nowo-ui-kebab__summary::after {', $css, $file);
+            self::assertStringContainsString(".breadcrumb-collapse__toggle) {\n    min-height: var(--nowo-ui-control-size-touch);\n    min-width: var(--nowo-ui-control-size-touch);", $css, $file);
+            self::assertStringContainsString('.nowo-ui-breadcrumbs[data-nowo-ui-breadcrumbs=\'kit\'] .breadcrumb-collapse__toggle', $css, $file);
             self::assertStringContainsString('    width: max(100%, var(--nowo-ui-control-size-touch));', $css, $file);
         }
     }
@@ -56,8 +58,9 @@ final class KebabAndLocaleTabsCssTest extends TestCase
     {
         foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
             $css = $this->css($file);
-            self::assertStringContainsString('  scroll-snap-type: var(--nowo-ui-tabs-overflow-snap, x proximity);', $css, $file);
+            self::assertStringContainsString('  scroll-snap-type: var(--nowo-ui-tabs-overflow-snap, inline proximity);', $css, $file);
             self::assertStringContainsString("  white-space: nowrap;\n  scroll-snap-align: start;\n}", $css, $file);
+            self::assertStringContainsString('[data-nowo-ui-tabs-overflow-tail]::after {', $css, $file);
             self::assertStringContainsString('  width: var(--nowo-ui-tabs-overflow-tail, 0px);', $css, $file);
         }
     }

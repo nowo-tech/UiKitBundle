@@ -324,8 +324,8 @@ Sortable headers (2.20, partial `sort_header`):
 | `--nowo-ui-tab-active-weight` | `600` |
 | `--nowo-ui-tabs-overflow-margin` *(2.80)* | `1rem` (bottom margin of an overflow row without a framework margin class, semantic markup; `0` in the page header. With Bootstrap / Tailwind the row's `mb-3` moves to the wrapper instead) |
 | `--nowo-ui-tabs-overflow-fade` *(2.80)* | `3rem` (width of each edge fade; a length only, e.g. `2rem` or `40px` — no percentage, no keyword: it is read as a registered `<length>`) |
-| `--nowo-ui-tabs-overflow-snap` *(2.83)* | `x proximity` (the strip's `scroll-snap-type`; `none` opts out) |
-| `--nowo-ui-tabs-overflow-tail` *(2.83)* | `0px`; set by the runtime on the strip (empty room after the last tab so the row can rest on a whole tab); a host never sets it |
+| `--nowo-ui-tabs-overflow-snap` *(2.83)* | `inline proximity` (the strip's `scroll-snap-type`; `none` opts out) |
+| `--nowo-ui-tabs-overflow-tail` *(2.83)* | `0px`; set by the runtime on the strip, with `--nowo-ui-tabs-overflow-tail-gap` (the row's gap taken back before the spacer): empty room after the last tab so the row can rest on a whole tab; a host never sets either |
 | `--nowo-ui-tabs-overflow-button-size` *(2.80)* | `2.5rem` (chevron button width; the row's `scroll-padding-inline` is the wider of this and the fade) |
 | `--nowo-ui-tabs-overflow-chevron-size` *(2.80)* | `1.25rem` |
 | `--nowo-ui-tabs-overflow-button-bg` / `--nowo-ui-tabs-overflow-button-text` *(2.80)* | `var(--nowo-ui-surface)` / `var(--nowo-ui-text)` |
@@ -758,7 +758,7 @@ From Beacon's mobile UX audit (2026-11-09, 390 px, iPhone / WebKit).
 
 | Token | Default | Used by |
 |-------|---------|---------|
-| `--nowo-ui-control-size-touch` | `2.75rem` (44px) under `pointer: coarse`, unset elsewhere | minimum height of icon buttons, tabs, pagination links, sort headers, row detail buttons, the burger, kebab menu items (and minimum width of the square ones); 2.83: also the size of the invisible hit area of the kebab toggle and the breadcrumb `…`; `0px` opts out |
+| `--nowo-ui-control-size-touch` | `2.75rem` (44px) under `pointer: coarse`, unset elsewhere | minimum height of icon buttons, tabs, pagination links, sort headers, row detail buttons, the burger, kebab menu items (and minimum width of the square ones); 2.83: also the size of the invisible hit area of the kebab toggle and the minimum box of the breadcrumb `…` and of menu items; `0px` opts out |
 | `--nowo-ui-font-size-min` | `0.75rem` | floor of badges and the kit's meta labels on phones (up to 40rem) and touch screens; other bundles read it for their meta text |
 | `--nowo-ui-select-chevron-gutter` | `2rem` (`1.75rem` on the pagination select) | end padding of `.nowo-ui-select` / kit selects, where the `currentColor` chevron sits |
 | `--nowo-ui-edge-tabs-gutter` | `var(--nowo-ui-edge-tab-width, 2.25rem)` while the edge tabs are folded with `gutter`, else unset | right padding added to `.nowo-ui-main`; read it with `var(--nowo-ui-edge-tabs-gutter, 0px)` in a host container |

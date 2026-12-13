@@ -7951,7 +7951,7 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   scroll-padding-inline: max(var(--nowo-ui-tabs-overflow-button-size, 2.5rem), var(--nowo-tabs-fade-size));
   /* 2.83: a resting scroll position starts a whole tab right after the start chevron (proximity: a swipe moves
      freely). A host opts out with `--nowo-ui-tabs-overflow-snap: none`. */
-  scroll-snap-type: var(--nowo-ui-tabs-overflow-snap, x proximity);
+  scroll-snap-type: var(--nowo-ui-tabs-overflow-snap, inline proximity);
   mask:
     linear-gradient(black, black) no-clip subtract,
     linear-gradient(to var(--nowo-tabs-fade-dir), black, transparent) var(--nowo-tabs-fade-start-pos) 0 / var(--nowo-tabs-fade-start) 100% no-repeat no-clip,
@@ -8015,11 +8015,13 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
 }
 
 /* 2.83: room the runtime leaves after the last tab (custom property set through the CSSOM) so the row can rest with a
-   whole tab right after the start chevron even when the last tab is current. Zero (no box) otherwise. */
-.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip]::after {
+   whole tab right after the start chevron even when the last tab is current. Only while the runtime set one (no
+   spacer, so no extra flex gap, otherwise). */
+.nowo-ui-tabs-overflow > [data-nowo-ui-tabs-overflow-strip][data-nowo-ui-tabs-overflow-tail]::after {
   content: '';
   flex: none;
   width: var(--nowo-ui-tabs-overflow-tail, 0px);
+  margin-inline-start: calc(-1 * var(--nowo-ui-tabs-overflow-tail-gap, 0px));
 }
 
 /* The row clips vertically (overflow-y hidden): the focus ring of a tab is drawn inside it, never cut. */
@@ -10273,6 +10275,9 @@ select.nowo-ui-pagination__select {
   .nowo-ui-kebab__item {
     display: flex;
     align-items: center;
+  }
+
+  :is(.nowo-ui-kebab__item, .nowo-ui-menu__item) {
     min-height: var(--nowo-ui-control-size-touch);
   }
 
@@ -10281,13 +10286,13 @@ select.nowo-ui-pagination__select {
     min-width: var(--nowo-ui-control-size-touch);
   }
 
-  /* 2.83: the kebab toggle and the breadcrumb "…" keep their box (a 2rem header row keeps its height) and get an
-     invisible hit area of the token's size, centred on the control. */
-  :is(.nowo-ui-kebab__summary, .nowo-ui-header-crumbs__more) {
+  /* 2.83: the kebab toggle keeps its box (a 2rem header row keeps its height) and gets an invisible hit area of the
+     token's size, centred on the control. */
+  .nowo-ui-kebab__summary {
     position: relative;
   }
 
-  :is(.nowo-ui-kebab__summary, .nowo-ui-header-crumbs__more)::after {
+  .nowo-ui-kebab__summary::after {
     content: '';
     position: absolute;
     top: 50%;
@@ -10297,7 +10302,10 @@ select.nowo-ui-pagination__select {
     transform: translate(-50%, -50%);
   }
 
-  :is(.nowo-ui-btn--icon, .nowo-ui-pagination__link, .nowo-ui-row-detail-btn, .nowo-ui-burger) {
+  /* 2.83: the breadcrumb "…" (the header crumbs' button, and BreadcrumbKit's collapse toggle in the page header's trail)
+     sits in rows that clip their overflow, so it grows a real box instead of a hit area. */
+  :is(.nowo-ui-header-crumbs__more, .nowo-ui-breadcrumbs[data-nowo-ui-breadcrumbs='kit'] .breadcrumb-collapse__toggle) {
+    min-height: var(--nowo-ui-control-size-touch);
     min-width: var(--nowo-ui-control-size-touch);
   }
 }

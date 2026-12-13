@@ -353,11 +353,49 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(scrollBy).toHaveBeenLastCalledWith({ left: -220, behavior: 'smooth' });
     });
 
+    it('2.83: paging to the end leaves a tail, so the first visible tab starts after the start chevron', () => {
+      const { root, strip, end } = mount(MARKUP(-1), wide(0));
+      mod.adopt(root);
+      strip.scrollLeft = 400;
+      mod.sync(root);
+      // Tab 6 is the first one cut at the end; moving it to the chevron needs 160 but only 100 is left: 60px of tail.
+      end.click();
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(true);
+      expect(strip.scrollLeft).toBe(560);
+      const tabs = [...root.querySelectorAll<HTMLElement>('nav a')];
+      const clear = 40;
+      const first = tabs.find((tab) => tab.getBoundingClientRect().right > clear)!;
+      expect(first).toBe(tabs[6]);
+      expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(clear);
+    });
+
+    it('2.83: a hover scroll in progress keeps the snap off after a focus reveal', () => {
+      const { root, strip, end } = mount();
+      mod.adopt(root);
+      expect(mod.startHover(end)).toBe(true);
+      mod.revealAligned(root, strip, root.querySelectorAll<HTMLElement>('nav a')[1]);
+      expect(strip.hasAttribute(mod.SCROLLING)).toBe(true);
+      mod.stopHover(end);
+      expect(strip.hasAttribute(mod.SCROLLING)).toBe(false);
+      mod.revealAligned(root, strip, root.querySelectorAll<HTMLElement>('nav a')[1]);
+      expect(strip.hasAttribute(mod.SCROLLING)).toBe(false);
+    });
+
     it('pages one visible width when no tab can move the row', () => {
       const { root, end, scrollBy } = mount(MARKUP(0, 1), { ...wide(), scrollWidth: 800, items: [[0, 800]] });
       mod.adopt(root);
       end.click();
       expect(scrollBy).toHaveBeenLastCalledWith({ left: 255, behavior: 'smooth' });
+    });
+
+    it('pages one visible width toward the start when no hidden tab fits before the end chevron', () => {
+      const { root, strip, start, scrollBy } = mount(MARKUP(0, 1), { ...wide(300), scrollWidth: 800, items: [[0, 800]] });
+      mod.adopt(root);
+      strip.scrollLeft = 300;
+      mod.sync(root);
+      start.click();
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -255, behavior: 'smooth' });
     });
 
     it('pages by whole tabs in right-to-left text', () => {
@@ -398,7 +436,8 @@ describe('nowo-ui-tabs-overflow', () => {
       end.click();
       end.click();
       frames.run(16);
-      expect(strip.scrollLeft).toBe(500);
+      // The third page needs 200 with 140 left: 60px of tail, so the row ends on a whole tab (2.83).
+      expect(strip.scrollLeft).toBe(560);
       expect(end.hidden).toBe(true);
     });
 
@@ -613,6 +652,7 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(mod.alignToTab(root, strip, tabs[7])).toBe(0);
       expect(mod.alignToTab(root, strip, tabs[7], true)).toBe(60);
       expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(true);
       // A kept tab that would end under the end button blocks the way back (and a missing room as wide as the row).
       const wideTabs = mount(MARKUP(-1, 3), { ...wide(), scrollWidth: 1500, items: [[0, 500], [500, 500], [1000, 500]] });
       mod.adopt(wideTabs.root);
@@ -634,11 +674,12 @@ describe('nowo-ui-tabs-overflow', () => {
       const clear = start.getBoundingClientRect().width;
       const visible = tabs.filter((tab) => tab.getBoundingClientRect().right > clear && tab.getBoundingClientRect().left < 300);
       expect(visible[0].getBoundingClientRect().left).toBeGreaterThanOrEqual(clear);
-      expect(visible.at(-1)).toBe(tabs[7]);
+      expect(visible[visible.length - 1]).toBe(tabs[7]);
       // The row fits again (a wider screen): the tail goes, so it never makes a fitting row scroll.
       l.scrollWidth = 300;
       mod.sync(root);
       expect(strip.style.getPropertyValue(mod.TAIL)).toBe('');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(false);
     });
 
     it('does not scroll when the current tab is visible or there is none', () => {

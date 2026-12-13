@@ -51,7 +51,10 @@ export const MORE_START = 'data-nowo-ui-tabs-overflow-start';
 export const MORE_END = 'data-nowo-ui-tabs-overflow-end';
 /** Custom property of the empty space the runtime leaves after the last tab (see `alignToTab`; the CSS paints it as the strip's `::after`). */
 export const TAIL = '--nowo-ui-tabs-overflow-tail';
+const TAIL_GAP = '--nowo-ui-tabs-overflow-tail-gap';
 /** Set on a strip while the runtime scrolls it continuously (hover): the CSS turns the snap off, or it would pull every step back. */
+/** Set while a tail is set: the CSS paints the strip's `::after` spacer only then (no extra flex gap otherwise). */
+export const TAIL_ATTR = 'data-nowo-ui-tabs-overflow-tail';
 export const SCROLLING = 'data-nowo-ui-tabs-overflow-scrolling';
 /** Continuous hover scroll speed, px per ms (≈ 480 px/s). */
 export const HOVER_SPEED = 0.48;
@@ -180,7 +183,7 @@ export function sync(root: HTMLElement): Edges {
   const strip = stripOf(root);
   // A tail only makes sense while the tabs overflow without it: a row that fits again drops it.
   if (strip && tailOf(strip) > 0 && strip.scrollWidth - tailOf(strip) - strip.clientWidth <= EPSILON) {
-    strip.style.removeProperty(TAIL);
+    dropTail(strip);
   }
   const state = strip ? edges(strip) : { start: false, end: false };
   (['start', 'end'] as const).forEach((side) => {
@@ -251,6 +254,20 @@ function reserve(root: Element, strip: Element, side: Side): number {
   return Math.max(button ? button.getBoundingClientRect().width : 0, fadeSize(strip));
 }
 
+function setTail(strip: HTMLElement, px: number): void {
+  strip.style.setProperty(TAIL, `${px}px`);
+  // The spacer is one more flex item: the row's gap before it is taken back, so the room is exactly `px`.
+  const gap = Number.parseFloat(window.getComputedStyle(strip).columnGap);
+  strip.style.setProperty(TAIL_GAP, `${Number.isFinite(gap) ? gap : 0}px`);
+  strip.setAttribute(TAIL_ATTR, '');
+}
+
+function dropTail(strip: HTMLElement): void {
+  strip.style.removeProperty(TAIL);
+  strip.style.removeProperty(TAIL_GAP);
+  strip.removeAttribute(TAIL_ATTR);
+}
+
 /** The empty tail (px) the runtime left after the last tab of a strip. */
 function tailOf(strip: HTMLElement): number {
   const value = Number.parseFloat(strip.style.getPropertyValue(TAIL));
@@ -307,7 +324,7 @@ export function alignToTab(root: Element, strip: HTMLElement, keep: HTMLElement 
     // The row ends before the next tab can reach the chevron: leave the missing room after the last tab (an empty
     // tail, set through the CSSOM, never an inline style attribute in the markup) so the row can rest on a tab start.
     if (allowTail && missing < strip.clientWidth) {
-      strip.style.setProperty(TAIL, `${tailOf(strip) + missing}px`);
+      setTail(strip, tailOf(strip) + missing);
 
       return scrollLogical(strip, forward, false);
     }
@@ -325,12 +342,16 @@ export function alignToTab(root: Element, strip: HTMLElement, keep: HTMLElement 
  * its nearest snap point, possibly under the end chevron), so the row rests on a tab boundary with `item` still clear.
  */
 export function revealAligned(root: HTMLElement, strip: HTMLElement, item: HTMLElement, allowTail = false): number {
+  // A hover scroll in progress keeps the snap off after this returns.
+  const hovering = strip.hasAttribute(SCROLLING);
   strip.setAttribute(SCROLLING, '');
   const revealed = reveal(root, strip, item, false);
   // The chevrons follow the new position before the leftover half tab under the start one is measured.
   sync(root);
   const aligned = alignToTab(root, strip, item, allowTail);
-  strip.removeAttribute(SCROLLING);
+  if (!hovering) {
+    strip.removeAttribute(SCROLLING);
+  }
 
   return revealed + aligned;
 }
@@ -355,6 +376,12 @@ export function page(root: HTMLElement, side: Side): number {
     const hidden = spans.filter((span) => span.e > width - endReserve + EPSILON);
     const target = hidden.find((span) => span.s - startReserve > EPSILON);
     delta = target ? target.s - startReserve : 0;
+    // The row ends before that tab can reach the start chevron: leave the missing room after the last tab (the same
+    // tail as `alignToTab()`), so paging to the end does not leave half a tab under the chevron.
+    const missing = delta - offsets(strip).remaining;
+    if (target && missing > EPSILON && missing < strip.clientWidth) {
+      setTail(strip, tailOf(strip) + missing);
+    }
   } else {
     const hidden = spans.filter((span) => span.s < startReserve - EPSILON).reverse();
     const target = hidden.find((span) => span.e - (width - endReserve) < -EPSILON);

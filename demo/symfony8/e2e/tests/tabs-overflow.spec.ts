@@ -185,6 +185,20 @@ test.describe('tab overflow buttons (2.80)', () => {
     }
   });
 
+  test('2.83: paging to the end at 390px never leaves half a tab under the start chevron (or its fade)', async ({ page }) => {
+    await open(page, 390);
+    for (const testid of ['primary', 'secondary']) {
+      const r = root(page, testid);
+      for (let i = 0; i < 12 && (await more(r).isVisible()); i += 1) {
+        // The button hides once the end is reached: a click that races with that is fine.
+        await more(r).click({ timeout: 2000 }).catch(() => undefined);
+        await page.waitForTimeout(450);
+      }
+      await expect(more(r)).toBeHidden();
+      await expect.poll(() => cutUnderStart(r)).toBeLessThanOrEqual(1);
+    }
+  });
+
   test('right to left: "More tabs" sits on the left', async ({ page }) => {
     await open(page);
     const r = root(page, 'rtl');
