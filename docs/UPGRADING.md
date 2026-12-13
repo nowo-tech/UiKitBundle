@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.83.0](#to-2830)
 - [To 2.82.0](#to-2820)
 - [To 2.81.0](#to-2810)
 - [To 2.80.0](#to-2800)
