@@ -37,7 +37,7 @@ import { bindFocusReturn, handOverOpener, isFocusable, rememberOpener, returnFoc
 import { bindMotion, closeDialogWithEffect, finishClosing } from './nowo-ui-motion-core';
 import { overlayRegistry, type OverlayHandle } from './nowo-ui-overlay';
 import { isFragment, isPlainClick, openerTitle, parseFragment, remoteFormSettings, RemoteFormSession, sameOriginHref } from './nowo-ui-remote-form-core';
-import { reopenFromLocation, reopenOpener, REOPEN_URL_ATTR } from './nowo-ui-remote-dialog-reopen';
+import { reopenFromLocation, reopenOpener, reopenOpenerTitle, REOPEN_URL_ATTR } from './nowo-ui-remote-dialog-reopen';
 import { markBound, ownedByStimulus } from './nowo-ui-runtime-owner';
 import { announceScript } from './script-banner';
 
@@ -169,7 +169,7 @@ export function reopenRemoteForms(root: ParentNode = document): void {
     }
     reopenFromLocation(dialog, (url) => {
       const opener = reopenOpener(dialog, url);
-      const title = opener ? openerTitle(opener, opener.getAttribute('data-nowo-ui-dialog-title') ?? undefined) : (document.getElementById(`${dialog.id}-title`)?.textContent ?? '');
+      const title = opener ? openerTitle(opener, reopenOpenerTitle(opener)) : (document.getElementById(`${dialog.id}-title`)?.textContent ?? '');
       return remoteSession(dialog).open(url, opener, title, { followOnLoadError: false });
     });
   }

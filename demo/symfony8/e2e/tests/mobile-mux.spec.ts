@@ -419,6 +419,35 @@ test.describe('phone mode', () => {
     expect(size).toBeGreaterThanOrEqual(12);
   });
 
+  test('MUX-04 (2.83): kebab menu items and toggles, and the breadcrumb ellipsis, measure at least 44px on touch', async ({ page }) => {
+    await page.route('**/_wdt/**', (route) => route.abort());
+    await page.goto('/kit/context-menu');
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+    const toggles = page.locator('.nowo-ui-kebab__summary');
+    expect(await toggles.count()).toBeGreaterThan(0);
+    // The toggle keeps its 2rem box; its invisible hit area (::after) is as large as the touch token.
+    const hit = await toggles.first().evaluate((el) => {
+      const after = getComputedStyle(el, '::after');
+      return { width: Number.parseFloat(after.width), height: Number.parseFloat(after.height), box: el.getBoundingClientRect().height };
+    });
+    expect(hit.width).toBeGreaterThanOrEqual(43.5);
+    expect(hit.height).toBeGreaterThanOrEqual(43.5);
+    expect(hit.box).toBeLessThan(40);
+    await toggles.first().tap();
+    const items = page.locator('.nowo-ui-kebab__menu:visible .nowo-ui-kebab__item');
+    expect(await items.count()).toBeGreaterThan(0);
+    for (const item of await items.all()) {
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    }
+    // The breadcrumb "…" gets the same hit area where a trail collapses.
+    await page.goto('/demo/compact-header');
+    const more = page.locator('.nowo-ui-header-crumbs__more:visible').first();
+    if (await more.count()) {
+      const area = await more.evaluate((el) => Number.parseFloat(getComputedStyle(el, '::after').height));
+      expect(area).toBeGreaterThanOrEqual(43.5);
+    }
+  });
+
   test('MUX-150: the guest header links home', async ({ page }, info) => {
     await page.route('**/_wdt/**', (route) => route.abort());
     await page.goto('/kit/mobile/guest');

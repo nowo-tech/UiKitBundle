@@ -10,6 +10,7 @@ import {
   REOPENED_ATTR,
   reopenFromLocation,
   reopenOpener,
+  reopenOpenerTitle,
   reopenParameter,
   reopenTarget,
   withoutReopenParameter,
@@ -152,6 +153,39 @@ describe('reopenFromLocation', () => {
     anonymous.removeAttribute('id');
     expect(reopenOpener(anonymous, '/import/42/mapping')).toBeNull();
   });
+
+  it('2.83: finds the peer opener of the same path and query for the title', () => {
+    document.body.innerHTML = `
+      <div id="scope">
+        <a id="foreign" href="https://other.example/import/42/mapping" data-action="remote-form-dialog#open">f</a>
+        <a id="bad" href="http://[" data-action="remote-form-dialog#open">b</a>
+        <a id="empty" href="" data-action="remote-form-dialog#open">e</a>
+        <a id="elsewhere" href="/import/7/mapping" data-action="remote-form-dialog#open">z</a>
+        <a id="path" href="/import/42/mapping?target=x" data-action="x remote-form-dialog#open" data-remote-form-dialog-title="Path title">p</a>
+        <a id="exact" href="/import/42/mapping" data-action="remote-form-dialog#open" data-remote-form-dialog-title="Exact title">e</a>
+      </div>`;
+    const dialog = dialogWith();
+    const exact = reopenOpener(dialog, '/import/42/mapping');
+    expect(exact?.id).toBe('exact');
+    expect(reopenOpenerTitle(exact as HTMLElement)).toBe('Exact title');
+    expect(reopenOpener(dialog, '/import/42/mapping?a=1')?.id).toBe('path');
+    expect(reopenOpener(dialog, '/import/9/mapping')).toBeNull();
+    expect(reopenOpener(dialog, '')).toBeNull();
+    expect(reopenOpener(dialog, 'http://[')).toBeNull();
+    expect(reopenOpener(dialog, '/import/42/mapping', document.createElement('div'))).toBeNull();
+    expect(reopenOpener(dialog, '/import/42/mapping', document.getElementById('scope') as HTMLElement)?.id).toBe('exact');
+  });
+
+  it('2.83: an IIFE opener wins over a peer opener; its title attribute is used', () => {
+    document.body.innerHTML = `
+      <a id="peer" href="/import/42/mapping" data-action="remote-form-dialog#open">p</a>
+      <a id="mine" data-nowo-ui-dialog-open="import-dialog" data-nowo-ui-dialog-src="/import/42/mapping" data-nowo-ui-dialog-title="IIFE">y</a>
+      <a id="plain" data-nowo-ui-dialog-open="import-dialog">n</a>`;
+    const found = reopenOpener(dialogWith(), '/import/42/mapping') as HTMLElement;
+    expect(found.id).toBe('mine');
+    expect(reopenOpenerTitle(found)).toBe('IIFE');
+    expect(reopenOpenerTitle(document.getElementById('plain') as HTMLElement)).toBeUndefined();
+  });
 });
 
 describe('IIFE runtime (reopenRemoteForms)', () => {
@@ -247,5 +281,26 @@ describe('remote-form-dialog peer', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`${window.location.origin}/import/42/mapping`);
     expect(document.querySelector('h2')?.textContent).toBe('Import');
     expect(window.location.search).toBe('?tab=all');
+  });
+
+  it('2.83: titles the reopened dialog from the peer opener of the same path', async () => {
+    window.history.replaceState(null, '', `/import${QUERY}`);
+    document.body.innerHTML = `
+      <section data-controller="remote-form-dialog">
+        <a id="open" href="/import/42/mapping?target=x" data-action="remote-form-dialog#open" data-remote-form-dialog-title="Map columns">Map</a>
+        <dialog id="import-dialog" data-remote-form-dialog-target="dialog"
+          ${Object.entries(ATTRS).map(([name, value]) => `${name}="${value}"`).join(' ')}>
+          <h2 data-remote-form-dialog-target="title" tabindex="-1"></h2>
+          <div data-remote-form-dialog-target="body" data-action="submit->remote-form-dialog#submit"></div>
+        </dialog>
+      </section>`;
+    polyfill(document.querySelector('dialog') as HTMLDialogElement);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(200, '<p>step</p>')));
+    application = Application.start();
+    application.register('remote-form-dialog', RemoteFormDialogController);
+    await tick();
+    await tick();
+    expect((document.querySelector('dialog') as HTMLDialogElement).open).toBe(true);
+    expect(document.querySelector('h2')?.textContent).toBe('Map columns');
   });
 });

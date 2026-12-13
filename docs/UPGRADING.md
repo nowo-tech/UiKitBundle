@@ -189,6 +189,30 @@
 
 ## Unreleased
 
+## To 2.83.0
+
+From **2.82.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
+
+No breaking change; three visible behaviours, each with an opt-out:
+
+- **Reopened dialogs get a title from `remote-form-dialog` openers.** A page opener link of the peer
+  (`<a href="/…" data-action="remote-form-dialog#open" data-remote-form-dialog-title="…">`) now titles the dialog a direct
+  GET reopens and receives the focus back on close. A host that patched the title before the peer reopens (Beacon's
+  `reopen_title.ts` and its controller wrapper) can delete the patch; a title already set is replaced by the opener's.
+- **Touch targets.** On `pointer: coarse` screens kebab menu items are 44px tall, and the kebab toggle and the breadcrumb
+  `…` get a 44px invisible hit area (their boxes do not change). Opt out: `--nowo-ui-control-size-touch: 0px`.
+- **Tab overflow rows (`overflow: 'scroll_buttons'`).** The row snaps to whole tabs (`scroll-snap-type: x proximity`), the
+  current tab is nudged to a tab boundary on load, and the chevrons page by whole tabs. Opt out of the snap with
+  `--nowo-ui-tabs-overflow-snap: none`. The runtime may set `--nowo-ui-tabs-overflow-tail` on the strip (an empty room
+  after the last tab); do not set it yourself.
+
+Assets: re-run `assets:install` (or your deploy step) so `nowo-ui.css`, `nowo-ui-dialog.js`, `nowo-ui-tabs-overflow.js`
+and the `remote-form-dialog` peer are current.
+
 ## To 2.82.0
 
 From **2.81.0**:

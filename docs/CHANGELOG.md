@@ -168,6 +168,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **A reopened remote dialog is titled from the peer's own openers** (Beacon UX audit v1.200 #21): `reopenOpener()` also
+  matches `a[href][data-action~="remote-form-dialog#open"]` links in the controller's scope: the one whose same-origin
+  `href` equals the reopen URL (path and query), else the first with the same path (the controller may add a query such
+  as `?target=`). The title is its `data-remote-form-dialog-title` (else its label) and it receives the focus back on
+  close, as for an IIFE opener (`data-nowo-ui-dialog-open` + `-src`, which still wins). New exports `PEER_OPENER`,
+  `reopenOpenerTitle()`; `reopenOpener(dialog, url, scope = document)`.
+- **`--nowo-ui-tabs-overflow-snap`** (default `x proximity`; `none` opts out) and a `--nowo-ui-tabs-overflow-tail` custom
+  property (set by the runtime, never by a host): see Changed.
+
+### Changed
+
+- **MUX-04 touch targets cover kebab / popover menus and the breadcrumb ellipsis** (UX audit v1.200 #24 / #35): under
+  `@media (pointer: coarse)` the items of `.nowo-ui-kebab__item` are at least `--nowo-ui-control-size-touch` (44px) tall
+  (same text size, a flex row centres the label), and `.nowo-ui-kebab__summary` (the kebab / header-context actions
+  toggle) and `.nowo-ui-header-crumbs__more` keep their box (a 2rem header row keeps its height) and get an invisible
+  `::after` hit area of the token's size. `--nowo-ui-control-size-touch: 0px` opts out of all of it.
+- **Tab overflow rows rest on whole tabs** (UX audit v1.200 #14): the strip has `scroll-snap-type: x proximity` and its
+  tabs `scroll-snap-align: start` (with the existing `scroll-padding-inline`), so a swipe settles with a tab starting
+  right after the start chevron; the runtime's own scrolls follow: showing the current tab on load nudges the row to a
+  tab boundary (when the last tab is current and the row has no room left, it leaves an empty tail after it through the
+  `--nowo-ui-tabs-overflow-tail` custom property, dropped again once the row fits), and a chevron pages by whole tabs
+  (the first tab cut or hidden on that side becomes the first / last visible one) instead of 85 % of the width. A row
+  whose tabs cannot be measured still pages one visible width. Opt out of the snap with
+  `--nowo-ui-tabs-overflow-snap: none`.
+
 ## [2.82.0] - 2026-12-03
 
 ### Added
