@@ -207,7 +207,7 @@ No breaking change; three visible behaviours, each with an opt-out:
   none). A title already set is replaced by the opener's.
 - **Touch targets.** On `pointer: coarse` screens kebab and popover menu items are 44px tall, the kebab toggle gets a 44px
   invisible hit area (its box does not change), and the breadcrumb `…` (the header crumbs' button and BreadcrumbKit's
-  collapse toggle) becomes a 44px box, so its row may grow a few pixels. Opt out of all of it:
+  collapse toggle) becomes a 44px box, so its row may grow a few pixels. Opt out of the sizes and hit areas (kebab items stay flex rows with centred text, which looks the same as before):
   `--nowo-ui-control-size-touch: 0px`.
 - **Tab overflow rows (`overflow: 'scroll_buttons'`).** The row snaps to whole tabs (`scroll-snap-type: inline proximity`), the
   current tab is nudged to a tab boundary on load, and the chevrons page by whole tabs. Opt out of the snap with

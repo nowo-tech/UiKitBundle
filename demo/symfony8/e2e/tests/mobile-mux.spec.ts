@@ -439,6 +439,16 @@ test.describe('phone mode', () => {
     for (const item of await items.all()) {
       expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
     }
+    // The popover menu partial's items (`.nowo-ui-menu__item`, the "Project actions" card menu) are 44px too.
+    const menuTrigger = page.getByRole('button', { name: 'Project actions' });
+    await menuTrigger.scrollIntoViewIfNeeded();
+    await menuTrigger.tap();
+    const menuItems = page.locator('.nowo-ui-menu__item:visible');
+    expect(await menuItems.count()).toBeGreaterThan(0);
+    for (const item of await menuItems.all()) {
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    }
+    await page.keyboard.press('Escape');
     // The hit area answers: a tap 20px away from the centre still lands on the toggle.
     const reaches = (locator: Locator): Promise<boolean[]> =>
       locator.evaluate((el) => {

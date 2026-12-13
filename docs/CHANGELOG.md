@@ -189,7 +189,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   real box instead: `.nowo-ui-header-crumbs__more` and BreadcrumbKit's `.breadcrumb-collapse__toggle` (inside
   `.nowo-ui-breadcrumbs[data-nowo-ui-breadcrumbs="kit"]`) get the token as `min-height` / `min-width`; the header row may
   grow by a few pixels on touch. `.nowo-ui-menu__item` is lifted to the token's height too.
-  `--nowo-ui-control-size-touch: 0px` opts out of all of it.
+  `--nowo-ui-control-size-touch: 0px` drops every minimum size and hit area (kebab items stay flex rows with centred text, which looks the same as before).
 - **Tab overflow rows rest on whole tabs** (UX audit v1.200 #14): the strip has `scroll-snap-type: inline proximity` and its
   tabs `scroll-snap-align: start` (with the existing `scroll-padding-inline`), so a swipe settles with a tab starting
   right after the start chevron; the runtime's own scrolls follow: showing the current tab on load nudges the row to a

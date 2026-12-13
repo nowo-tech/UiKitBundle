@@ -370,6 +370,21 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(clear);
     });
 
+    it('2.83: the tail takes the row gap back; a gap that is not a length (normal) counts as none', () => {
+      const gapOf = (columnGap: string): string => {
+        const { root, strip, end } = mount(MARKUP(-1), wide(0));
+        mod.adopt(root);
+        strip.scrollLeft = 400;
+        mod.sync(root);
+        const spy = vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'ltr', columnGap, getPropertyValue: () => '' } as unknown as CSSStyleDeclaration);
+        end.click();
+        spy.mockRestore();
+        return strip.style.getPropertyValue('--nowo-ui-tabs-overflow-tail-gap');
+      };
+      expect(gapOf('4px')).toBe('4px');
+      expect(gapOf('normal')).toBe('0px');
+    });
+
     it('2.83: a hover scroll in progress keeps the snap off after a focus reveal', () => {
       const { root, strip, end } = mount();
       mod.adopt(root);
