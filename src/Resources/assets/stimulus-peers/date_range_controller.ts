@@ -6,7 +6,7 @@
  * stays possible) and submit the same GET query (`created_from=2026-02-01&created_to=2026-02-15`). Without
  * JavaScript, or when the calendar cannot be loaded, the native inputs do the job.
  *
- * Calendar: Cally (`cally` ^0.9, host dependency, MIT, web components `<calendar-range>` / `<calendar-month>`;
+ * Calendar: Cally (`cally` ^0.10, host dependency, MIT, web components `<calendar-range>` / `<calendar-month>`;
  * keyboard: arrows, PageUp / PageDown, Home / End, Enter), imported the first time a popover opens. Popover: the
  * Popover API (`popover="auto"`: top layer, light dismiss, Escape), positioned under (or above) the control and kept
  * whole inside the viewport (over the control when neither side has room); without it, the panel opens inline under
@@ -426,7 +426,8 @@ export default class DateRangeController extends Controller<HTMLElement> {
     const calendar = document.createElement('calendar-range') as CalendarRangeElement;
     const months = this.monthCount();
     calendar.setAttribute('months', String(months));
-    calendar.setAttribute('first-day-of-week', String(this.firstDayOfWeekValue));
+    // Cally 0.10 numbers days ISO 8601 (Monday 1 … Sunday 7); `0` for Sunday is deprecated there.
+    calendar.setAttribute('first-day-of-week', String(this.firstDayOfWeekValue === 0 ? 7 : this.firstDayOfWeekValue));
     const locale = this.locale();
     if (locale) {
       calendar.setAttribute('locale', locale);

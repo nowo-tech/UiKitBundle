@@ -543,7 +543,7 @@ No kit IIFE (2.15). Enhances the two native date inputs of a `DateRangeType` fie
 ([USAGE](USAGE.md#date-range-filter-215)) into one filter control: the chosen range in the viewer's locale
 (`Intl.DateTimeFormat`: `01/02/2026 – 15/02/2026`, `From 01/02/2026`, or the placeholder when empty), a clear button
 and a range calendar in a popover. Calendar: [Cally](https://wicky.nillia.ms/cally/) (`<calendar-range>` /
-`<calendar-month>`, optional host dependency `cally` ^0.9, checked against 0.9.2; imported the first time a panel
+`<calendar-month>`, optional host dependency `cally` ^0.10, checked against 0.10.1; imported the first time a panel
 opens). Without JavaScript, or when Cally cannot be loaded, the native inputs do the job (in the panel once enhanced).
 
 | Stimulus | Role |

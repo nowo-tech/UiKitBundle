@@ -198,7 +198,7 @@ describe('date-range peer', () => {
     expect(ready).toHaveBeenCalledTimes(1);
     const cal = calendar();
     expect(cal.getAttribute('months')).toBe('2');
-    expect(cal.getAttribute('first-day-of-week')).toBe('0');
+    expect(cal.getAttribute('first-day-of-week')).toBe('7');
     expect(cal.getAttribute('locale')).toBe('en-GB');
     expect(cal.getAttribute('focused-date')).toBe('2026-01-10');
     expect(cal.value).toBe('');
