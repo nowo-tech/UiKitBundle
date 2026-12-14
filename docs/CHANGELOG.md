@@ -169,6 +169,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Cally 0.10 for the date-range peer**: the peer maps `firstDayOfWeek` `0` (Sunday) to the ISO value `7` that Cally 0.10 expects (`0` is deprecated there); the optional `cally` peer range is now `^0.10.0`. Dev tooling: lucide 1.89.0, vite 8.4.2.
+
 ## [2.83.0] - 2026-12-13
 
 ### Added

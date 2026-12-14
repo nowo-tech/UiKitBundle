@@ -1716,7 +1716,7 @@ new ListingField('collection_date', new Label('receipt.filter.collection_date'),
 Host side (once):
 
 ```ts
-// Stimulus app (cally ^0.9 in package.json; the peer imports it the first time a panel opens)
+// Stimulus app (cally ^0.10 in package.json; the peer imports it the first time a panel opens)
 import DateRangeController from '…/vendor/nowo-tech/ui-kit-bundle/src/Resources/assets/stimulus-peers/date_range_controller';
 app.register('date-range', DateRangeController);
 // or lazily (vite-plugin-symfony): app.register('date-range', createLazyController(() => import('…/date_range_controller')));
