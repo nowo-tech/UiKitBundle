@@ -821,4 +821,140 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(mod.reveal(strip.parentElement!, strip, strip.querySelector('a')!, false)).toBe(0);
     });
   });
+
+  describe('2.84.1: the tail never outgrows the row', () => {
+    /** Three tabs of 107px in a 300px strip: the row is 21px too wide (Beacon's measured case, scaled). */
+    const slightly = (): Layout => ({ scrollWidth: 321, clientWidth: 300, scrollLeft: 0, items: [[0, 107], [107, 107], [214, 107]], buttonWidth: 40 });
+    const visibleTabs = (root: HTMLElement, clear: number): HTMLElement[] =>
+      [...root.querySelectorAll<HTMLElement>('nav a')].filter((tab) => tab.getBoundingClientRect().right > clear && tab.getBoundingClientRect().left < 300);
+
+    it('a row a few px too wide gets no tail: every tab but the one cut stays visible', () => {
+      const { root, strip, start, end } = mount(MARKUP(2, 3), slightly());
+      mod.adopt(root);
+      // Aligning tab 1 to the chevron would need a 46px tail, more than the row's 21px overflow: none is set.
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(false);
+      expect(strip.scrollLeft).toBe(21);
+      expect(start.hidden).toBe(false);
+      expect(end.hidden).toBe(true);
+      const tabs = [...root.querySelectorAll<HTMLElement>('nav a')];
+      // Only tab 0 is (partly) under the chevron; tabs 1 and 2 are whole, never the chevron with empty room after it.
+      expect(visibleTabs(root, 40)).toEqual(tabs);
+      expect(tabs[1].getBoundingClientRect().left).toBeGreaterThanOrEqual(40);
+      expect(tabs[2].getBoundingClientRect().right).toBeLessThanOrEqual(300);
+    });
+
+    it('paging to the end of a row a few px too wide leaves no tail either', () => {
+      const { root, strip, end } = mount(MARKUP(0, 3), slightly());
+      mod.adopt(root);
+      expect(end.hidden).toBe(false);
+      end.click();
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('');
+      expect(strip.scrollLeft).toBe(21);
+    });
+
+    it('repeated re-alignment and paging keep the same tail and position', () => {
+      const { root, strip, end } = mount(MARKUP(7), wide());
+      mod.adopt(root);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      const at = strip.scrollLeft;
+      const current = root.querySelectorAll<HTMLElement>('nav a')[7];
+      for (let i = 0; i < 5; i++) {
+        mod.revealAligned(root, strip, current, true);
+        mod.sync(root);
+        end.hidden = false;
+        end.click();
+        frames.run(16 * (i + 1));
+      }
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      expect(strip.scrollLeft).toBe(at);
+    });
+
+    it('a snapshot restored with an old tail is set again, not added to', () => {
+      const l = wide();
+      const { root, strip } = mount(MARKUP(7), l);
+      strip.style.setProperty(mod.TAIL, '200px');
+      strip.setAttribute(mod.TAIL_ATTR, '');
+      mod.adopt(root);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      expect(mod.naturalRange(strip)).toBe(500);
+      // Same with an old tail the row can keep (not wider than its overflow).
+      const again = mount(MARKUP(7), wide());
+      again.strip.style.setProperty(mod.TAIL, '120px');
+      again.strip.setAttribute(mod.TAIL_ATTR, '');
+      mod.adopt(again.root);
+      expect(again.strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+    });
+
+    it('a resize that shrinks the overflow below the tail drops it and clamps the position; a fitting row drops it too', () => {
+      const l = wide();
+      const { root, strip } = mount(MARKUP(7), l);
+      mod.adopt(root);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      // Still overflowing by more than the tail: kept.
+      l.scrollWidth = 500;
+      resizeCallback!([{ target: strip } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      frames.run(16);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('60px');
+      // Wider window: the tabs overflow by 30px only, less than the 60px tail.
+      l.scrollWidth = 330;
+      resizeCallback!([{ target: strip } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      frames.run(32);
+      expect(strip.style.getPropertyValue(mod.TAIL)).toBe('');
+      expect(strip.hasAttribute(mod.TAIL_ATTR)).toBe(false);
+      expect(strip.scrollLeft).toBe(30);
+      expect(mod.trimTail(strip)).toBe(false);
+    });
+
+    it('clamps in right-to-left text, and leaves a position already inside the range', () => {
+      const l = { ...wide(-560, true) };
+      const { strip } = mount(MARKUP(-1), l);
+      strip.style.setProperty(mod.TAIL, '60px');
+      l.scrollWidth = 330;
+      expect(mod.trimTail(strip)).toBe(true);
+      expect(strip.scrollLeft).toBe(-30);
+      const inside = mount(MARKUP(-1), wide(10));
+      inside.strip.style.setProperty(mod.TAIL, '60px');
+      Object.defineProperty(inside.strip, 'scrollWidth', { configurable: true, get: () => 330 + mod.tailOf(inside.strip) });
+      expect(mod.trimTail(inside.strip)).toBe(true);
+      expect(inside.strip.scrollLeft).toBe(10);
+    });
+
+    it('tailFor: none needed, capped by the overflow and by the row width', () => {
+      const { strip } = mount(MARKUP(-1), wide());
+      expect(mod.tailFor(strip, 400)).toBe(0);
+      expect(mod.tailFor(strip, 560)).toBe(60);
+      expect(mod.tailFor(strip, 1001)).toBeNull();
+      const narrow = mount(MARKUP(-1), { ...wide(), scrollWidth: 1100, clientWidth: 300 });
+      // 800px of overflow, but a tail as wide as the row is never set.
+      expect(mod.tailFor(narrow.strip, 1100)).toBeNull();
+    });
+  });
+
+  describe('2.84.1: chevron names', () => {
+    const LABELLED = MARKUP().replace(
+      /data-nowo-ui-tabs-overflow-button="(start|end)"/g,
+      (_, side: string) =>
+        `data-nowo-ui-tabs-overflow-button="${side}" data-nowo-ui-tabs-overflow-label-ltr="Scroll tabs ${'start' === side ? 'left' : 'right'}" data-nowo-ui-tabs-overflow-label-rtl="Scroll tabs ${'start' === side ? 'right' : 'left'}"`,
+    );
+
+    it('names the chevrons after the way they scroll, in either direction', () => {
+      const { root, start, end } = mount(LABELLED);
+      mod.adopt(root);
+      expect(start.getAttribute('aria-label')).toBe('Scroll tabs left');
+      expect(start.title).toBe('Scroll tabs left');
+      expect(end.getAttribute('aria-label')).toBe('Scroll tabs right');
+      const rtl = mount(LABELLED, wide(0, true));
+      mod.adopt(rtl.root);
+      expect(rtl.start.getAttribute('aria-label')).toBe('Scroll tabs right');
+      expect(rtl.end.title).toBe('Scroll tabs left');
+    });
+
+    it('keeps the label of a button rendered without the names', () => {
+      const { root, start } = mount();
+      mod.labelButtons(root);
+      expect(start.getAttribute('aria-label')).toBe('Previous tabs');
+      expect(start.hasAttribute('title')).toBe(false);
+    });
+  });
 });

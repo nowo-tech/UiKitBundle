@@ -96,10 +96,16 @@ final class TabsOverflow280Test extends TestCase
         self::assertCount(2, $nav->filter('a'));
         self::assertSame('page', $nav->filter('a')->first()->attr('aria-current'));
 
-        foreach (['start' => 'Previous tabs', 'end' => 'More tabs'] as $side => $label) {
+        // 2.84.1: both read as scrolling (aria-label and title), with the right-to-left name for the runtime, and each
+        // draws its own chevron (no mirrored copy).
+        foreach (['start' => ['Scroll tabs left', 'Scroll tabs right', 'M15 6l-6 6 6 6'], 'end' => ['Scroll tabs right', 'Scroll tabs left', 'M9 6l6 6-6 6']] as $side => [$label, $rtl, $path]) {
             $button = $root->filter('[data-nowo-ui-tabs-overflow-button="'.$side.'"]');
             self::assertSame('button', $button->attr('type'));
             self::assertSame($label, $button->attr('aria-label'));
+            self::assertSame($label, $button->attr('title'));
+            self::assertSame($label, $button->attr('data-nowo-ui-tabs-overflow-label-ltr'));
+            self::assertSame($rtl, $button->attr('data-nowo-ui-tabs-overflow-label-rtl'));
+            self::assertSame($path, $button->filter('svg path')->attr('d'));
             self::assertNotNull($button->attr('hidden'), 'hidden until the runtime finds hidden tabs');
             self::assertStringContainsString('nowo-ui-tabs-overflow__button--'.$side, (string) $button->attr('class'));
             self::assertSame('true', $button->filter('svg')->attr('aria-hidden'));
@@ -144,13 +150,13 @@ final class TabsOverflow280Test extends TestCase
     /** @return iterable<string, array{string, string, string}> */
     public static function locales(): iterable
     {
-        yield 'en' => ['en', 'Previous tabs', 'More tabs'];
-        yield 'es' => ['es', 'Pestañas anteriores', 'Más pestañas'];
-        yield 'fr' => ['fr', 'Onglets précédents', "Plus d'onglets"];
-        yield 'de' => ['de', 'Vorherige Tabs', 'Weitere Tabs'];
-        yield 'it' => ['it', 'Schede precedenti', 'Altre schede'];
-        yield 'nl' => ['nl', 'Vorige tabbladen', 'Meer tabbladen'];
-        yield 'pt' => ['pt', 'Separadores anteriores', 'Mais separadores'];
+        yield 'en' => ['en', 'Scroll tabs left', 'Scroll tabs right'];
+        yield 'es' => ['es', 'Desplazar pestañas a la izquierda', 'Desplazar pestañas a la derecha'];
+        yield 'fr' => ['fr', 'Faire défiler les onglets vers la gauche', 'Faire défiler les onglets vers la droite'];
+        yield 'de' => ['de', 'Tabs nach links scrollen', 'Tabs nach rechts scrollen'];
+        yield 'it' => ['it', 'Scorri le schede a sinistra', 'Scorri le schede a destra'];
+        yield 'nl' => ['nl', 'Tabbladen naar links scrollen', 'Tabbladen naar rechts scrollen'];
+        yield 'pt' => ['pt', 'Deslocar separadores para a esquerda', 'Deslocar separadores para a direita'];
     }
 
     #[DataProvider('locales')]
