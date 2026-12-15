@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.84.0](#to-2840)
 - [To 2.83.0](#to-2830)
 - [To 2.82.0](#to-2820)
 - [To 2.81.0](#to-2810)
@@ -189,6 +190,14 @@
   - [Install](#install)
 
 ## Unreleased
+
+## To 2.84.0
+
+From **2.83.0**:
+
+```bash
+composer update nowo-tech/ui-kit-bundle
+```
 
 From **2.83.0**: `composer update nowo-tech/ui-kit-bundle`. No breaking change. New: the host header actions slot
 (`HeaderActionsProviderInterface`, `header_slot` partial, `docs/HEADER_SLOT.md`); a host that does not use it changes
