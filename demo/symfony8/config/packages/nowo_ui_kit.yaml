@@ -101,6 +101,11 @@ nowo_ui_kit:
                 classes:
                     detail_list: 'nowo-ui-detail-list--stacked acme-details'
         bundles:
+            # CARD-PRIMARY / empty state in a card demo (/demo/card-primary): the standalone empty state is painted as a
+            # panel of its own (as Beacon's `empty: panel`); the embedded one (slot empty_embedded) stays flat.
+            DemoCardPrimary:
+                classes:
+                    empty: 'nowo-ui-card nowo-ui-card__body'
             # The default-theme view (/page-contract/default/…): a per-bundle exception that resets the host class
             # map (an exception class REPLACES the host class of the slot) and the partial override.
             DemoDefaultTheme:

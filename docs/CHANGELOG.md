@@ -170,6 +170,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Card primary action (CARD-PRIMARY, Beacon D-20261215-10):** `View\Action::$cardPrimary` (+ `withCardPrimary()`,
+  `cardCopyAttributes()`) marks a page-header action (a list's create / add) that the page's main list card draws again
+  at its top right — the same `Action` instance, so `visible` is decided once and both copies open the same dialog
+  (`dialogId`, remote dialog `href`) with the same label and no-JS URL; the copy's `data-testid` / `id` get `-card`.
+  `ListPage` draws it in a new header row of the table card (slot `list_card_header`, region `card-actions`, block
+  `nowo_ui_list_card_header`; above the table or the empty state, no title needed); `DashboardPage::$primaryCard` names
+  the card that gets it; the `card` partial takes `primary_actions` and draws an actions-only header when it has no
+  title (`nowo-ui-card__header--actions-only`). Twig `nowo_ui_card_primary_actions(page, card = null)`. Off by default:
+  host option `theme.pages.list.card_primary_action` (default `false`), per page `ListPage` / `DashboardPage::$cardPrimaryAction`.
+  A Confirm on the action keeps one dialog (the copy prints only its toggle; shared mode: its own hidden form).
+- **Empty state inside a card (Beacon UX audit v1.200 #20):** `empty` partial option `embedded: true` renders the empty
+  state flat (slot `empty_embedded`, modifier `nowo-ui-empty--embedded`: no border, background or shadow) so a host that
+  paints `empty` as a panel gets no card inside a card. The list scaffold passes `ListPage::$emptyEmbedded` ??
+  `theme.pages.list.empty_embedded` (default `false`: the 2.84 markup).
+- Demo `/demo/card-primary` (list, empty / embedded empty, dashboard) and `e2e/tests/card-primary.spec.ts`.
+
 ## [2.84.0] - 2026-12-15
 
 ### Added

@@ -125,6 +125,7 @@ acquired by option-cards: uikit rows (slot 2/8, group UiKitBundle)
 | `table_wrap` | `nowo-ui-table-wrap` | `table-responsive` | `table-responsive` | `overflow-x-auto` | — |
 | `table` | `nowo-ui-table nowo-ui-table--striped` | `table table-striped table-hover align-middle` | `table table-striped table-hover align-middle` | `min-w-full text-sm text-left` | `stack table` |
 | `table_caption` | `nowo-ui-table__caption` | — | — | — | — |
+| `list_card_header` | `nowo-ui-list-card__header` | `d-flex flex-wrap justify-content-end gap-2 mb-2` | `d-flex flex-wrap justify-content-end gap-2 mb-2` | `flex flex-wrap justify-end gap-2 mb-2` | — |
 | `table_head` | `nowo-ui-table__head` | — | — | — | — |
 | `table_head_row` | `nowo-ui-table__head-row` | — | — | — | — |
 | `table_head_cell` | `nowo-ui-table__head-cell` | — | — | — | — |
@@ -181,6 +182,7 @@ acquired by option-cards: uikit rows (slot 2/8, group UiKitBundle)
 | `code_block` | `nowo-ui-code-block` | `border p-3` | `border p-3` | `font-mono text-sm p-3 border` | — |
 | `muted` | `nowo-ui-muted` | `text-muted` | `text-muted` | — | `text-secondary` |
 | `empty` | `nowo-ui-empty nowo-ui-muted` | `text-muted` | `text-muted` | — | `text-secondary` |
+| `empty_embedded` | `nowo-ui-empty nowo-ui-empty--embedded nowo-ui-muted` | `text-muted` | `text-muted` | — | `text-secondary` |
 | `flashes` | `nowo-ui-flashes` | — | — | — | — |
 | `flash` | `nowo-ui-flash` | — | — | — | — |
 | `flash_success` | `nowo-ui-flash nowo-ui-flash--success` | `alert alert-success` | `alert alert-success` | `px-4 py-3 text-sm mb-2 border` | `callout success` |
@@ -524,7 +526,7 @@ as the UiKit partial (documented in the header comment of each template) and sho
 
 | Name | Default template | Main inputs (2.0) | Used by |
 | --- | --- | --- | --- |
-| `action` | `@NowoUiKitBundle/partials/_action.html.twig` | `action` (`View\Action`), `context` (`toolbar` \| `row`), `display`, `menu_item` *(2.21)*, `bundle` | header / form / empty-state actions |
+| `action` | `@NowoUiKitBundle/partials/_action.html.twig` | `action` (`View\Action`), `context` (`toolbar` \| `row`), `display`, `menu_item` *(2.21)*, `card_copy` *(CARD-PRIMARY: the card copy of a page-header action, `<testid>-card`, no second confirm dialog)*, `bundle` | header / form / empty-state actions |
 | `app_shell` *(2.6)* | `shell/_shell.html.twig` | the options of `app_shell_open` / `app_shell_close` + `main`; blocks `nowo_ui_shell_brand`, `nowo_ui_shell_header_actions`, `nowo_ui_shell_header_context` *(2.27)*, `nowo_ui_shell_aside`, `nowo_ui_shell_main`, `nowo_ui_shell_footer` (`{% embed %}`) | signed-in app shell in one template |
 | `app_shell_burger` *(2.6)* | `shell/_burger.html.twig` | `controls`, `expanded`, `rail`, `rail_mode`, `label`, `label_expand` / `label_rail` / `label_hide`, `label_attr_names`, `icon` (`svg` \| `morph` \| `none`), `static_icons`, `attr`, `kit_styles`, `bundle`; slots `app_burger`, `app_burger_icon`, `app_burger_morph` | app shell header |
 | `app_shell_close` *(2.6)* | `shell/_close.html.twig` | `footer_html` (`false` = none) or `footer_brand` / `footer_links` / `footer_copyright`, `kit_styles`, `bundle`; slot `app_backdrop` | base layouts (closing half) |
@@ -532,7 +534,7 @@ as the UiKit partial (documented in the header comment of each template) and sho
 | `back_link` *(2.7)* | `partials/_back_link.html.twig` | `href`, `label` (string or `View\Label`), `icon` (default `prev`), `class`, `testid`, `bundle`; slot `back_link` | page header (`PageHeader::back`), host pages |
 | `breadcrumbs` | `partials/_breadcrumbs.html.twig` | `header` (`PageHeader`; 2.2 `breadcrumbsMode` `auto` \| `kit` \| `own`: an empty BreadcrumbKit trail falls back to `header.breadcrumbs`; the kit's output is wrapped in a plain `<div class="nowo-ui-breadcrumbs" data-nowo-ui-breadcrumbs="kit">` without the slot's host classes), `bundle` | page header |
 | `burger` | `partials/_burger.html.twig` | `controls`, `expanded`, `label`, `root_class`, `label_attr_names`, `attr`, `bundle` | shell |
-| `card` | `partials/_card.html.twig` | `title` / `intro` (`Label` or string), `body`, `footer`, `toolbar`, `actions` (list of `View\Action`), `id`, `attr`, `cards` (list of card hashes → `cards` grid), `bundle`; slots `card`, `card_header`, `card_body`, `card_footer`, `cards` | bundle cards, dashboard cards |
+| `card` | `partials/_card.html.twig` | `title` / `intro` (`Label` or string), `body`, `footer`, `toolbar`, `actions` (list of `View\Action`), `primary_actions` *(CARD-PRIMARY: card copies at the end of the header, drawn without a title too)*, `id`, `attr`, `cards` (list of card hashes → `cards` grid), `bundle`; slots `card`, `card_header`, `card_body`, `card_footer`, `cards` | bundle cards, dashboard cards |
 | `confirm` | `partials/_confirm.html.twig` | `id`, `confirm` (`View\Confirm`), `action`, `action_href`, `bundle`; 2.2: `dismissible` (✕ in the header, slot `confirm_close`; default on with `confirm`), `close_label`, `size` (`sm` \| `md` \| `lg`, default `confirm.size`); the button of a danger `Confirm` reads `btn_danger_solid` | actions with a `Confirm`; list scaffold (once per row action, after the table) |
 | `confirm_shared` *(2.68)* | `partials/_confirm_shared.html.twig` | `id`, `bundle`; the same slots as `confirm` (`confirm`, `confirm_panel`, `confirm_header`, `confirm_title`, `confirm_close`, `confirm_body`, `confirm_message`, `confirm_expect`, `confirm_expect_label`, `confirm_footer`, `btn_secondary`, `btn_danger_solid`, `btn_primary`, `btn_secondary`); empty, filled on open from the row toggle (`nowo-ui-confirm.js`) | `table` with `confirm_shared` / `nowo_ui_kit.table_confirm: shared` (once per table) |
 | `confirm_dialog` *(2.6)* | `partials/_confirm_dialog.html.twig` | `only_dialog`, `wrapper`, `trigger_label` / `trigger_class` / `trigger_title` / `trigger_aria_label` / `trigger_testid` / `trigger_disabled`, `expected_value`, `open_on_connect`, `dialog_id`, `dialog_testid`, `aria_labelledby`, `dialog_modifier`, `attr`, `dialog_attr`, `bundle`; 2.29: `anatomy: true` with `title` / `title_html`, `status`, `size`, `close_label`, `dismissible`, `title_id`; blocks `trigger`, `form` (`{% embed %}`), 2.29 `body` / `footer` (anatomy); slots `confirm_dialog_root`, `confirm_dialog`, `confirm_dialog_trigger` | Stimulus `confirm-dialog` wrapper around a form dialog |
@@ -543,7 +545,7 @@ as the UiKit partial (documented in the header comment of each template) and sho
 | `show_more` | `partials/_show_more.html.twig` | `id`, `content` (trusted HTML) or block `nowo_ui_show_more_content`, `lines` (1 to 6), `labels`, `attr`, `content_attr`, `bundle` |
 | `dialog` *(2.1)* | `partials/_dialog.html.twig` | `id`, `title` (string or `Label`), `body` / `footer` (HTML), `size` (`sm` \| `md` \| `lg` \| `xl`), `body_muted`, `dismissible`, `backdrop_close`, `close_label`, `attr`, `bundle`, 2.2: `title_html` (rich title, raw), `title_attr` / `body_attr` (attributes of the title / body), 2.28: `root_class` (extra classes), 2.34: `footer_attr` / `header_attr` (safe attributes, `class` merged), `back_href` / `back_label` (back arrow before the title); block `nowo_ui_dialog_body`; slots `dialog`, `dialog_header`, `dialog_title`, `dialog_back`, `dialog_body`, `dialog_footer` | framework-free native `<dialog>` (opener `data-nowo-ui-dialog-open="<id>"`, `js/nowo-ui-dialog.js`) — preferred over `modal_shell` in page-contract bundles |
 | `edge_tabs_launcher` *(2.41)* | `partials/_edge_tabs_launcher.html.twig` | `when` (`phone` \| `always`), `gutter`, `label`, `icon`, `class`, `testid`, `attr`; runtime `edge-tabs` | host layout, once per page |
-| `empty` | `partials/_empty.html.twig` | `empty` (`View\EmptyState`) **and** `message` (translated), `region`, `bundle` | list scaffold |
+| `empty` | `partials/_empty.html.twig` | `empty` (`View\EmptyState`) **and** `message` (translated), `region`, `embedded` *(flat inside a card: slot `empty_embedded`)*, `bundle` | list scaffold |
 | `filters` | `partials/_filters.html.twig` | `action`, `method`, `q`, `placeholder`, `actions`, `clear_href`, `collapsible` | bundle filter bars |
 | `header_actions` *(2.21)* | `partials/_header_actions.html.twig` | `actions` (list of `View\Action`, split by `nowo_ui_header_actions()`) or `split` (`View\HeaderActions`), `extra` (pre-rendered markup after the icon buttons), `more_label`, `more_id` (default `nowo-ui-header-more`), `more_attr`, `attr`, `bundle`; slots `header_actions`, `btn_*` / `btn_icon`, `menu*`, `menu_toggle_square` | page header with `PageHeader::actionsLayout` `split`; detail pages; 2.27: the "more" menu comes from `page_actions` (`page_actions_slot: false`, markup unchanged) |
 | `header_slot` *(2.84)* | `partials/_header_slot.html.twig` | `subject_type`, `subject_id`, optional `slot_actions`, `slot_attr`, `bundle`; block `nowo_ui_header_slot_extra`; slot `header_actions` | host actions on a record's detail header, see [HEADER_SLOT.md](HEADER_SLOT.md) |
@@ -653,6 +655,8 @@ tokens are the host defaults; the appearance (user-chosen) overrides them. Both 
 | `classes` | **replace** the host classes of that slot on that page type (same entry forms as `theme.classes`) |
 | `framework_defaults` | overrides `theme.framework_defaults` on that page type (unset = inherit) |
 | `attributes` | **merge** over the host attributes of that slot; bundle attributes merge over them |
+| `card_primary_action` | `list` only (bool, default `false`, CARD-PRIMARY): the page-header actions marked `Action::$cardPrimary` are drawn again at the top right of the kit list cards (the list table card, the `DashboardPage::$primaryCard` card); `ListPage` / `DashboardPage::$cardPrimaryAction` wins when set |
+| `empty_embedded` | `list` only (bool, default `false`): the list scaffold renders its empty state flat inside the list card (`empty` partial option `embedded`, slot `empty_embedded`); `ListPage::$emptyEmbedded` wins when set |
 | `header_actions_in_filters` | `list` only (bool, default `false`): the list scaffold renders the page-header actions at the end of the filter row (when the page has filters); `ListPage::headerActionsInFilters` wins when set |
 | `filters` *(2.30)* | `list` only (map; unset = the 2.29 output): `display`, `submit_icon`, `clear_icon`, `submit_class`, `clear_class`, `grid`, `fold` — host options of the list scaffold filter card ([USAGE](USAGE.md#list-scaffold-filter-options-230), [CONFIGURATION](CONFIGURATION.md#list-scaffold-filters-230)) |
 
@@ -730,7 +734,7 @@ nowo_ui_kit:
           <list|show|form|settings|dashboard|confirm|wizard|auth>: { framework_defaults: bool, classes: …, attributes: … }
     pages:
       <list|show|form|settings|dashboard|confirm|wizard|auth>: { framework_defaults: bool, classes: …, attributes: … }
-      list: { header_actions_in_filters: bool }   # list page type only
+      list: { header_actions_in_filters: bool, card_primary_action: bool, empty_embedded: bool }   # list page type only
       list: { filters: { display, submit_icon, clear_icon, submit_class, clear_class, grid, fold: { enabled, cookie, cookie_path, icons, testids, morph } } }   # 2.30, list only
 ```
 

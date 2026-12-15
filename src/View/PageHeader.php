@@ -105,6 +105,17 @@ final readonly class PageHeader
     }
 
     /**
+     * The visible actions marked {@see Action::$cardPrimary} (CARD-PRIMARY), in their order: the same instances the
+     * header renders, drawn again at the top right of the page's main list card when the copy is on.
+     *
+     * @return list<Action>
+     */
+    public function cardPrimaryActions(): array
+    {
+        return array_values(array_filter($this->actions, static fn (Action $action): bool => $action->cardPrimary && $action->visible));
+    }
+
+    /**
      * The header actions split for the `header_actions` partial (2.21).
      */
     public function splitActions(): HeaderActions

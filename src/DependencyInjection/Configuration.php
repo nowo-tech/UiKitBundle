@@ -928,6 +928,12 @@ final class Configuration implements ConfigurationInterface
                             if ('list' !== (string) $page && isset($data['header_actions_in_filters'])) {
                                 throw new InvalidConfigurationException(\sprintf('Invalid nowo_ui_kit.theme.pages.%s.header_actions_in_filters: only the list page type takes it.', $page));
                             }
+                            if ('list' !== (string) $page && isset($data['empty_embedded'])) {
+                                throw new InvalidConfigurationException(\sprintf('Invalid nowo_ui_kit.theme.pages.%s.empty_embedded: only the list page type takes it.', $page));
+                            }
+                            if ('list' !== (string) $page && isset($data['card_primary_action'])) {
+                                throw new InvalidConfigurationException(\sprintf('Invalid nowo_ui_kit.theme.pages.%s.card_primary_action: only the list page type takes it.', $page));
+                            }
                             if ('list' !== (string) $page && isset($data['filters'])) {
                                 throw new InvalidConfigurationException(\sprintf('Invalid nowo_ui_kit.theme.pages.%s.filters: only the list page type takes it.', $page));
                             }
@@ -948,6 +954,12 @@ final class Configuration implements ConfigurationInterface
             ->children()
                 ->booleanNode('header_actions_in_filters')
                     ->info('list only: render the page-header actions at the end of the filter row instead of the page header (ListPage::headerActionsInFilters wins when set; unset = false).')
+                ->end()
+                ->booleanNode('empty_embedded')
+                    ->info('list only: the list scaffold renders its empty state flat inside the list card (empty partial option embedded, slot empty_embedded) instead of a block of its own; ListPage::emptyEmbedded wins when set; unset = false.')
+                ->end()
+                ->booleanNode('card_primary_action')
+                    ->info('list only (CARD-PRIMARY): kit list cards draw the header actions marked View\\Action::$cardPrimary again at their top right (the list table card, the DashboardPage::$primaryCard card); ListPage / DashboardPage::$cardPrimaryAction wins when set; unset = false.')
                 ->end()
                 ->arrayNode('filters')
                     ->info('list only (2.30): host options of the list scaffold filters (page/_list_filters.html.twig). Unset = the 2.29 output.')

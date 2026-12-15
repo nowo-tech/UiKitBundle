@@ -1,0 +1,37 @@
+{#
+  CARD-PRIMARY demo (dashboard scaffold): DashboardPage::primaryCard = 'projects', so only that card gets the page's
+  "New project" action again at its top right (`card` partial option primary_actions). The card holds an embedded empty
+  state (`empty` partial option embedded: no card inside the card); the Stock card shows a card without a primary action.
+#}
+{% extends '@NowoUiKit/page/dashboard.html.twig' %}
+
+{% block nowo_ui_dashboard_cards %}
+    {% set _b = page.bundle %}
+    {% set _empty %}{{ include(nowo_ui_partial('empty', _b), {empty: projects_empty, embedded: true, bundle: _b, nowo_ui_page_type: nowo_ui_page_type}, false) }}{% endset %}
+    {{ include(nowo_ui_partial('card', _b), {
+        title: 'Projects',
+        body: _empty,
+        primary_actions: nowo_ui_card_primary_actions(page, 'projects'),
+        attr: {'data-testid': 'projects-card'},
+        bundle: _b,
+        nowo_ui_page_type: nowo_ui_page_type,
+    }, false) }}
+    {{ include(nowo_ui_partial('card', _b), {
+        title: 'Stock',
+        body: '<p>Three products are running low.</p>',
+        primary_actions: nowo_ui_card_primary_actions(page, 'stock'),
+        attr: {'data-testid': 'stock-card'},
+        bundle: _b,
+        nowo_ui_page_type: nowo_ui_page_type,
+    }, false) }}
+{% endblock %}
+
+{% block nowo_ui_modals %}
+    {{ include(nowo_ui_partial('dialog', page.bundle), {
+        id: 'new-project-dialog',
+        title: 'New project',
+        body: '<p>Loading…</p>',
+        bundle: page.bundle,
+        attr: {'data-testid': 'new-project-dialog'},
+    }, false) }}
+{% endblock %}

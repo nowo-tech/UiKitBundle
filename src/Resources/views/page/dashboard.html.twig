@@ -5,6 +5,10 @@
   makes the whole tile the link, slot kpi_link on that <a> only), cards grid.
   Data block: nowo_ui_dashboard_cards (cards inside the grid; use the `card` / `card_header` / `card_body` slots or
   partials/_card.html.twig).
+  CARD-PRIMARY: DashboardPage::$primaryCard names the main list card; that card passes
+  `primary_actions: nowo_ui_card_primary_actions(page, '<name>')` to the `card` partial, which draws the page-header
+  actions marked Action::$cardPrimary again at its top right when the copy is on (DashboardPage::cardPrimaryAction ??
+  theme.pages.list.card_primary_action, default false).
 #}
 {% extends page.layout ?? nowo_ui_layout.admin %}
 {% set nowo_ui_bundle = page.bundle %}

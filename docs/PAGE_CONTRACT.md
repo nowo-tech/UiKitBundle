@@ -97,6 +97,7 @@ nowo_ui_kit:
     pages:                                                             # per page type (scaffold)
       list: { classes: { table: 'data-table data-table--sticky' } }    # bundle slot > bundle > page slot > page > host
       # list: { header_actions_in_filters: true }                      # list header actions at the end of the filter row
+      # list: { card_primary_action: true, empty_embedded: true }      # CARD-PRIMARY copies; flat empty state in the list card
       # list: { filters: { display: icon, grid: auto-fill, fold: { enabled: true } } }  # 2.30 filter card options (USAGE.md)
 ```
 
@@ -185,7 +186,8 @@ fills `nowo_ui_document_title` with the page title and renders the page header t
 | table frame, sortable headers (`aria-sort`) | `page.columns` (`Column`), `page.sort`, `page.direction`, 2.20 `page.table.sorting` (`Listing\SortRequest`) / `page.clientSort`, `page.caption`; slots `table_wrap`, `table`, `table_head`, `table_head_row`, `table_head_cell`, `table_row`, `table_cell` |
 | row actions + confirm `<dialog>`s | `page.rowActions` (list of `Action`, or `callable(row, key): list<Action>`); actions column header `table_actions_head` with `page.actionsLabel` (default `table.actions`), visually hidden unless `page.actionsLabelVisible`; body cells `table_actions_cell`; `page.actionsAlign` (`start` / `center` / `end`, default `end`) aligns header, cells and the action cluster (`nowo-ui-cell--<align>`) |
 | pagination | `page.pagination` (`Pagination`) |
-| empty state | `page.empty` (`EmptyState`) when `page.rows` is empty |
+| empty state | `page.empty` (`EmptyState`) when `page.rows` is empty; flat inside the list card with `page.emptyEmbedded` (or `theme.pages.list.empty_embedded`): `empty` partial option `embedded`, slot `empty_embedded` |
+| card primary action (CARD-PRIMARY) | the `page.header` actions marked `Action::$cardPrimary`, drawn again in a header row of the table card at its top right (slot `list_card_header`, region `card-actions`, block `nowo_ui_list_card_header`) when `page.cardPrimaryAction` (or `theme.pages.list.card_primary_action`) is on — see [Card primary action](#card-primary-action) |
 
 | Data block | Default | Context |
 | --- | --- | --- |
@@ -276,6 +278,25 @@ and hover apply).
 | Data block | Default | Context |
 | --- | --- | --- |
 | `nowo_ui_dashboard_cards` | empty, inside the `cards` grid — include `nowo_ui_partial('card')` per card (`title`, `body`, `actions`, `bundle: page.bundle`), or use the `card` / `card_header` / `card_body` slots | `page` |
+
+#### Card primary action
+
+A list's create / add action is an item of the page header **and** a button at the top right of the list's own card
+(Beacon UI-PATTERNS §3). A kit defines it once, marks it `cardPrimary: true` (or `->withCardPrimary()`) and puts it in
+`PageHeader::$actions`; the card draws **the same instance** again, so the permission (`visible`) is decided once, both
+copies open the same dialog (`dialogId`, remote dialog `href`) and share label, icon and no-JS URL. The copy's
+`data-testid` / `id` get the suffix `-card` (`Action::cardCopyAttributes()`), plus `data-nowo-ui-card-primary`.
+
+| Page | Where the copy goes |
+| --- | --- |
+| `ListPage` | a header row of the table card (no title needed), above the table or the empty state |
+| `DashboardPage` | the card named by `DashboardPage::$primaryCard`: `primary_actions: nowo_ui_card_primary_actions(page, '<name>')` on the `card` partial |
+| any kit page drawing its own card | `primary_actions: nowo_ui_card_primary_actions(header)` (a `PageHeader`; host option only) |
+
+The `card` partial draws `primary_actions` after `actions` / `toolbar`, at the end of the header; without a title the
+header holds only the toolbar (`nowo-ui-card__header--actions-only`). The copies are off until the host sets
+`theme.pages.list.card_primary_action: true` (or a page sets `cardPrimaryAction: true`; `false` opts a page out).
+A Confirm on the action keeps one dialog: the copy prints only its toggle (shared confirm mode: its own hidden form).
 
 ### Confirm
 

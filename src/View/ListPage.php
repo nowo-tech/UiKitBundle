@@ -40,6 +40,13 @@ use Symfony\Component\Form\FormView;
  * 2.72 "More filters" fold: `filtersMore` (form child names folded under the disclosure after the actions, merged with
  * the {@see FilterField::$more} fields) and `filtersMoreOpen` (true / false force the disclosure open / closed; null =
  * open while one of its fields is set). Empty (the default): no disclosure, the 2.71 output.
+ * `cardPrimaryAction` (CARD-PRIMARY): true / false draws / does not draw the header actions marked
+ * {@see Action::$cardPrimary} again in a header row at the top right of the table card (also above the empty state,
+ * also when the card has no title); null (default) = the host option `theme.pages.list.card_primary_action` (default
+ * false). {@see self::cardPrimaryActions()}.
+ * `emptyEmbedded` (Beacon UX audit v1.200 #20): true renders the empty state flat, as part of the list card (`empty`
+ * partial option `embedded`, slot `empty_embedded`), false as a block of its own (2.84); null (default) = the host
+ * option `theme.pages.list.empty_embedded` (default false).
  */
 final readonly class ListPage
 {
@@ -121,6 +128,8 @@ final readonly class ListPage
         ?callable $rowAttributes = null,
         iterable $filtersMore = [],
         public ?bool $filtersMoreOpen = null,
+        public ?bool $cardPrimaryAction = null,
+        public ?bool $emptyEmbedded = null,
     ) {
         if (null !== $filtersGrid && !\in_array($filtersGrid, ListFiltersOptions::GRID_MODES, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid ListPage filtersGrid "%s" (%s).', $filtersGrid, implode('|', ListFiltersOptions::GRID_MODES)));
@@ -197,6 +206,17 @@ final readonly class ListPage
     public function isFilterPager(string $name): bool
     {
         return isset($this->filterFields[$name]) && $this->filterFields[$name]->pager;
+    }
+
+    /**
+     * The header actions the table card draws again (CARD-PRIMARY): {@see PageHeader::cardPrimaryActions()} when
+     * {@see self::$cardPrimaryAction} (else `$hostDefault`, the theme option) is true, else none.
+     *
+     * @return list<Action>
+     */
+    public function cardPrimaryActions(bool $hostDefault = false): array
+    {
+        return ($this->cardPrimaryAction ?? $hostDefault) ? $this->header->cardPrimaryActions() : [];
     }
 
     public function hasRowActions(): bool
