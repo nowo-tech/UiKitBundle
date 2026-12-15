@@ -832,14 +832,10 @@ a.nowo-ui-pagination__link:hover {
   margin-bottom: -1px;
 }
 
-.nowo-ui-tabs__item:not(.nowo-ui-tabs__item--active):not(.is-active):hover {
-  color: var(--nowo-ui-tab-hover-text, var(--nowo-ui-text));
-  background: var(--nowo-ui-tab-hover-bg, var(--nowo-ui-tab-bg, transparent));
-}
-
-/* 2.85: a hover for real pointers only. `--nowo-ui-tab-pointer-hover-text` / `-bg` (unset: nothing changes) apply under
-   `(hover: hover)`, so a touch screen never keeps a tab painted after a tap; set only the text token for a text-only
-   hover (the background stays the tab's own). */
+/* Hover only for real pointers (2.85: `(hover: hover)`, so a touch screen keeps no hovered tab after a tap). Tokens:
+   `--nowo-ui-tab-pointer-hover-text` / `-bg` win over `--nowo-ui-tab-hover-text` / `-bg`, which fall back to the
+   tab's own text / background. For a text-only hover set `--nowo-ui-tab-pointer-hover-bg: transparent` (pill rows
+   too); the default hover background of the tab row is already the tab's own. */
 @media (hover: hover) {
   .nowo-ui-tabs__item:not(.nowo-ui-tabs__item--active):not(.is-active):hover {
     color: var(--nowo-ui-tab-pointer-hover-text, var(--nowo-ui-tab-hover-text, var(--nowo-ui-text)));
@@ -7907,8 +7903,10 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   font-size: 0.875rem;
 }
 
-.nowo-ui-tabs--secondary > .nowo-ui-tabs__item:not(.nowo-ui-tabs__item--active):not(.is-active):hover {
-  background: var(--nowo-ui-tab-pill-hover-bg, var(--nowo-ui-surface-muted));
+@media (hover: hover) {
+  .nowo-ui-tabs--secondary > .nowo-ui-tabs__item:not(.nowo-ui-tabs__item--active):not(.is-active):hover {
+    background: var(--nowo-ui-tab-pointer-hover-bg, var(--nowo-ui-tab-pill-hover-bg, var(--nowo-ui-surface-muted)));
+  }
 }
 
 .nowo-ui-tabs--secondary > :is(.nowo-ui-tabs__item--active, .nowo-ui-tabs__item.is-active) {

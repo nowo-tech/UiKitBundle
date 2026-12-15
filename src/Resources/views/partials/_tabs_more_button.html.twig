@@ -1,17 +1,21 @@
 {#
   2.85: the **More** menu button of the `tabs` partial with `overflow: 'more'` (internal: included by
   partials/_tabs.html.twig only), after the <nav>, outside it (a tab row holds tabs only). WAI-ARIA menu button: a
-  <button popovertarget> (aria-haspopup="menu", aria-expanded kept by js/nowo-ui-tabs-overflow.js) and its native
+  <button> (aria-haspopup="menu", aria-expanded kept by js/nowo-ui-tabs-overflow.js) and its native
   `popover` panel (role="menu", named by the button). The panel is empty in the markup: the runtime lists the hidden
-  tabs in it as links (role="menuitem") when it opens and empties it when it closes, so no link is ever in the page
+  tabs in it as links (role="menuitem") when it opens and empties it when it closes, so no link is ever in the accessibility tree
   twice and the page never has two aria-current. The wrapper is shown only while tabs are hidden; the count badge
   holds their number. The chevron is an inline SVG, aria-hidden.
 
   Optional:
     - label: the button's label, already translated (default tabs.more.label, "More")
+
+  No ids: the runtime wires the button to its panel (popoverTargetElement, aria-controls / labelledby elements), so the
+  output is the same on every render (cache- and ESI-safe). The count is followed by a visually hidden "hidden tabs"
+  (tabs.more.count) so the button reads "More 3 hidden tabs".
 #}
-{% set _id = 'nowo-ui-tabs-more-' ~ random() %}
+{% set _label = label ?? 'tabs.more.label'|trans({}, 'NowoUiKitBundle') %}
 <div class="nowo-ui-tabs-more__menu" data-nowo-ui-tabs-more-menu>
-<button type="button" class="nowo-ui-tabs-more__button" id="{{ _id }}-toggle" popovertarget="{{ _id }}-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="{{ _id }}-menu" data-nowo-ui-tabs-more-button><span class="nowo-ui-tabs-more__label">{{ label ?? 'tabs.more.label'|trans({}, 'NowoUiKitBundle') }}</span><span class="nowo-ui-tabs-more__count" data-nowo-ui-tabs-more-count></span><svg class="nowo-ui-tabs-more__chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<div class="nowo-ui-menu__panel nowo-ui-tabs-more__panel" id="{{ _id }}-menu" popover role="menu" aria-labelledby="{{ _id }}-toggle" data-nowo-ui-tabs-more-list></div>
+<button type="button" class="nowo-ui-tabs-more__button" aria-haspopup="menu" aria-expanded="false" data-nowo-ui-tabs-more-button><span class="nowo-ui-tabs-more__label">{{ _label }}</span><span class="nowo-ui-tabs-more__count" data-nowo-ui-tabs-more-count></span><span class="visually-hidden">{{ 'tabs.more.count'|trans({}, 'NowoUiKitBundle') }}</span><svg class="nowo-ui-tabs-more__chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="nowo-ui-menu__panel nowo-ui-tabs-more__panel" popover role="menu" aria-label="{{ _label }}" data-nowo-ui-tabs-more-list></div>
 </div>

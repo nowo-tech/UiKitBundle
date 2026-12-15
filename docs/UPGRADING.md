@@ -200,7 +200,9 @@ From **2.84.1**: `composer update nowo-tech/ui-kit-bundle`, then re-run `assets:
 
 - New `overflow: 'more'` (and `theme.tabs_overflow: more`) for the `tabs` partial: priority+ rows with a More menu. See
   [USAGE](USAGE.md#tab-overflow-buttons-280). Opt-in; nothing changes without it.
-- New pointer-only tab hover tokens `--nowo-ui-tab-pointer-hover-text` / `-bg` (unset: no change).
+- Tab hover (underline and pill rows) now applies under `(hover: hover)` only: touch screens no longer keep a hovered tab
+  after a tap. New tokens `--nowo-ui-tab-pointer-hover-text` / `-bg` (`transparent` = text-only hover on every level).
+  A host that styled hover for touch screens sets its own `:hover` rule.
 - **Beacon**: once on 2.85, drop `assets/lib/tab_more.ts`, the `.beacon-tabs--more` block and the `more` branch of
   `shared/_tabs.html.twig` in favour of `overflow: 'more'`.
 

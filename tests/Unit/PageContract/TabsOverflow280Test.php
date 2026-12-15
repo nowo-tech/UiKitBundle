@@ -279,9 +279,18 @@ final class TabsOverflow280Test extends TestCase
         self::assertSame('menu', $panel->attr('role'));
         self::assertNotNull($panel->attr('popover'));
         self::assertSame('', trim($panel->html()), 'empty until the runtime opens it');
-        self::assertSame($panel->attr('id'), $button->attr('popovertarget'));
-        self::assertSame($panel->attr('id'), $button->attr('aria-controls'));
-        self::assertSame($button->attr('id'), $panel->attr('aria-labelledby'));
+        // 2.85 (ZKJ-4): no ids; the runtime wires the button to its panel. Same output on every render.
+        self::assertNull($panel->attr('id'));
+        self::assertNull($button->attr('id'));
+        self::assertNull($button->attr('popovertarget'));
+        self::assertSame('More', $panel->attr('aria-label'));
+        self::assertStringNotContainsString(' id=', $html);
+        self::assertSame($html, PageContractTwig::create()->render(self::PARTIAL, ['overflow' => 'more', 'items' => [
+            ['label' => 'Overview', 'href' => '/o', 'current' => true],
+            ['label' => 'Members', 'href' => '/m'],
+        ]]));
+        // ZKJ-8: the count has a visually hidden meaning.
+        self::assertSame('hidden tabs', $button->filter('.visually-hidden')->text());
 
         self::assertStringNotContainsString('nowo-ui-tabs-overflow', $html);
         self::assertDoesNotMatchRegularExpression('/\son[a-z]+=|\sstyle=|<script/i', $html);
@@ -328,6 +337,7 @@ final class TabsOverflow280Test extends TestCase
         $html = PageContractTwig::create(locale: $locale)->render(self::PARTIAL, ['overflow' => 'more', 'items' => [['label' => 'A', 'href' => '/a']]]);
 
         self::assertSame($label, (new Crawler($html))->filter('.nowo-ui-tabs-more__label')->text());
+        self::assertSame($label, (new Crawler($html))->filter('[data-nowo-ui-tabs-more-list]')->attr('aria-label'));
     }
 
     public function testStylesheetsCarryThePriorityPlusRules(): void
@@ -337,6 +347,9 @@ final class TabsOverflow280Test extends TestCase
             self::assertStringContainsString('[data-nowo-ui-tabs-more-clipped]', $css, $file);
             self::assertStringContainsString('[data-nowo-ui-tabs-more-displaced]', $css, $file);
             self::assertStringContainsString('[data-nowo-ui-tabs-more-shown]', $css, $file);
+            // ZKJ-3: every hover rule is gated on real pointers and honours the pointer tokens (pill rows included).
+            self::assertStringContainsString('@media (hover: hover) {', $css, $file);
+            self::assertStringContainsString('var(--nowo-ui-tab-pointer-hover-bg, var(--nowo-ui-tab-pill-hover-bg', $css, $file);
         }
     }
 

@@ -185,13 +185,26 @@ Planned **2.85.0** (stacked on the 2.84.1 fixes below).
   changes and loaded fonts. On phones (`(max-width: 40rem), (pointer: coarse)`) and without the Popover API the row scrolls
   sideways with the current tab in view. Same opt-in runtime `tabs-overflow`. The default overflow stays `none`: no
   change without the option.
-- **Pointer-only tab hover tokens**: `--nowo-ui-tab-pointer-hover-text` / `--nowo-ui-tab-pointer-hover-bg`, applied only
-  under `(hover: hover)`. Unset, the tab hover is as before.
+- **Pointer-only tab hover** (Beacon request item 3): every tab hover rule (underline rows and secondary pill rows) now
+  applies only under `(hover: hover)`, so a touch screen keeps no hovered tab after a tap. New tokens
+  `--nowo-ui-tab-pointer-hover-text` / `--nowo-ui-tab-pointer-hover-bg` win over `--nowo-ui-tab-hover-*` and, for pill
+  rows, `--nowo-ui-tab-pill-hover-bg`; `--nowo-ui-tab-pointer-hover-bg: transparent` is a text-only hover on every level.
+  Unset, hover on a mouse looks as before. The runtime does not wait for the pointer to move (a resting pointer under a
+  tab after a click-navigation still shows the hover, as before).
+- Menu links copy an allow-list of the tab's attributes (`href`, `target`, `rel`, `hreflang`, `download`, `title`,
+  `lang`, `data-turbo*`, `aria-*` except state and wiring); host controllers (`data-controller`, `data-action`, `hx-*`)
+  and ids (also inside a cloned icon) never reach the clone.
+- The More button has no generated ids (same output on every render, cache- and ESI-safe): the runtime wires the popover
+  target and the accessible relations; the panel is named by `aria-label`. The count is followed by a visually hidden
+  "hidden tabs" (`tabs.more.count`, 7 locales). Open menus are closed and emptied on `turbo:before-cache`. The
+  observer and `pointermove` listener of the priority+ rows start with the first such row.
 - Demo `/demo/tabs-overflow` shows the `more` rows (primary, secondary, right to left); Playwright spec
   `tabs-more.spec.ts` (1000 / 1900 / 390 px, keyboard, Escape, outside click, single `aria-current`, axe).
 
 ### Fixed
 
+- **Priority+ rows on phones**: the scrolling fallback aligns the current tab's start (its scroll-snap point), so the
+  proximity snap no longer pulls it back and leaves it cut off at 390 px.
 - **Tab overflow rows (`overflow: 'scroll_buttons'`): the empty tail no longer hides tabs** (Beacon report 2026-12-15).
   2.83 left an empty tail after the last tab so a whole tab could start right after the start chevron, sized only by
   that alignment and kept while the row overflowed at all: a row 21 px too wide got an 86 px tail and showed the

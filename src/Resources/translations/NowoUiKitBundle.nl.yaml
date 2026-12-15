@@ -48,6 +48,7 @@ tabs.overflow.previous: "Vorige tabbladen"
 tabs.overflow.scroll_left: "Tabbladen naar links scrollen"
 tabs.overflow.scroll_right: "Tabbladen naar rechts scrollen"
 tabs.more.label: "Meer"
+tabs.more.count: "verborgen tabbladen"
 nav.aside: Navigatie
 nav.toggle_aside: Navigatie tonen of verbergen
 nav.sidebar_expand: Navigatie uitklappen

@@ -249,7 +249,7 @@ describe('nowo-ui-tabs-more', () => {
       expect(menu.hasAttribute(more.MORE_SHOWN)).toBe(true);
       media.phone = true;
       media.listeners.forEach((cb) => cb());
-      // Tab 6 (600–700) lies past the 400px row: the row scrolls by 300.
+      // Tab 6 (600–700) lies past the 400px row: the row scrolls to the tab's start (its snap point), 600.
       strip.scrollLeft = 0;
       let scrolled = 0;
       Object.defineProperty(strip, 'scrollLeft', { configurable: true, get: () => scrolled, set: (v: number) => (scrolled = v) });
@@ -257,18 +257,24 @@ describe('nowo-ui-tabs-more', () => {
       expect(root.hasAttribute(more.MORE_READY)).toBe(false);
       expect(menu.hasAttribute(more.MORE_SHOWN)).toBe(false);
       expect(tabs.some((t) => t.hasAttribute(more.CLIPPED) || t.hasAttribute(more.DISPLACED))).toBe(false);
-      expect(scrolled).toBe(300);
+      expect(scrolled).toBe(600);
       // A current tab before the visible part scrolls back; one in view, or none, does not move the row.
       tabs[6].getBoundingClientRect = () => rect(-50, 100);
       more.revealCurrent(strip);
-      expect(scrolled).toBe(250);
+      expect(scrolled).toBe(550);
       tabs[6].getBoundingClientRect = () => rect(10, 100);
       more.revealCurrent(strip);
-      expect(scrolled).toBe(250);
+      expect(scrolled).toBe(550);
+      // Right-to-left: the start is the right edge.
+      root.setAttribute('dir', 'rtl');
+      tabs[6].getBoundingClientRect = () => rect(380, 100);
+      more.revealCurrent(strip);
+      expect(scrolled).toBe(630);
+      root.removeAttribute('dir');
       tabs[6].removeAttribute('aria-current');
       tabs[6].classList.remove('nowo-ui-tabs__item--active');
       more.revealCurrent(strip);
-      expect(scrolled).toBe(250);
+      expect(scrolled).toBe(630);
       // No Popover API: same fallback.
       media.phone = false;
       const show = HTMLElement.prototype.showPopover;
@@ -377,6 +383,58 @@ describe('nowo-ui-tabs-more', () => {
       const empty = document.createElement('a');
       empty.className = 'nowo-ui-tabs__item';
       expect(more.fillMenu({ ...more.rowOf(document.querySelector('[data-nowo-ui-tabs-more]')!)!, strip: Object.assign(document.createElement('nav'), {}) })).toEqual([]);
+    });
+
+    it('wires the button to its panel without ids in the markup (ZKJ-4)', () => {
+      const { button, list } = ready();
+      expect((button as unknown as { popoverTargetElement: Element }).popoverTargetElement).toBe(list);
+      expect((button as unknown as { ariaControlsElements: Element[] }).ariaControlsElements).toEqual([list]);
+      expect((list as unknown as { ariaLabelledByElements: Element[] }).ariaLabelledByElements).toEqual([button]);
+    });
+
+    it('copies an allow-list of attributes and strips ids inside a cloned icon (ZKJ-5)', () => {
+      const m = mount(MARKUP(7), { room: 250, widths: Array(8).fill(100) });
+      const tab = m.tabs[1];
+      tab.setAttribute('data-controller', 'evil');
+      tab.setAttribute('data-action', 'click->evil#x');
+      tab.setAttribute('hx-get', '/x');
+      tab.setAttribute('target', '_blank');
+      tab.setAttribute('rel', 'noopener');
+      tab.setAttribute('title', 'T');
+      tab.setAttribute('aria-label', 'Label');
+      tab.setAttribute('aria-controls', 'panel');
+      tab.querySelector('.nowo-ui-tabs__icon')!.setAttribute('id', 'icon-id');
+      tab.querySelector('i')!.setAttribute('id', 'inner-id');
+      more.adoptMore(m.root);
+      frames.run();
+      openMenu(m.list);
+      const link = m.list.querySelector<HTMLElement>('a[href="/t1"]')!;
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener');
+      expect(link.getAttribute('title')).toBe('T');
+      expect(link.getAttribute('aria-label')).toBe('Label');
+      expect(link.hasAttribute('aria-controls')).toBe(false);
+      expect(link.hasAttribute('data-controller') || link.hasAttribute('data-action') || link.hasAttribute('hx-get')).toBe(false);
+      expect(link.querySelector('[id]')).toBeNull();
+      expect(document.getElementById('icon-id')).not.toBeNull();
+    });
+
+    it('closes and empties an open menu when Turbo takes its snapshot (ZKJ-6)', () => {
+      const { list, button } = ready();
+      openMenu(list);
+      expect(list.children.length).toBeGreaterThan(0);
+      document.dispatchEvent(new Event('turbo:before-cache'));
+      expect(list.children.length).toBe(0);
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(HTMLElement.prototype.hidePopover).toHaveBeenCalled();
+      // A closed menu, or a hide that throws, is fine.
+      (HTMLElement.prototype.hidePopover as ReturnType<typeof vi.fn>).mockImplementationOnce(() => {
+        throw new DOMException('x', 'InvalidStateError');
+      });
+      openMenu(list);
+      expect(() => document.dispatchEvent(new Event('turbo:before-cache'))).not.toThrow();
+      expect(list.children.length).toBe(0);
+      document.dispatchEvent(new Event('turbo:before-cache'));
     });
 
     it('ignores toggles of other popovers', () => {

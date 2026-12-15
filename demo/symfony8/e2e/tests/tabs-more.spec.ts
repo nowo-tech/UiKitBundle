@@ -58,8 +58,9 @@ test.describe('priority+ tab rows (2.85)', () => {
     const items = list(r).locator('[role="menuitem"]');
     await expect(items).toHaveCount(hidden);
     await expect(items.first()).toBeFocused();
-    // No tab link appears twice and the page has a single aria-current in this row.
-    const hrefs = await r.locator('a').evaluateAll((a) => a.map((el) => el.getAttribute('href')));
+    // No tab is in the accessibility tree twice (the hidden tabs stay in the DOM, out of it): the links a user or a
+    // screen reader reaches (tabs + menu items) have unique hrefs, and the row has a single aria-current.
+    const hrefs = [...(await r.getByRole('link').evaluateAll((a) => a.map((el) => el.getAttribute('href')))), ...(await list(r).getByRole('menuitem').evaluateAll((a) => a.map((el) => el.getAttribute('href'))))];
     expect(new Set(hrefs).size).toBe(hrefs.length);
     await expect(r.locator('[aria-current]')).toHaveCount(1);
     await page.keyboard.press('ArrowUp');

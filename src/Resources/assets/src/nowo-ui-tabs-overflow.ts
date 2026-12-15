@@ -37,7 +37,7 @@
  */
 
 import { reducedMotion } from './nowo-ui-motion-core';
-import { bindTabsMore, CURRENT, ITEM } from './nowo-ui-tabs-more';
+import { bindTabsMore, CURRENT, discoverMoreRows, ITEM } from './nowo-ui-tabs-more';
 import { announceScript } from './script-banner';
 
 /** Reduced-motion check shared with `nowo-ui-edge-tabs.js` (`nowo-ui-motion-core`), re-exported for the tests. */
@@ -715,6 +715,7 @@ function rootsIn(node: Node): HTMLElement[] {
  * elsewhere on the page never syncs a row, churn inside one syncs it once per frame); rows removed are released.
  */
 function onMutations(records: MutationRecord[]): void {
+  discoverMoreRows(records);
   const touched = new Set<HTMLElement>();
   records.forEach((record) => {
     const around = rootAround(record.target);

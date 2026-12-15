@@ -14,7 +14,7 @@
  *   reordered;
  * - the More button shows only while a tab is hidden (`data-nowo-ui-tabs-more-shown` on its wrapper), with their count;
  * - its menu is filled with links to the hidden tabs when it opens (`beforetoggle`) and emptied when it closes, so no
- *   link is ever in the page twice and there is never a second `aria-current`;
+ *   link is ever in the accessibility tree twice (hidden tabs stay in the DOM, out of it), never a second `aria-current`;
  * - WAI-ARIA menu button: Enter / Space / ArrowDown open it on the first item, ArrowUp on the last; ArrowDown / ArrowUp
  *   (wrapping), Home / End move in it; Escape, a click outside and choosing an item close it and give the focus back to
  *   the button (unless it went to another control); Tab leaves and closes it; hovering an item focuses it;
@@ -43,8 +43,11 @@ export const CLIPPED = 'data-nowo-ui-tabs-more-clipped';
 export const DISPLACED = 'data-nowo-ui-tabs-more-displaced';
 /** UiKit's phone / touch convention (context-menu sheet, MUX font floor): the row scrolls there. */
 export const PHONE_QUERY = '(max-width: 40rem), (pointer: coarse)';
-/** Attributes of a tab never copied to its menu link (state, identity, styling, roles). */
-const NOT_COPIED = new Set(['id', 'class', 'style', 'role', 'tabindex', 'aria-current', 'aria-selected', 'data-rail-label', CLIPPED, DISPLACED]);
+/** Attributes of a tab copied to its menu link (an allow-list: never identity, state, styling or host controllers). */
+const COPIED = new Set(['href', 'target', 'rel', 'hreflang', 'download', 'title', 'lang']);
+/** State and wiring `aria-*` attributes stay on the tab. */
+const NOT_COPIED_ARIA = new Set(['aria-current', 'aria-selected', 'aria-controls', 'aria-labelledby', 'aria-expanded', 'aria-haspopup']);
+const copies = (name: string): boolean => COPIED.has(name) || name.startsWith('data-turbo') || (name.startsWith('aria-') && !NOT_COPIED_ARIA.has(name));
 /** Sub-pixel tolerance. */
 const EPSILON = 0.5;
 
@@ -67,6 +70,13 @@ export function rowOf(root: HTMLElement): MoreRow | null {
   }
 
   return { root, strip, menu, button, list };
+}
+
+/** Wires the button to its panel (no ids in the markup): the popover target and the accessible relations. */
+function wire(row: MoreRow): void {
+  (row.button as HTMLButtonElement & { popoverTargetElement?: Element | null }).popoverTargetElement = row.list;
+  (row.button as HTMLElement & { ariaControlsElements?: Element[] | null }).ariaControlsElements = [row.list];
+  (row.list as HTMLElement & { ariaLabelledByElements?: Element[] | null }).ariaLabelledByElements = [row.button];
 }
 
 /** The row a More button or menu panel belongs to. */
@@ -193,13 +203,17 @@ export function apply(row: MoreRow, p: Plan): boolean {
 function linkFor(tab: HTMLElement): HTMLElement {
   const doc = tab.ownerDocument;
   const link = doc.createElement('a');
-  [...tab.attributes].filter((attr) => !NOT_COPIED.has(attr.name) && !attr.name.startsWith('data-testid')).forEach((attr) => link.setAttribute(attr.name, attr.value));
+  [...tab.attributes].filter((attr) => copies(attr.name)).forEach((attr) => link.setAttribute(attr.name, attr.value));
   link.className = 'nowo-ui-menu__item nowo-ui-tabs-more__item';
   link.setAttribute('role', 'menuitem');
   link.setAttribute('tabindex', '-1');
   const icon = tab.querySelector('.nowo-ui-tabs__icon');
   if (icon) {
-    link.append(icon.cloneNode(true));
+    const copy = icon.cloneNode(true) as Element;
+    // The tab keeps its ids: a cloned icon (an SVG with ids) never duplicates one.
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    link.append(copy);
   }
   const label = doc.createElement('span');
   label.className = 'nowo-ui-tabs-more__item-label';
@@ -255,11 +269,12 @@ export function revealCurrent(strip: HTMLElement): void {
   }
   const box = strip.getBoundingClientRect();
   const r = current.getBoundingClientRect();
-  if (r.left < box.left) {
-    strip.scrollLeft += r.left - box.left;
-  } else if (r.right > box.right) {
-    strip.scrollLeft += r.right - box.right;
+  if (r.left >= box.left - EPSILON && r.right <= box.right + EPSILON) {
+    return;
   }
+  // Align the tab's inline start (its scroll-snap point, `scroll-snap-align: start`): any other position is pulled to
+  // the nearest snap point by `scroll-snap-type: inline proximity` and can leave the tab cut off. The browser clamps.
+  strip.scrollLeft += rtlOf(strip) ? r.right - box.right : r.left - box.left;
 }
 
 /** Steps a row back to a scrolling row (phones, no Popover API). */
@@ -316,8 +331,13 @@ const adopted = new WeakSet<HTMLElement>();
 
 /** First sight of a row: observe its size and settle it on the next frame. */
 export function adoptMore(root: HTMLElement): void {
+  watchMore();
   if (!adopted.has(root)) {
     adopted.add(root);
+    const row = rowOf(root);
+    if (row) {
+      wire(row);
+    }
     if (null === resizer && typeof ResizeObserver !== 'undefined') {
       resizer = new ResizeObserver((entries) => entries.forEach((entry) => scheduleMore(entry.target as HTMLElement)));
     }
@@ -515,8 +535,57 @@ function settleAll(): void {
 }
 
 let bound = false;
+let watching = false;
 
-/** Binds the priority+ rows once (delegated listeners, observers) and adopts the rows on the page. */
+/**
+ * Starts what only rows need, on the first priority+ row (pages with `scroll_buttons` rows only never pay for it): the
+ * DOM observer (tabs added or relabelled, a new current tab) and the hover-follows-focus listener.
+ */
+function watchMore(): void {
+  if (watching) {
+    return;
+  }
+  watching = true;
+  document.addEventListener('pointermove', onPointerMove as EventListener);
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(onMoreMutations).observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['aria-current', 'class'],
+    });
+  }
+}
+
+/** Rows added to the page later (called by the tabs-overflow observer, which sees every added node): adopted. */
+export function discoverMoreRows(records: MutationRecord[]): void {
+  if (watching) {
+    return;
+  }
+  records.forEach((record) => record.addedNodes.forEach((node) => rowsIn(node).forEach(adoptMore)));
+}
+
+/** Turbo takes its snapshot: an open menu is closed and emptied, so the cached page has no filled list. */
+export function closeAllMenus(): void {
+  document.querySelectorAll<HTMLElement>(`${MORE_ROOT} ${MORE_LIST}`).forEach((list) => {
+    const row = open.has(list) ? rowAround(list) : null;
+    if (!row) {
+      return;
+    }
+    try {
+      list.hidePopover();
+    } catch {
+      // Already hidden.
+    }
+    open.delete(list);
+    intent.delete(list);
+    row.button.setAttribute('aria-expanded', 'false');
+    emptyMenu(row);
+  });
+}
+
+/** Binds the priority+ rows once (delegated listeners) and adopts the rows on the page. */
 export function bindTabsMore(): void {
   if (!bound) {
     bound = true;
@@ -524,23 +593,14 @@ export function bindTabsMore(): void {
     document.addEventListener('toggle', onToggle, true);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown as EventListener, true);
-    document.addEventListener('pointermove', onPointerMove as EventListener);
     document.addEventListener('click', onClick);
     document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('turbo:before-cache', closeAllMenus);
     if (typeof window.matchMedia === 'function') {
       window.matchMedia(PHONE_QUERY).addEventListener('change', settleAll);
     }
     if ('fonts' in document) {
       void document.fonts.ready.then(settleAll);
-    }
-    if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(onMoreMutations).observe(document.documentElement, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ['aria-current', 'class'],
-      });
     }
   }
   adoptAllMore();
