@@ -170,6 +170,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tab overflow rows (`overflow: 'scroll_buttons'`): the empty tail no longer hides tabs** (Beacon report 2026-12-15).
+  2.83 left an empty tail after the last tab so a whole tab could start right after the start chevron, sized only by
+  that alignment and kept while the row overflowed at all: a row 21 px too wide got an 86 px tail and showed the
+  chevron and the current tab alone. The tail is now set (never added to a previous one) from the scroll range without
+  it, never wider than the tabs' own overflow (such a row rests at its end with only its first tab cut), recomputed on
+  first sight (a Turbo snapshot's old tail goes), and dropped with the scroll position clamped whenever the row fits or
+  its overflow shrinks below the tail (resize).
+- **Tab overflow chevrons read as scrolling**: `aria-label` and `title` "Scroll tabs left" / "Scroll tabs right" (new
+  keys `tabs.overflow.scroll_left` / `.scroll_right`, 7 locales; the runtime swaps them in right-to-left rows), and each
+  button draws its own chevron instead of the start one being a mirrored copy that read as *Back*.
+
 ## [2.84.0] - 2026-12-15
 
 ### Added

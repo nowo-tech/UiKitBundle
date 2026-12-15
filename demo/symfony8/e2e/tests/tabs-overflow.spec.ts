@@ -65,8 +65,11 @@ test.describe('tab overflow buttons (2.80)', () => {
     expect(tops).toHaveLength(1);
     await expect(previous(r)).toBeHidden();
     await expect(more(r)).toBeVisible();
-    await expect(more(r)).toHaveAttribute('aria-label', 'More tabs');
-    await expect(previous(r)).toHaveAttribute('aria-label', 'Previous tabs');
+    // 2.84.1: both chevrons read as scrolling (never "back"), with a matching title.
+    await expect(more(r)).toHaveAttribute('aria-label', 'Scroll tabs right');
+    await expect(more(r)).toHaveAttribute('title', 'Scroll tabs right');
+    await expect(previous(r)).toHaveAttribute('aria-label', 'Scroll tabs left');
+    await expect(previous(r)).toHaveAttribute('title', 'Scroll tabs left');
     expect(await more(r).evaluate((b) => b.tagName + ':' + b.getAttribute('type'))).toBe('BUTTON:button');
     // The default row (no option) still wraps: no wrapper, no buttons.
     await expect(page.getByTestId('default').locator('.nowo-ui-tabs-overflow')).toHaveCount(0);
@@ -74,7 +77,7 @@ test.describe('tab overflow buttons (2.80)', () => {
     expect(await strip(r).evaluate((el) => el.offsetHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
-  test('click pages by whole tabs (about one visible width); the end hides "More tabs"', async ({ page }) => {
+  test('click pages by whole tabs (about one visible width); the end hides the end chevron', async ({ page }) => {
     await open(page);
     const r = root(page, 'secondary');
     const width = await strip(r).evaluate((el) => el.clientWidth);
@@ -90,7 +93,7 @@ test.describe('tab overflow buttons (2.80)', () => {
     await expect(more(r)).toBeHidden();
     const max = await strip(r).evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(Math.abs((await scrollLeft(r)) - max)).toBeLessThanOrEqual(1);
-    // Keyboard: Enter on the focused "Previous tabs" pages back.
+    // Keyboard: Enter on the focused start chevron pages back.
     await previous(r).focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => scrollLeft(r)).toBeLessThanOrEqual(Math.max(0, max - width * 0.8) + 1);
@@ -104,7 +107,7 @@ test.describe('tab overflow buttons (2.80)', () => {
     await expect(more(r)).toBeHidden({ timeout: 10000 });
     const max = await strip(r).evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(Math.abs((await scrollLeft(r)) - max)).toBeLessThanOrEqual(1);
-    // Leaving stops: hover "Previous tabs" briefly, then move away; the position holds.
+    // Leaving stops: hover the start chevron briefly, then move away; the position holds.
     await moveOnto(page, previous(r));
     await page.waitForTimeout(150);
     await page.mouse.move(5, 5);
@@ -199,16 +202,82 @@ test.describe('tab overflow buttons (2.80)', () => {
     }
   });
 
-  test('right to left: "More tabs" sits on the left', async ({ page }) => {
+  test('right to left: the end chevron sits on the left and scrolls left', async ({ page }) => {
     await open(page);
     const r = root(page, 'rtl');
     await expect(previous(r)).toBeHidden();
     await expect(more(r)).toBeVisible();
+    await expect(more(r)).toHaveAttribute('aria-label', 'Scroll tabs left');
+    await expect(previous(r)).toHaveAttribute('aria-label', 'Scroll tabs right');
     const [button, box] = await Promise.all([more(r).boundingBox(), strip(r).boundingBox()]);
     expect(button!.x).toBeLessThan(box!.x + box!.width / 2);
     await more(r).click();
     await expect(previous(r)).toBeVisible();
     expect((await previous(r).boundingBox())!.x).toBeGreaterThan(box!.x + box!.width / 2);
+  });
+
+  test('2.84.1: a row 21px too wide with its last tab current shows every tab but the one cut (tail never wider than the overflow)', async ({ page }) => {
+    await open(page, 1300);
+    // A copy of the secondary row, last tab current, in a box 21px narrower than its tabs (adopted by the runtime's
+    // MutationObserver after this synchronous setup, so it is measured at its final width).
+    await page.evaluate(() => {
+      const source = document.querySelector('[data-testid="secondary"] .nowo-ui-tabs-overflow')!;
+      const row = source.cloneNode(true) as HTMLElement;
+      row.removeAttribute('data-nowo-ui-tabs-overflow-ready');
+      row.querySelectorAll('[data-nowo-ui-tabs-overflow-button]').forEach((b) => b.setAttribute('hidden', ''));
+      const copy = row.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!;
+      copy.removeAttribute('style');
+      copy.removeAttribute('data-nowo-ui-tabs-overflow-tail');
+      const links = [...row.querySelectorAll<HTMLElement>('[data-nowo-ui-tabs-overflow-strip] > a')];
+      const active = ['active', 'is-active', 'nowo-ui-tabs__item--active'];
+      links.forEach((a) => {
+        a.removeAttribute('aria-current');
+        a.classList.remove(...active);
+      });
+      links[links.length - 1].setAttribute('aria-current', 'page');
+      const box = document.createElement('div');
+      box.dataset.testid = 'tight';
+      box.style.width = 'max-content';
+      box.append(row);
+      document.querySelector('[data-testid="tabs-overflow-demo"]')!.append(box);
+      const s = row.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!;
+      box.style.width = `${s.scrollWidth - 21}px`;
+    });
+    const r = root(page, 'tight');
+    await expect(r).toHaveAttribute('data-nowo-ui-tabs-overflow-ready', '');
+    await page.waitForTimeout(200);
+    // A tail, if any, is never wider than the tabs' own overflow (21px).
+    const tailOf = (): Promise<{ tail: number; natural: number }> =>
+      strip(r).evaluate((el) => {
+        const tail = Number.parseFloat(el.style.getPropertyValue('--nowo-ui-tabs-overflow-tail')) || 0;
+        return { tail, natural: el.scrollWidth - tail - el.clientWidth };
+      });
+    const first = await tailOf();
+    expect(Math.abs(first.natural - 21)).toBeLessThanOrEqual(1);
+    expect(first.tail).toBeLessThanOrEqual(first.natural + 1);
+    // Every tab after the first starts clear of the start chevron and ends inside the row: only the first one is cut.
+    const hidden = await r.evaluate((root) => {
+      const s = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!.getBoundingClientRect();
+      const start = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-button="start"]')!;
+      const edge = s.left + (start.hidden ? 0 : start.getBoundingClientRect().width);
+      return [...root.querySelectorAll<HTMLElement>('[data-nowo-ui-tabs-overflow-strip] > a')]
+        .map((a, i) => ({ i, box: a.getBoundingClientRect() }))
+        .filter(({ box }) => box.left < edge - 1 || box.right > s.right + 1)
+        .map(({ i }) => i);
+    });
+    expect(hidden).toEqual([0]);
+    // Repeated re-measuring (resizes) never grows the tail past the overflow; back at the same width it is the same.
+    for (const width of [-19, -21, -23, -21]) {
+      await page.evaluate((d) => {
+        const box = document.querySelector<HTMLElement>('[data-testid="tight"]')!;
+        const s = box.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!;
+        box.style.width = `${s.scrollWidth - (Number.parseFloat(s.style.getPropertyValue('--nowo-ui-tabs-overflow-tail')) || 0) + d}px`;
+      }, width);
+      await page.waitForTimeout(100);
+      const now = await tailOf();
+      expect(now.tail).toBeLessThanOrEqual(Math.max(0, now.natural) + 1);
+      expect(now.tail).toBeLessThanOrEqual(first.tail);
+    }
   });
 
   test('no layout shift, no CSP violation, axe clean in light and dark', async ({ page }) => {

@@ -22,7 +22,10 @@
  *   scroll), clear of the button or the fade on each side (the wider of the two), and the current tab (`aria-current`, the active class)
  *   is scrolled into view, without motion, when a strip is first seen (2.83: then nudged to a tab boundary, so the first
  *   visible tab starts right after the start chevron instead of leaving half a label under it; the CSS adds
- *   `scroll-snap-type: x proximity` for the swipes);
+ *   `scroll-snap-type: x proximity` for the swipes; 2.84.1: the empty tail that alignment may leave after the last tab is
+ *   set from the range without it, never wider than the tabs' own overflow, and dropped once the row fits or overflows
+ *   by less than it);
+ * - names the chevrons after the way they scroll in the row's writing direction (2.84.1, "Scroll tabs left" / "right");
  * - re-syncs on scroll, on resize (one `ResizeObserver` for the strips and their tabs, tabs added later included), and
  *   on DOM changes: a `MutationObserver` adopts strips added later (Turbo visits, morphs), re-measures a row whose
  *   tabs, labels or button `hidden` state change, and releases rows removed from the document.
@@ -181,9 +184,8 @@ function edgeItem(strip: HTMLElement, side: Side): HTMLElement | undefined {
 /** Applies the edge state of one root: buttons, root markers; a focused button that hides hands the focus on. */
 export function sync(root: HTMLElement): Edges {
   const strip = stripOf(root);
-  // A tail only makes sense while the tabs overflow without it: a row that fits again drops it.
-  if (strip && tailOf(strip) > 0 && strip.scrollWidth - tailOf(strip) - strip.clientWidth <= EPSILON) {
-    dropTail(strip);
+  if (strip) {
+    trimTail(strip);
   }
   const state = strip ? edges(strip) : { start: false, end: false };
   (['start', 'end'] as const).forEach((side) => {
@@ -269,10 +271,54 @@ function dropTail(strip: HTMLElement): void {
 }
 
 /** The empty tail (px) the runtime left after the last tab of a strip. */
-function tailOf(strip: HTMLElement): number {
+export function tailOf(strip: HTMLElement): number {
   const value = Number.parseFloat(strip.style.getPropertyValue(TAIL));
 
   return Number.isFinite(value) ? value : 0;
+}
+
+/** How far the tabs themselves overflow the row (px): the scroll range without the runtime's tail. */
+export function naturalRange(strip: HTMLElement): number {
+  return Math.max(0, strip.scrollWidth - tailOf(strip) - strip.clientWidth);
+}
+
+/**
+ * 2.84.1: the tail (px) a row needs to rest at logical offset `target`, or `null` when it must not get one. Computed
+ * from the scroll range without the current tail (set, never added to a previous tail, so repeated alignments and a
+ * restored snapshot that kept an old tail give the same value), and capped by the row's own overflow: a tail never hides
+ * more of the row than the tabs that do not fit already do (a row 21 px too wide never scrolls 107 px of tabs away).
+ */
+export function tailFor(strip: HTMLElement, target: number): number | null {
+  const natural = naturalRange(strip);
+  const need = target - natural;
+  if (need <= EPSILON) {
+    return 0;
+  }
+
+  return need <= natural + EPSILON && need < strip.clientWidth ? need : null;
+}
+
+/**
+ * 2.84.1: drops a tail the row no longer needs: when the tabs fit without it, or when it is wider than the tabs'
+ * own overflow (a wider window, a relabelled tab, a snapshot restored with an old tail). The scroll position is clamped
+ * to the range left, so the row never rests in empty room.
+ */
+export function trimTail(strip: HTMLElement): boolean {
+  const tail = tailOf(strip);
+  if (tail <= 0) {
+    return false;
+  }
+  const natural = naturalRange(strip);
+  if (natural > EPSILON && tail <= natural + EPSILON) {
+    return false;
+  }
+  dropTail(strip);
+  const { offset } = offsets(strip);
+  if (offset > natural) {
+    strip.scrollLeft = isRtl(strip) ? -natural : natural;
+  }
+
+  return true;
 }
 
 /** Logical scroll offset of a strip and how far it can still scroll toward its end. */
@@ -317,15 +363,22 @@ export function alignToTab(root: Element, strip: HTMLElement, keep: HTMLElement 
   const next = spans.slice(index + 1).find((span) => span.s >= startReserve - EPSILON);
   if (next && (!kept || kept.s - (next.s - startReserve) >= startReserve - EPSILON)) {
     const forward = next.s - startReserve;
-    const missing = forward - offsets(strip).remaining;
-    if (missing <= EPSILON) {
-      return scrollLogical(strip, forward, false);
-    }
+    const { offset, remaining } = offsets(strip);
     // The row ends before the next tab can reach the chevron: leave the missing room after the last tab (an empty
     // tail, set through the CSSOM, never an inline style attribute in the markup) so the row can rest on a tab start.
-    if (allowTail && missing < strip.clientWidth) {
-      setTail(strip, tailOf(strip) + missing);
+    // 2.84.1: exactly the room this position needs (none when the tabs reach it), never wider than the row's own
+    // overflow (`tailFor()`); a row that would need more goes back below instead.
+    const tail = allowTail ? tailFor(strip, offset + forward) : null;
+    if (null !== tail) {
+      if (tail > 0) {
+        setTail(strip, tail);
+      } else {
+        dropTail(strip);
+      }
 
+      return scrollLogical(strip, forward, false);
+    }
+    if (!allowTail && forward - remaining <= EPSILON) {
       return scrollLogical(strip, forward, false);
     }
   }
@@ -377,10 +430,12 @@ export function page(root: HTMLElement, side: Side): number {
     const target = hidden.find((span) => span.s - startReserve > EPSILON);
     delta = target ? target.s - startReserve : 0;
     // The row ends before that tab can reach the start chevron: leave the missing room after the last tab (the same
-    // tail as `alignToTab()`), so paging to the end does not leave half a tab under the chevron.
-    const missing = delta - offsets(strip).remaining;
-    if (target && missing > EPSILON && missing < strip.clientWidth) {
-      setTail(strip, tailOf(strip) + missing);
+    // tail as `alignToTab()`, 2.84.1: set from the range without it and capped), so paging to the end does not leave
+    // half a tab under the chevron.
+    const { offset, remaining } = offsets(strip);
+    const tail = target && delta - remaining > EPSILON ? tailFor(strip, offset + delta) : null;
+    if (tail) {
+      setTail(strip, tail);
     }
   } else {
     const hidden = spans.filter((span) => span.s < startReserve - EPSILON).reverse();
@@ -574,6 +629,21 @@ function observeSizes(strip: HTMLElement): void {
   });
 }
 
+/**
+ * 2.84.1: names each chevron after the way it scrolls the row in its writing direction ("Scroll tabs left" / "right"):
+ * the partial renders the left-to-right names, plus `data-nowo-ui-tabs-overflow-label-rtl` / `-ltr`. Same for `title`.
+ */
+export function labelButtons(root: HTMLElement): void {
+  const attr = isRtl(root) ? 'data-nowo-ui-tabs-overflow-label-rtl' : 'data-nowo-ui-tabs-overflow-label-ltr';
+  root.querySelectorAll<HTMLElement>(BUTTON).forEach((button) => {
+    const label = button.getAttribute(attr);
+    if (label) {
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+    }
+  });
+}
+
 /** First sight of a root: observe its sizes, show the current tab (no motion), sync. Later calls observe new tabs. */
 export function adopt(root: HTMLElement): void {
   const strip = stripOf(root);
@@ -583,6 +653,11 @@ export function adopt(root: HTMLElement): void {
   observeSizes(strip);
   if (!adopted.has(root)) {
     adopted.add(root);
+    labelButtons(root);
+    // 2.84.1: a row seen for the first time computes its own tail: one kept in a restored snapshot (Turbo cache) goes.
+    if (tailOf(strip) > 0) {
+      dropTail(strip);
+    }
     sync(root);
     const current = itemsOf(strip).find((item) => item.matches(CURRENT));
     if (current) {

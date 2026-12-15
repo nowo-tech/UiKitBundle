@@ -4501,14 +4501,14 @@ in a real Live Component app.
 | What | Behaviour |
 | --- | --- |
 | Row | One line (`flex-wrap: nowrap`), scrolls sideways; once the runtime runs the scrollbar is hidden (touch, trackpad and wheel-with-Shift still scroll it). Without the runtime the native scrollbar stays, so every tab stays reachable |
-| Buttons | `<button type="button">` before and after the `<nav>` ("Previous tabs" / "More tabs", key `tabs.overflow.previous` / `.next`, 7 locales). Rendered `hidden` and absolutely positioned over the row's edges, so showing or hiding them never moves the tabs. One shift can remain: with classic (non-overlay) scrollbars, an overflowing row loses its scrollbar's height when the runtime starts and hides it (overlay scrollbars — macOS, phones — have no height, so no shift) |
+| Buttons | `<button type="button">` before and after the `<nav>` ("Scroll tabs left" / "Scroll tabs right" as `aria-label` and `title`, keys `tabs.overflow.scroll_left` / `.scroll_right`, 7 locales; 2.84.1, before: "Previous tabs" / "More tabs"; each draws its own chevron pointing to its side). Rendered `hidden` and absolutely positioned over the row's edges, so showing or hiding them never moves the tabs. One shift can remain: with classic (non-overlay) scrollbars, an overflowing row loses its scrollbar's height when the runtime starts and hides it (overlay scrollbars — macOS, phones — have no height, so no shift) |
 | Visibility | A button shows only while tabs are hidden on its side, together with a fade on that edge (scroll-driven mask; without scroll-driven animations the runtime's `data-nowo-ui-tabs-overflow-start` / `-end` on the root drive it) |
 | Hover | Hovering a button with a mouse scrolls continuously toward its side; it stops when the pointer leaves, at the end (where the button hides), when the window loses focus or when the page is hidden |
 | Click / keyboard | Click, Enter or Space pages by whole tabs (2.83: the first tab cut or hidden on that side becomes the first / last visible one; about one visible width, 85 %, when no tab can be measured), smoothly; the buttons are in the Tab order |
-| Whole tabs (2.83) | The row has `scroll-snap-type: inline proximity` and its tabs `scroll-snap-align: start`, so it settles with a tab right after the start chevron (a swipe still moves freely). On load the current tab is shown and the row nudged to a tab boundary; when the last tab is current and the row has no room left the runtime leaves an empty tail after it (`--nowo-ui-tabs-overflow-tail`, set through the CSSOM, dropped when the row fits). Opt out of the snap: `--nowo-ui-tabs-overflow-snap: none` |
+| Whole tabs (2.83) | The row has `scroll-snap-type: inline proximity` and its tabs `scroll-snap-align: start`, so it settles with a tab right after the start chevron (a swipe still moves freely). On load the current tab is shown and the row nudged to a tab boundary; when the last tab is current and the row has no room left the runtime leaves an empty tail after it (`--nowo-ui-tabs-overflow-tail`, set through the CSSOM). 2.84.1: the tail is set (never added to a previous one) from the scroll range without it, is never wider than the tabs' own overflow (a row a few px too wide gets none: it rests at its end with only its first tab cut), and is dropped when the row fits or its overflow shrinks below it (resize), with the scroll position clamped. Opt out of the snap: `--nowo-ui-tabs-overflow-snap: none` |
 | Focus | A focused tab is scrolled into view on the next frame, instantly (WebKit's own focus reveal cancels a smooth scroll), clear of the button or the edge fade, whichever is wider (`scroll-padding-inline` uses the same max); the current tab (`aria-current="page"`) is scrolled into view, without motion, on load. A focused button that hides at the end gives the focus to the edge tab |
 | Reduced motion | `prefers-reduced-motion: reduce` (or `data-motion="reduce"` on `<html>` / `<body>`): no hover scroll, no smooth scroll — a click jumps |
-| RTL | The sides are logical: "Previous" is on the right and the chevrons flip |
+| RTL | The sides are logical: the start chevron is on the right and the chevrons flip; the runtime swaps the names ("Scroll tabs right" on the start one) from `data-nowo-ui-tabs-overflow-label-rtl` |
 
 It works for both levels (`level: primary` slot `tabs`, `level: secondary` slot `tabs_secondary`), with Bootstrap,
 Tailwind and the semantic classes, and with every `data-tab-style` (`icon` mode: the label tooltip is anchored to the
@@ -4516,9 +4516,9 @@ tab with CSS anchor positioning where supported, so the scrolling row does not c
 
 ```html
 <div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--primary mb-3" data-nowo-ui-tabs-overflow="scroll_buttons">
-  <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--start" data-nowo-ui-tabs-overflow-button="start" aria-label="Previous tabs" hidden>…</button>
+  <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--start" data-nowo-ui-tabs-overflow-button="start" aria-label="Scroll tabs left" title="Scroll tabs left" data-nowo-ui-tabs-overflow-label-ltr="Scroll tabs left" data-nowo-ui-tabs-overflow-label-rtl="Scroll tabs right" hidden>…</button>
   <nav class="nowo-ui-tabs nav nav-tabs" aria-label="Sections" data-nowo-ui-tabs-overflow-strip>…</nav>
-  <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--end" data-nowo-ui-tabs-overflow-button="end" aria-label="More tabs" hidden>…</button>
+  <button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--end" data-nowo-ui-tabs-overflow-button="end" aria-label="Scroll tabs right" title="Scroll tabs right" data-nowo-ui-tabs-overflow-label-ltr="Scroll tabs right" data-nowo-ui-tabs-overflow-label-rtl="Scroll tabs left" hidden>…</button>
 </div>
 ```
 

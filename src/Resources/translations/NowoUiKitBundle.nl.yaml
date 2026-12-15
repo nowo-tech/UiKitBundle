@@ -45,6 +45,8 @@ empty.default: Geen items gevonden.
 tabs.nav: Secties
 tabs.overflow.next: "Meer tabbladen"
 tabs.overflow.previous: "Vorige tabbladen"
+tabs.overflow.scroll_left: "Tabbladen naar links scrollen"
+tabs.overflow.scroll_right: "Tabbladen naar rechts scrollen"
 nav.aside: Navigatie
 nav.toggle_aside: Navigatie tonen of verbergen
 nav.sidebar_expand: Navigatie uitklappen
