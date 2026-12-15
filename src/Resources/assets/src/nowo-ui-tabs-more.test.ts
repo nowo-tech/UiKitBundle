@@ -194,13 +194,13 @@ describe('nowo-ui-tabs-more', () => {
       expect(observed).toContain(root);
       frames.run();
       expect(root.hasAttribute(more.MORE_READY)).toBe(true);
-      // 800px of tabs in 400 (320 with the 80px button): tab 6 stays; 3, 4 and 5 leave before it; 7 is clipped.
-      expect(tabs.filter((t) => t.hasAttribute(more.DISPLACED)).map((t) => t.id)).toEqual(['tab-3', 'tab-4', 'tab-5']);
+      // 800px of tabs in 400 (320 with the 80px button): tab 6 stays (it ends at 300 once 2–5 left); 7 is clipped.
+      expect(tabs.filter((t) => t.hasAttribute(more.DISPLACED)).map((t) => t.id)).toEqual(['tab-2', 'tab-3', 'tab-4', 'tab-5']);
       expect(tabs.filter((t) => t.hasAttribute(more.CLIPPED)).map((t) => t.id)).toEqual(['tab-7']);
       expect(tabs[6].hasAttribute(more.CLIPPED) || tabs[6].hasAttribute(more.DISPLACED)).toBe(false);
       expect(menu.hasAttribute(more.MORE_SHOWN)).toBe(true);
-      expect(menu.querySelector('[data-nowo-ui-tabs-more-count]')!.textContent).toBe('4');
-      expect(more.hiddenTabs(more.rowOf(root)!.strip).map((t) => t.id)).toEqual(['tab-3', 'tab-4', 'tab-5', 'tab-7']);
+      expect(menu.querySelector('[data-nowo-ui-tabs-more-count]')!.textContent).toBe('5');
+      expect(more.hiddenTabs(more.rowOf(root)!.strip).map((t) => t.id)).toEqual(['tab-2', 'tab-3', 'tab-4', 'tab-5', 'tab-7']);
     });
 
     it('a wider row takes the tabs back, hides the button and empties the count', () => {
@@ -332,7 +332,7 @@ describe('nowo-ui-tabs-more', () => {
       const gone = document.createElement('div');
       gone.innerHTML = MARKUP(0);
       const goneStrip = gone.querySelector('nav')!;
-      more.onMoreMutations([{ type: 'characterData', target: goneStrip.firstChild!.firstChild!, addedNodes: [] as unknown as NodeList, removedNodes: [] as unknown as NodeList } as unknown as MutationRecord]);
+      more.onMoreMutations([{ type: 'characterData', target: goneStrip.querySelector('a')!.firstChild!, addedNodes: [] as unknown as NodeList, removedNodes: [] as unknown as NodeList } as unknown as MutationRecord]);
       expect(observed).not.toContain(gone.firstElementChild);
     });
   });
@@ -350,14 +350,14 @@ describe('nowo-ui-tabs-more', () => {
       expect(list.children.length).toBe(0);
       openMenu(list);
       const links = [...list.querySelectorAll<HTMLAnchorElement>('a')];
-      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/t3', '/t4', '/t5', '/t7']);
+      expect(links.map((a) => a.getAttribute('href'))).toEqual(['/t2', '/t3', '/t4', '/t5', '/t7']);
       expect(links.every((a) => a.getAttribute('role') === 'menuitem' && a.getAttribute('tabindex') === '-1')).toBe(true);
       expect(links[0].className).toBe('nowo-ui-menu__item nowo-ui-tabs-more__item');
       // Host attributes travel; identity, state and test ids do not: one link per tab in the page, one aria-current.
       expect(links[0].getAttribute('data-turbo-frame')).toBe('main');
       expect(links.some((a) => a.hasAttribute('id') || a.hasAttribute('data-testid') || a.hasAttribute('aria-current') || a.hasAttribute(more.CLIPPED))).toBe(false);
       expect(document.querySelectorAll('[aria-current]').length).toBe(1);
-      expect(links[0].textContent).toBe('Tab 3');
+      expect(links[0].textContent).toBe('Tab 2');
       expect(button.getAttribute('aria-expanded')).toBe('true');
       button.focus();
       toggle(list, 'closed');
@@ -366,7 +366,10 @@ describe('nowo-ui-tabs-more', () => {
     });
 
     it('copies a tab icon and its label', () => {
-      const { list } = ready(7);
+      const m = mount(MARKUP(7), { room: 250, widths: Array(8).fill(100) });
+      more.adoptMore(m.root);
+      frames.run();
+      const { list } = m;
       openMenu(list);
       const icon = list.querySelector('a[href="/t1"] .nowo-ui-tabs__icon');
       expect(icon).not.toBeNull();
@@ -438,12 +441,12 @@ describe('nowo-ui-tabs-more', () => {
       openMenu(list);
       const items = [...list.querySelectorAll<HTMLElement>('a')];
       key(items[0], 'ArrowUp');
-      expect(document.activeElement).toBe(items[3]);
-      key(items[3], 'ArrowDown');
+      expect(document.activeElement).toBe(items[4]);
+      key(items[4], 'ArrowDown');
       expect(document.activeElement).toBe(items[0]);
       key(items[0], 'End');
-      expect(document.activeElement).toBe(items[3]);
-      key(items[3], 'Home');
+      expect(document.activeElement).toBe(items[4]);
+      key(items[4], 'Home');
       expect(document.activeElement).toBe(items[0]);
       expect(key(items[0], 'Tab').defaultPrevented).toBe(false);
     });
@@ -471,9 +474,9 @@ describe('nowo-ui-tabs-more', () => {
       openMenu(list);
       button.focus();
       list.querySelector<HTMLElement>('a')!.focus();
-      expect(list.children.length).toBe(4);
+      expect(list.children.length).toBe(5);
       document.body.click();
-      expect(list.children.length).toBe(4);
+      expect(list.children.length).toBe(5);
     });
 
     it('hover focuses the item under the pointer', () => {
@@ -495,7 +498,7 @@ describe('nowo-ui-tabs-more', () => {
       openMenu(list);
       more.scheduleMore(root);
       frames.run();
-      expect(list.children.length).toBe(4);
+      expect(list.children.length).toBe(5);
       l.room = 500;
       layout(root, l);
       more.scheduleMore(root);

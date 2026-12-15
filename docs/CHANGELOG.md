@@ -170,6 +170,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Planned **2.85.0** (stacked on the 2.84.1 fixes below).
+
+### Added
+
+- **Priority+ tab rows: `overflow: 'more'`** (Beacon request, replaces its interim `tab_more.ts`). The `tabs` partial option
+  `overflow: 'more'` (or `theme.tabs_overflow: more`, now a valid value; the optional `more_label` replaces the button's
+  label) keeps the tabs on one row and moves the ones that do not fit into a trailing **More** menu button (label, hidden
+  count, chevron; translation `tabs.more.label`, 7 locales). The current tab never leaves the row (the tabs before it go
+  first). The menu is a native `popover` with `role="menu"`, filled with links on `beforetoggle` and emptied on close, so
+  no tab link is in the page twice and there is never a second `aria-current`. WAI-ARIA keyboard: ArrowDown / Enter /
+  Space open on the first item, ArrowUp on the last, arrows (wrapping), Home / End, Escape (focus back to the button),
+  Tab and an outside click close it. Layout is measured once per frame (writes, one read pass, writes), on resize, DOM
+  changes and loaded fonts. On phones (`(max-width: 40rem), (pointer: coarse)`) and without the Popover API the row scrolls
+  sideways with the current tab in view. Same opt-in runtime `tabs-overflow`. The default overflow stays `none`: no
+  change without the option.
+- **Pointer-only tab hover tokens**: `--nowo-ui-tab-pointer-hover-text` / `--nowo-ui-tab-pointer-hover-bg`, applied only
+  under `(hover: hover)`. Unset, the tab hover is as before.
+- Demo `/demo/tabs-overflow` shows the `more` rows (primary, secondary, right to left); Playwright spec
+  `tabs-more.spec.ts` (1000 / 1900 / 390 px, keyboard, Escape, outside click, single `aria-current`, axe).
+
 ### Fixed
 
 - **Tab overflow rows (`overflow: 'scroll_buttons'`): the empty tail no longer hides tabs** (Beacon report 2026-12-15).

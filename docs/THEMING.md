@@ -318,6 +318,13 @@ Sortable headers (2.20, partial `sort_header`):
 | `--nowo-ui-tab-radius` | `0` |
 | `--nowo-ui-tab-hover-text` | `var(--nowo-ui-text)` |
 | `--nowo-ui-tab-hover-bg` | `var(--nowo-ui-tab-bg)` |
+| `--nowo-ui-tab-pointer-hover-text` *(2.85)* | `var(--nowo-ui-tab-hover-text)` (applies only under `(hover: hover)`: a touch screen keeps no hovered tab after a tap; set it alone for a text-only hover) |
+| `--nowo-ui-tab-pointer-hover-bg` *(2.85)* | `var(--nowo-ui-tab-hover-bg)` (same media gate) |
+| `--nowo-ui-tabs-more-button-border` *(2.85)* | `var(--nowo-ui-border-strong)` (the More button of `overflow: 'more'`) |
+| `--nowo-ui-tabs-more-button-bg` *(2.85)* | `var(--nowo-ui-surface)` |
+| `--nowo-ui-tabs-more-button-text` *(2.85)* | `var(--nowo-ui-text)` |
+| `--nowo-ui-tabs-more-button-radius` *(2.85)* | `var(--nowo-ui-radius)` |
+| `--nowo-ui-tabs-more-button-hover-bg` *(2.85)* | `var(--nowo-ui-surface-muted)` |
 | `--nowo-ui-tab-active-text` | `var(--nowo-ui-text)` |
 | `--nowo-ui-tab-active-bg` | `var(--nowo-ui-tab-bg)` |
 | `--nowo-ui-tab-active-border` | `var(--nowo-ui-primary)` (2px bottom border) |

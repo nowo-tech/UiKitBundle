@@ -4532,6 +4532,31 @@ default `--bs-border-radius`); a host whose Bootstrap theme changes `--bs-border
 (`--nowo-ui-tabs-overflow-button-radius: var(--bs-border-radius)`). Colours, sizes and the fade width are tokens:
 [THEMING](THEMING.md#tabs).
 
+### Priority+ rows: `overflow: 'more'` (2.85)
+
+The tabs stay on one row; the ones that do not fit move into a trailing **More** menu button:
+
+```twig
+{{ include(nowo_ui_partial('tabs'), {items: items, overflow: 'more'}) }}            {# or theme.tabs_overflow: more #}
+{{ include(nowo_ui_partial('tabs'), {items: items, overflow: 'more', more_label: 'More sections'|trans}) }}
+```
+
+Same runtime (`tabs-overflow`, loaded by the `scripts` partial with the theme default, or merged into `script_names` for
+the partial option). Markup: `<div class="nowo-ui-tabs-more" data-nowo-ui-tabs-more>` around the `<nav data-nowo-ui-tabs-more-strip>`
+and a `data-nowo-ui-tabs-more-menu` with a `<button popovertarget aria-haspopup="menu">` (label, count, chevron) and an
+empty `popover` `role="menu"` panel.
+
+| What | Behaviour |
+| --- | --- |
+| Row | Tabs that do not fit are hidden with `visibility` (out of the focus order) and listed in the menu; the current tab never leaves the row (the tabs before it are displaced first); tabs are never reordered. The button shows only while a tab is hidden |
+| Menu | Filled with links when it opens (`beforetoggle`), emptied when it closes: no link twice, one `aria-current`. Host `data-*` attributes of a tab (e.g. `data-turbo-frame`) are copied; ids and `data-testid` are not |
+| Keyboard | ArrowDown / Enter / Space open on the first item, ArrowUp on the last; arrows wrap, Home / End; Escape closes and returns focus to the button; Tab and an outside click close it; hover focuses an item |
+| Measuring | One read pass per frame for the rows that changed (no layout thrash); ResizeObserver, MutationObserver, fonts loaded, phone-query change |
+| Phones | `(max-width: 40rem), (pointer: coarse)` or no Popover API: the row scrolls sideways with the current tab in view (no button) |
+
+Tokens: `--nowo-ui-tabs-more-button-border` / `-bg` / `-hover-bg` / `-text` / `-radius` ([THEMING](THEMING.md#tabs)). Pointer-only hover
+for every tab row: `--nowo-ui-tab-pointer-hover-text` / `-bg` (under `(hover: hover)`).
+
 ## Overriding templates (REQ-TWIG-001)
 
 Place a file at:
