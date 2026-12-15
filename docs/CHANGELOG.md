@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.84.1] - 2026-12-15](#2841---2026-12-15)
 - [[2.84.0] - 2026-12-15](#2840---2026-12-15)
 - [[2.83.0] - 2026-12-13](#2830---2026-12-13)
 - [[2.82.0] - 2026-12-03](#2820---2026-12-03)
@@ -170,7 +171,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Planned **2.85.0** (stacked on the 2.84.1 fixes below).
+Planned **2.85.0** (on top of 2.84.1).
 
 ### Added
 
@@ -205,6 +206,11 @@ Planned **2.85.0** (stacked on the 2.84.1 fixes below).
 
 - **Priority+ rows on phones**: the scrolling fallback aligns the current tab's start (its scroll-snap point), so the
   proximity snap no longer pulls it back and leaves it cut off at 390 px.
+
+## [2.84.1] - 2026-12-15
+
+### Fixed
+
 - **Tab overflow rows (`overflow: 'scroll_buttons'`): the empty tail no longer hides tabs** (Beacon report 2026-12-15).
   2.83 left an empty tail after the last tab so a whole tab could start right after the start chevron, sized only by
   that alignment and kept while the row overflowed at all: a row 21 px too wide got an 86 px tail and showed the
@@ -3870,7 +3876,7 @@ Supersedes 1.17.3: same runtime code and CSS, release gate hardened so the tagge
 - **Twig namespace** `NowoUiKitBundle` with application override path support (REQ-TWIG-001/002).
 - Kitchen sink demo template and minimal Symfony 8 demo under `demo/symfony8`.
 
-[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.84.0...HEAD
+[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.84.1...HEAD
 [1.10.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.4...v1.10.0
 [1.8.4]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.3...v1.8.4
 [1.4.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.3.0...v1.4.0
