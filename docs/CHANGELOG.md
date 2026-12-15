@@ -169,6 +169,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Host header actions slot contract** (Beacon spec 284): `Nowo\UiKitBundle\HeaderSlot\HeaderActionsProviderInterface::actions(string $subjectType, string $subjectId, ?UserInterface $viewer): iterable<Action>` (autoconfigured, tag `nowo_ui_kit.header_actions_provider`), `HeaderActionsRegistry` (collects every provider, no memoisation), the Twig function `nowo_ui_header_slot_actions()` and the `header_slot` partial (renders nothing without actions; escaped; an `href` / `fallbackHref` with an unsafe scheme is dropped; empty block `nowo_ui_header_slot_extra`). Bundles do not filter, the host decides visibility; each consuming kit owns its subject type constants. `symfony/security-core` is only suggested (viewer `null` without it). See `docs/HEADER_SLOT.md`.
+
 ### Changed
 
 - **Cally 0.10 for the date-range peer**: the peer maps `firstDayOfWeek` `0` (Sunday) to the ISO value `7` that Cally 0.10 expects (`0` is deprecated there); the optional `cally` peer range is now `^0.10.0`. Dev tooling: lucide 1.89.0, vite 8.4.2.

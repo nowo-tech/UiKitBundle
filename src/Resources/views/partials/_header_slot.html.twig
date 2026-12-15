@@ -1,0 +1,27 @@
+{#
+  Host header actions slot (2.84, theme partial `header_slot`): the actions the tagged
+  Nowo\UiKitBundle\HeaderSlot\HeaderActionsProviderInterface services contribute for one record, as toolbar buttons
+  (partial `action`; labels, hrefs and attributes are escaped, an unsafe href scheme is dropped). Renders nothing
+  without actions. The host decides visibility; bundles never filter.
+
+  Required:
+    - subject_type: namespaced subject type owned by the consuming kit (e.g. TaskBoardHeaderSubjects::TASK)
+    - subject_id: record id (string or int)
+  Optional:
+    - actions: list of View\Action replacing the providers' answer (a kit that already collected them)
+    - attr: extra root attributes (no on*), bundle, nowo_ui_page_type
+  Slots: header_actions (root, shared with the split page header). Root hook: data-nowo-ui-header-slot.
+  Block `nowo_ui_header_slot_extra` (empty): override it in a host template that `{% extends %}` / `{% embed %}`s this
+  partial to add markup next to the actions (printed only when there is at least one action).
+#}
+{%- set _b = bundle|default(null) -%}
+{%- set _pt = nowo_ui_page_type|default(null) -%}
+{%- set _actions = actions is defined and actions is not null ? actions : nowo_ui_header_slot_actions(subject_type, subject_id) -%}
+{%- if _actions is not empty -%}
+    <div class="{{ nowo_ui_class('header_actions', _b) }}{{ (attr.class ?? false) ? ' ' ~ attr.class }}" data-nowo-ui-header-slot data-nowo-ui-header-slot-subject="{{ subject_type }}"{{ nowo_ui_attrs('header_actions', _b) }}{{ nowo_ui_html_attrs(nowo_ui_attrs_without_class(attr|default({}))) }}>
+        {%- for action in _actions -%}
+            {{ include(nowo_ui_partial('action', _b), {action: action, context: 'toolbar', bundle: _b, nowo_ui_page_type: _pt}, false) }}
+        {%- endfor -%}
+        {%- block nowo_ui_header_slot_extra %}{% endblock -%}
+    </div>
+{%- endif -%}

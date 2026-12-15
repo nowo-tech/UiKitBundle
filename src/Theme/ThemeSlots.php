@@ -749,6 +749,7 @@ final class ThemeSlots
         'header_actions' => '@NowoUiKitBundle/partials/_header_actions.html.twig',
         'header_context' => '@NowoUiKitBundle/partials/_header_context.html.twig',
         'header_crumbs' => '@NowoUiKitBundle/partials/_header_crumbs.html.twig',
+        'header_slot' => '@NowoUiKitBundle/partials/_header_slot.html.twig',
         'keyset_pager' => '@NowoUiKitBundle/partials/_keyset_pager.html.twig',
         'list_filters' => '@NowoUiKitBundle/page/_list_filters.html.twig',
         'listing_cells' => '@NowoUiKitBundle/partials/_listing_cells.html.twig',
