@@ -195,6 +195,8 @@ final class TabsOverflow280Test extends TestCase
         $on = $render(['names' => null], ['tabs_overflow' => 'scroll_buttons']);
         self::assertSame(1, substr_count($on, $runtime));
         self::assertSame(\count(ThemeSlots::SCRIPTS) + 1, substr_count($on, '<script '));
+        $more = $render(['names' => null], ['tabs_overflow' => 'more']);
+        self::assertSame(1, substr_count($more, $runtime), '2.85: more loads the same runtime');
         self::assertSame(1, substr_count($render(['names' => ['tabs-overflow']], ['tabs_overflow' => 'scroll_buttons']), $runtime));
         self::assertSame(1, substr_count($render(['names' => ['tabs-overflow']]), $runtime));
         self::assertFileExists(PageContractTwig::root().'/src/Resources/public/js/nowo-ui-tabs-overflow.js');
@@ -205,13 +207,14 @@ final class TabsOverflow280Test extends TestCase
         self::assertSame('none', (new Theme())->tabsOverflow());
         self::assertSame('none', Theme::fromConfig('bootstrap5', [])->tabsOverflow());
         self::assertSame('scroll_buttons', Theme::fromConfig('bootstrap5', ['tabs_overflow' => 'scroll_buttons'])->tabsOverflow());
-        self::assertSame(['none', 'scroll_buttons'], Theme::TABS_OVERFLOWS);
+        self::assertSame('more', Theme::fromConfig('bootstrap5', ['tabs_overflow' => 'more'])->tabsOverflow());
+        self::assertSame(['none', 'scroll_buttons', 'more'], Theme::TABS_OVERFLOWS);
     }
 
     public function testThemeRejectsUnknownValues(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid UiKit theme tabs_overflow "menu"');
+        $this->expectExceptionMessage('Invalid UiKit theme tabs_overflow "menu": use "none", "scroll_buttons" or "more".');
         new Theme(tabsOverflow: 'menu');
     }
 
@@ -235,9 +238,119 @@ final class TabsOverflow280Test extends TestCase
 
         self::assertSame('none', $process([])['theme']['tabs_overflow']);
         self::assertSame('scroll_buttons', $process(['theme' => ['tabs_overflow' => 'scroll_buttons']])['theme']['tabs_overflow']);
+        self::assertSame('more', $process(['theme' => ['tabs_overflow' => 'more']])['theme']['tabs_overflow']);
 
         $this->expectException(InvalidConfigurationException::class);
         $process(['theme' => ['tabs_overflow' => 'wrap']]);
+    }
+
+    public function testMoreWrapsTheNavAndAddsTheMenuButton(): void
+    {
+        $html = PageContractTwig::create()->render(self::PARTIAL, ['overflow' => 'more', 'items' => [
+            ['label' => 'Overview', 'href' => '/o', 'current' => true],
+            ['label' => 'Members', 'href' => '/m'],
+        ]]);
+        $c = new Crawler($html);
+
+        $root = $c->filter('div.nowo-ui-tabs-more');
+        self::assertCount(1, $root);
+        self::assertNotNull($root->attr('data-nowo-ui-tabs-more'));
+        self::assertSame('nowo-ui-tabs-more nowo-ui-tabs-more--primary mb-3', $root->attr('class'));
+        self::assertSame(['nav', 'div'], $root->children()->each(static fn (Crawler $n): string => $n->nodeName()));
+
+        $nav = $root->filter('nav');
+        self::assertNotNull($nav->attr('data-nowo-ui-tabs-more-strip'));
+        self::assertSame('nowo-ui-tabs nav nav-tabs', $nav->attr('class'));
+        self::assertCount(2, $nav->filter('a'));
+        self::assertSame('page', $nav->filter('a')->first()->attr('aria-current'));
+        self::assertCount(0, $nav->filter('button'), 'the button is outside the tab row');
+
+        $menu = $root->filter('[data-nowo-ui-tabs-more-menu]');
+        self::assertCount(1, $menu);
+        $button = $menu->filter('button[data-nowo-ui-tabs-more-button]');
+        self::assertSame('button', $button->attr('type'));
+        self::assertSame('menu', $button->attr('aria-haspopup'));
+        self::assertSame('false', $button->attr('aria-expanded'));
+        self::assertSame('More', $button->filter('.nowo-ui-tabs-more__label')->text());
+        self::assertCount(1, $button->filter('[data-nowo-ui-tabs-more-count]'));
+        self::assertSame('true', $button->filter('svg')->attr('aria-hidden'));
+
+        $panel = $menu->filter('[data-nowo-ui-tabs-more-list]');
+        self::assertSame('menu', $panel->attr('role'));
+        self::assertNotNull($panel->attr('popover'));
+        self::assertSame('', trim($panel->html()), 'empty until the runtime opens it');
+        // 2.85 (ZKJ-4): no ids; the runtime wires the button to its panel. Same output on every render.
+        self::assertNull($panel->attr('id'));
+        self::assertNull($button->attr('id'));
+        self::assertNull($button->attr('popovertarget'));
+        self::assertSame('More', $panel->attr('aria-label'));
+        self::assertStringNotContainsString(' id=', $html);
+        self::assertSame($html, PageContractTwig::create()->render(self::PARTIAL, ['overflow' => 'more', 'items' => [
+            ['label' => 'Overview', 'href' => '/o', 'current' => true],
+            ['label' => 'Members', 'href' => '/m'],
+        ]]));
+        // ZKJ-8: the count has a visually hidden meaning.
+        self::assertSame('hidden tabs', $button->filter('.visually-hidden')->text());
+
+        self::assertStringNotContainsString('nowo-ui-tabs-overflow', $html);
+        self::assertDoesNotMatchRegularExpression('/\son[a-z]+=|\sstyle=|<script/i', $html);
+    }
+
+    public function testMoreSecondaryLevelSemanticMarginAndCustomLabel(): void
+    {
+        $items = [['label' => 'Overview', 'href' => '/o', 'current' => true]];
+        $c = new Crawler(PageContractTwig::create([], [], 'foundation')->render(self::PARTIAL, ['overflow' => 'more', 'level' => 'secondary', 'more_label' => 'Mas', 'items' => $items]));
+
+        self::assertSame('nowo-ui-tabs-more nowo-ui-tabs-more--secondary nowo-ui-tabs-more--spaced', $c->filter('.nowo-ui-tabs-more')->attr('class'));
+        self::assertStringContainsString('nowo-ui-tabs--secondary', (string) $c->filter('nav')->attr('class'));
+        self::assertSame('Mas', $c->filter('.nowo-ui-tabs-more__label')->text());
+
+        $c = new Crawler(PageContractTwig::create()->render(self::PARTIAL, ['overflow' => 'more', 'items' => $items, 'attr' => ['class' => 'md:mb-5 mt-2']]));
+        self::assertSame('nowo-ui-tabs nav nav-tabs mt-2', $c->filter('nav')->attr('class'));
+        self::assertSame('nowo-ui-tabs-more nowo-ui-tabs-more--primary mb-3 md:mb-5', $c->filter('.nowo-ui-tabs-more')->attr('class'));
+    }
+
+    public function testThemeDefaultMoreAppliesAndThePartialOptionWins(): void
+    {
+        $twig = PageContractTwig::create([], ['tabs_overflow' => 'more']);
+        $items = [['label' => 'A', 'href' => '/a', 'current' => true]];
+        self::assertCount(1, (new Crawler($twig->render(self::PARTIAL, ['items' => $items])))->filter('.nowo-ui-tabs-more'));
+        self::assertCount(0, (new Crawler($twig->render(self::PARTIAL, ['items' => $items, 'overflow' => 'none'])))->filter('.nowo-ui-tabs-more'));
+        self::assertCount(1, (new Crawler($twig->render(self::PARTIAL, ['items' => $items, 'overflow' => 'scroll_buttons'])))->filter('.nowo-ui-tabs-overflow'));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function moreLabels(): iterable
+    {
+        yield 'en' => ['en', 'More'];
+        yield 'es' => ['es', 'Más'];
+        yield 'fr' => ['fr', 'Plus'];
+        yield 'de' => ['de', 'Mehr'];
+        yield 'it' => ['it', 'Altro'];
+        yield 'nl' => ['nl', 'Meer'];
+        yield 'pt' => ['pt', 'Mais'];
+    }
+
+    #[DataProvider('moreLabels')]
+    public function testMoreLabelIsTranslated(string $locale, string $label): void
+    {
+        $html = PageContractTwig::create(locale: $locale)->render(self::PARTIAL, ['overflow' => 'more', 'items' => [['label' => 'A', 'href' => '/a']]]);
+
+        self::assertSame($label, (new Crawler($html))->filter('.nowo-ui-tabs-more__label')->text());
+        self::assertSame($label, (new Crawler($html))->filter('[data-nowo-ui-tabs-more-list]')->attr('aria-label'));
+    }
+
+    public function testStylesheetsCarryThePriorityPlusRules(): void
+    {
+        foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
+            $css = (string) file_get_contents(PageContractTwig::root().'/src/Resources/public/css/'.$file);
+            self::assertStringContainsString('[data-nowo-ui-tabs-more-clipped]', $css, $file);
+            self::assertStringContainsString('[data-nowo-ui-tabs-more-displaced]', $css, $file);
+            self::assertStringContainsString('[data-nowo-ui-tabs-more-shown]', $css, $file);
+            // ZKJ-3: every hover rule is gated on real pointers and honours the pointer tokens (pill rows included).
+            self::assertStringContainsString('@media (hover: hover) {', $css, $file);
+            self::assertStringContainsString('var(--nowo-ui-tab-pointer-hover-bg, var(--nowo-ui-tab-pill-hover-bg', $css, $file);
+        }
     }
 
     public function testStylesheetsCarryTheOverflowRules(): void

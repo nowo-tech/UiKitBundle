@@ -318,6 +318,13 @@ Sortable headers (2.20, partial `sort_header`):
 | `--nowo-ui-tab-radius` | `0` |
 | `--nowo-ui-tab-hover-text` | `var(--nowo-ui-text)` |
 | `--nowo-ui-tab-hover-bg` | `var(--nowo-ui-tab-bg)` |
+| `--nowo-ui-tab-pointer-hover-text` *(2.85)* | `var(--nowo-ui-tab-hover-text)` (applies under `(hover: hover)` only, like every tab hover since 2.85: a touch screen keeps no hovered tab after a tap) |
+| `--nowo-ui-tab-pointer-hover-bg` *(2.85)* | `var(--nowo-ui-tab-hover-bg)`; on pill (secondary) rows `var(--nowo-ui-tab-pill-hover-bg)`. Wins over both. `transparent` gives a text-only hover on every level (the default underline rows already hover text only) |
+| `--nowo-ui-tabs-more-button-border` *(2.85)* | `var(--nowo-ui-border-strong)` (the More button of `overflow: 'more'`) |
+| `--nowo-ui-tabs-more-button-bg` *(2.85)* | `var(--nowo-ui-surface)` |
+| `--nowo-ui-tabs-more-button-text` *(2.85)* | `var(--nowo-ui-text)` |
+| `--nowo-ui-tabs-more-button-radius` *(2.85)* | `var(--nowo-ui-radius)` |
+| `--nowo-ui-tabs-more-button-hover-bg` *(2.85)* | `var(--nowo-ui-surface-muted)` |
 | `--nowo-ui-tab-active-text` | `var(--nowo-ui-text)` |
 | `--nowo-ui-tab-active-bg` | `var(--nowo-ui-tab-bg)` |
 | `--nowo-ui-tab-active-border` | `var(--nowo-ui-primary)` (2px bottom border) |
