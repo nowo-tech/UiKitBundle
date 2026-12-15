@@ -192,7 +192,9 @@
 
 From **2.83.0**: `composer update nowo-tech/ui-kit-bundle`. No breaking change. New: the host header actions slot
 (`HeaderActionsProviderInterface`, `header_slot` partial, `docs/HEADER_SLOT.md`); a host that does not use it changes
-nothing. `symfony/security-core` is not required (suggested): without it the slot's viewer is `null`.
+nothing. `symfony/security-core` (and `symfony/security-bundle` for the token storage) is not required (suggested): without
+them the slot's viewer is `null`. Include `header_slot` with `false` (or `only`); its options are `slot_actions` and
+`slot_attr`.
 
 ## To 2.83.0
 

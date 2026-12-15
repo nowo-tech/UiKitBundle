@@ -21,10 +21,12 @@ by tag, aggregated by `HeaderActionsRegistry`, rendered by the `header_slot` par
   toolbar buttons, escaped.
 - **US-2** — Given no provider answers, nothing is rendered (no wrapper).
 - **US-3** — Given an action with a `javascript:` href, it is dropped; relative, http(s) and mailto pass.
+- **US-5** — Given an action with `visible` false, a `style` / `srcdoc` attribute or a script-running URL attribute, it is dropped; with nothing left no wrapper is printed.
+- **US-6** — Given a page variable `actions` / `attr` / `bundle` in the outer context, the partial ignores it (options are `slot_actions` / `slot_attr`; given `slot_actions` are filtered like providers').
 - **US-4** — Given two requests with different viewers, each provider call gets that request's user (no memoisation).
 
 ## Requirements
 
 - Bundles do not filter: the host decides visibility; the viewer is the authenticated user (null when anonymous).
 - Subject types are owned by the consuming kits as namespaced string constants; UiKit defines none.
-- Worker-safe: no state, no memoisation. No BC break; `symfony/security-core` is only suggested (require-dev); the viewer is null without it.
+- Worker-safe: no state, no memoisation. No BC break; `symfony/security-core` is only suggested (require-dev); the viewer is null without it (suggest text mentions `symfony/security-bundle`).

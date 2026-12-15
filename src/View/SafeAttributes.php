@@ -51,13 +51,22 @@ final class SafeAttributes
             if (!\is_scalar($value) || false === $value || \in_array($lower, $reserved, true)) {
                 continue;
             }
-            if (\is_string($value) && 1 === preg_match(self::URL_ATTRIBUTE, $lower) && SafeHref::runsScript($value)) {
+            if (\is_string($value) && self::isUrlAttribute($lower) && SafeHref::runsScript($value)) {
                 continue;
             }
             $safe['class' === $lower ? 'class' : $name] = $value;
         }
 
         return $safe;
+    }
+
+    /**
+     * Whether an attribute name (any case) holds a URL, so its value is checked for a script scheme (2.84, shared with
+     * the header actions slot).
+     */
+    public static function isUrlAttribute(string $name): bool
+    {
+        return 1 === preg_match(self::URL_ATTRIBUTE, strtolower($name));
     }
 
     /**

@@ -52,14 +52,20 @@ strings, prefixed with the kit (`crm_`, `invoice`…) so two kits never collide.
 In a kit template (or any host template):
 
 ```twig
-{{ include(nowo_ui_partial('header_slot'), {subject_type: constant('Acme\\CrmKit\\CrmKitHeaderSubjects::CONTACT'), subject_id: contact.id}) }}
+{{ include(nowo_ui_partial('header_slot'), {subject_type: constant('Acme\\CrmKit\\CrmKitHeaderSubjects::CONTACT'), subject_id: contact.id}, false) }}
 ```
+
+Always pass `false` (no outer context) or use `{% include ... only %}`, like the other UiKit partials: the page's own
+variables (`actions`, `attr`...) must not reach the slot. The partial only reads the options below.
 
 - `nowo_ui_header_slot_actions(subject_type, subject_id)` returns the actions for the current viewer; the `header_slot`
   partial renders them as toolbar buttons (the `action` partial, shared `header_actions` slot class, root hook
   `data-nowo-ui-header-slot`).
 - **Nothing is rendered without actions** (no wrapper element).
-- Options: `actions` (a kit that already collected them), `attr`, `bundle`, `nowo_ui_page_type`.
+- Options: `slot_actions` (a kit that already collected them; filtered like the providers' answer), `slot_attr` (root
+  attributes), `bundle`, `nowo_ui_page_type` (standard UiKit partial options). The generic names `actions` and `attr`
+  are **not** read (they would collide with the page's own variables).
+- `nowo_ui_header_slot_filter(actions)` is the same filter as a Twig function, for a kit that renders the actions itself.
 - The partial has an empty block `nowo_ui_header_slot_extra` (printed only when there are actions); a host template
   that `{% embed %}`s or extends the partial overrides it to add markup next to the actions. A host may also override
   the whole partial through `theme.partials.header_slot`.
@@ -107,10 +113,17 @@ With autoconfiguration (default `services.yaml`) this is all that is needed: the
 - Labels, hrefs and attributes are HTML-escaped by Twig. An action whose `href` or `fallbackHref` has an unsafe scheme
   is dropped: only relative URLs (paths, `?query`, `#fragment`), `http`, `https` and `mailto` pass (same rule as
   `nowo_ui_safe_href`, `Shell\SafeHref`). `Action` itself rejects `on*` attributes.
+- An action is also dropped when it has a `style` or `srcdoc` attribute, or a URL-like attribute (`formaction`,
+  `data-nowo-ui-dialog-src`, any `*href` / `*src` / `*action`, the list of `View\SafeAttributes`) whose value runs
+  script (`javascript:`, `vbscript:`, `data:`, `blob:`). An action with `visible` false is dropped before the
+  emptiness check, so no wrapper is printed when nothing is visible.
+- The same filter applies to `slot_actions` (the partial calls `nowo_ui_header_slot_filter()`); anything that is not an
+  `Action` throws `InvalidArgumentException`.
 - **Kits must render through the partial or the Twig function.** The scheme filter lives in the Twig layer
   (`nowo_ui_header_slot_actions()` / the `header_slot` partial). A kit that calls `HeaderActionsRegistry` directly gets
   the provider's actions unfiltered and must apply `Shell\SafeHref::isSafe()` to `href` and `fallbackHref` itself.
-- `symfony/security-core` is optional: without it (or without a firewall) the viewer is `null`. The interface keeps its
+- `symfony/security-core` (the interface's `UserInterface`; `symfony/security-bundle` provides the token storage and
+  firewall) is optional: without it (or without a firewall) the viewer is `null`. The interface keeps its
   `?UserInterface` type hint (PHP only resolves it when a user object is passed); a host that implements a provider
   already has the security component.
 - Non-GET actions keep the `Action` rules (CSRF token or CSRF-only form, confirm dialog).

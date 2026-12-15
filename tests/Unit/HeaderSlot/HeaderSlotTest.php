@@ -65,6 +65,7 @@ final class HeaderSlotTest extends TestCase
         $extension = new HeaderSlotExtension(new HeaderActionsRegistry([$provider]), $tokens);
 
         self::assertSame('nowo_ui_header_slot_actions', $extension->getFunctions()[0]->getName());
+        self::assertSame('nowo_ui_header_slot_filter', $extension->getFunctions()[1]->getName());
 
         self::assertSame(['Ok', 'Mail', 'Dialog'], array_map(static fn (Action $x): mixed => $x->label, $extension->actions('task', 5)));
         self::assertNull($seen[0][2]);
@@ -112,8 +113,8 @@ final class HeaderSlotTest extends TestCase
     public function testPartialTakesGivenActionsAttrAndTheEmptyExtraBlock(): void
     {
         $twig = $this->twig(new HeaderSlotExtension(new HeaderActionsRegistry()), [
-            'given' => "{% include nowo_ui_partial('header_slot') with {subject_type: 'task', subject_id: '1', actions: [a], attr: {class: 'x', 'data-k': 'v'}} only %}",
-            'host' => "{% embed '@NowoUiKitBundle/partials/_header_slot.html.twig' with {subject_type: 'task', subject_id: '1', actions: a is null ? null : [a]} %}{% block nowo_ui_header_slot_extra %}<i>host</i>{% endblock %}{% endembed %}",
+            'given' => "{% include nowo_ui_partial('header_slot') with {subject_type: 'task', subject_id: '1', slot_actions: [a], slot_attr: {class: 'x', 'data-k': 'v'}} only %}",
+            'host' => "{% embed '@NowoUiKitBundle/partials/_header_slot.html.twig' with {subject_type: 'task', subject_id: '1', slot_actions: a is null ? null : [a]} %}{% block nowo_ui_header_slot_extra %}<i>host</i>{% endblock %}{% endembed %}",
         ]);
 
         $html = $twig->render('given', ['a' => new Action('custom', 'Share', '/s')]);
@@ -125,6 +126,55 @@ final class HeaderSlotTest extends TestCase
         self::assertStringContainsString('<i>host</i>', $twig->render('host', ['a' => new Action('custom', 'Share', '/s')]));
         // the block is not printed without actions
         self::assertSame('', trim($twig->render('host', ['a' => null])));
+    }
+
+    public function testOuterContextIsIgnoredAndGivenActionsAreFiltered(): void
+    {
+        $seen = [];
+        $provider = new RecordingProvider($seen, [new Action('custom', 'FromProvider', '/p')]);
+        $twig = $this->twig(new HeaderSlotExtension(new HeaderActionsRegistry([$provider])), [
+            'leak' => "{% include nowo_ui_partial('header_slot') with {subject_type: 'task', subject_id: '1'} %}",
+            'given' => "{% include nowo_ui_partial('header_slot') with {subject_type: 'task', subject_id: '1', slot_actions: given} only %}",
+        ]);
+
+        $html = $twig->render('leak', [
+            'actions' => [new Action('custom', 'Leaked', 'javascript:alert(1)')],
+            'attr' => ['class' => 'leak-class', 'data-leak' => '1'],
+            'bundle' => null,
+        ]);
+        self::assertStringContainsString('FromProvider', $html);
+        self::assertStringNotContainsString('Leaked', $html);
+        self::assertStringNotContainsString('javascript:', $html);
+        self::assertStringNotContainsString('leak-class', $html);
+        self::assertStringNotContainsString('data-leak', $html);
+
+        $html = $twig->render('given', ['given' => [new Action('custom', 'Ok', '/ok'), new Action('custom', 'Evil', 'javascript:alert(1)'), new Action('custom', 'Hidden', '/h', visible: false)]]);
+        self::assertStringContainsString('Ok', $html);
+        self::assertStringNotContainsString('Evil', $html);
+        self::assertStringNotContainsString('Hidden', $html);
+        self::assertStringNotContainsString('javascript:', $html);
+
+        // nothing visible or safe: no wrapper
+        self::assertSame('', trim($twig->render('given', ['given' => [new Action('custom', 'Hidden', '/h', visible: false)]])));
+    }
+
+    public function testFilterDropsUnsafeAttributesInvisibleActionsAndNonActions(): void
+    {
+        $extension = new HeaderSlotExtension(new HeaderActionsRegistry());
+        $actions = $extension->filter([
+            new Action('custom', 'Ok', '/ok', attributes: ['data-nowo-ui-dialog-src' => '/dialog', 'data-title' => 'JavaScript: the good parts', 'data-n' => 3, 'data-off' => null]),
+            new Action('custom', 'FormAction', '/a', attributes: ['formaction' => 'javascript:alert(1)']),
+            new Action('custom', 'DialogSrc', '/b', attributes: ['data-nowo-ui-dialog-src' => ' JaVa	script:alert(1)']),
+            new Action('custom', 'Nested', '/c', attributes: ['data-next-href-value' => 'data:text/html,x']),
+            new Action('custom', 'Style', '/d', attributes: ['style' => 'color:red']),
+            new Action('custom', 'Srcdoc', '/e', attributes: ['SRCDOC' => '<b>']),
+            new Action('custom', 'Invisible', '/f', visible: false),
+        ]);
+
+        self::assertSame(['Ok'], array_map(static fn (Action $x): mixed => $x->label, $actions));
+
+        $this->expectException(InvalidArgumentException::class);
+        $extension->filter(['<b>x</b>']);
     }
 
     public function testServicesAreWired(): void
