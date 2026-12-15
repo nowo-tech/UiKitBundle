@@ -2,7 +2,7 @@
 
 ## Table of contents
 
-- [Unreleased](#unreleased)
+- [To 2.86.0](#to-2860)
 - [To 2.84.1](#to-2841)
 - [To 2.84.0](#to-2840)
 - [To 2.83.0](#to-2830)
@@ -190,7 +190,7 @@
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
 
-## Unreleased
+## To 2.86.0
 
 `composer update nowo-tech/ui-kit-bundle`. No breaking change: every new behaviour is off by default and the default
 markup is byte-identical.
