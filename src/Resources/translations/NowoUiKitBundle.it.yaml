@@ -47,6 +47,7 @@ tabs.overflow.next: "Altre schede"
 tabs.overflow.previous: "Schede precedenti"
 tabs.overflow.scroll_left: "Scorri le schede a sinistra"
 tabs.overflow.scroll_right: "Scorri le schede a destra"
+tabs.more.label: "Altro"
 nav.aside: Navigazione
 nav.toggle_aside: Mostra o nascondi navigazione
 nav.sidebar_expand: Espandi navigazione

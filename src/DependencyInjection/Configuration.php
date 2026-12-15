@@ -799,7 +799,7 @@ final class Configuration implements ConfigurationInterface
             ->enumNode('tabs_overflow')
                 ->values(Theme::TABS_OVERFLOWS)
                 ->defaultValue('none')
-                ->info('2.80: default overflow handling of the `tabs` partial (both levels, page header area nav included). none (default) = the 2.79 markup, byte for byte (tabs wrap); scroll_buttons = one row that scrolls sideways (hidden scrollbar, swipe kept), a chevron button and an edge fade on each side that has hidden tabs (hover scrolls, click pages). Loads the opt-in tabs-overflow runtime through the scripts partial. The partial option `overflow` wins.')
+                ->info('2.80: default overflow handling of the `tabs` partial (both levels, page header area nav included). none (default) = the 2.79 markup, byte for byte (tabs wrap); scroll_buttons = one row that scrolls sideways (hidden scrollbar, swipe kept), a chevron button and an edge fade on each side that has hidden tabs (hover scrolls, click pages); more (2.85) = priority+, one row whose tabs that do not fit move into a trailing More menu button (chevron + hidden count; the current tab always stays in the row; phones scroll the row instead). Loads the opt-in tabs-overflow runtime through the scripts partial. The partial option `overflow` wins.')
             ->end()
             ->booleanNode('popover_menus')
                 ->defaultFalse()

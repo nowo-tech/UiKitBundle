@@ -47,6 +47,7 @@ tabs.overflow.next: "Más pestañas"
 tabs.overflow.previous: "Pestañas anteriores"
 tabs.overflow.scroll_left: "Desplazar pestañas a la izquierda"
 tabs.overflow.scroll_right: "Desplazar pestañas a la derecha"
+tabs.more.label: "Más"
 nav.aside: Navegación
 nav.toggle_aside: Mostrar u ocultar navegación
 nav.sidebar_expand: Expandir navegación

@@ -47,6 +47,7 @@ tabs.overflow.next: "Plus d'onglets"
 tabs.overflow.previous: "Onglets précédents"
 tabs.overflow.scroll_left: "Faire défiler les onglets vers la gauche"
 tabs.overflow.scroll_right: "Faire défiler les onglets vers la droite"
+tabs.more.label: "Plus"
 nav.aside: Navigation
 nav.toggle_aside: Afficher ou masquer la navigation
 nav.sidebar_expand: Développer la navigation

@@ -47,6 +47,7 @@ tabs.overflow.next: "More tabs"
 tabs.overflow.previous: "Previous tabs"
 tabs.overflow.scroll_left: "Scroll tabs left"
 tabs.overflow.scroll_right: "Scroll tabs right"
+tabs.more.label: "More"
 nav.aside: Navigation
 nav.toggle_aside: Toggle navigation
 nav.sidebar_expand: Expand navigation
