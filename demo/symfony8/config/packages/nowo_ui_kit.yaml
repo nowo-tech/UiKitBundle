@@ -106,6 +106,8 @@ nowo_ui_kit:
             DemoCardPrimary:
                 classes:
                     empty: 'nowo-ui-card nowo-ui-card__body'
+                    # the list card (ZKL-M-1 / M-2): the table wrap is the panel, as a host paints it
+                    table_wrap: 'nowo-ui-card nowo-ui-card__body'
             # The default-theme view (/page-contract/default/…): a per-bundle exception that resets the host class
             # map (an exception class REPLACES the host class of the slot) and the partial override.
             DemoDefaultTheme:

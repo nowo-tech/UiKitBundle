@@ -225,6 +225,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             // 2.70: the shared confirm group of a menu / row actions / action, and its dialog once per request.
             new TwigFunction('nowo_ui_confirm_group', self::confirmGroup(...)),
             new TwigFunction('nowo_ui_confirm_shared_once', $this->confirmSharedOnce(...)),
+            // ZKL-L-1: the per-action confirm dialog a card copy falls back to when the page header did not render it.
+            new TwigFunction('nowo_ui_confirm_dialog_mark', $this->confirmDialogMark(...)),
+            new TwigFunction('nowo_ui_confirm_dialog_pending', $this->confirmDialogPending(...)),
             new TwigFunction('nowo_ui_dialogs_runtime', self::dialogsRuntime(...)),
             new TwigFunction('nowo_ui_dialog_status', PageStatus::fromOption(...)),
             // 2.40 (spec 220 S1): registered with the appearance on or off; never throw.
@@ -255,6 +258,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
 
     /** Request attribute holding the shared confirm dialog ids already rendered (2.70). */
     public const CONFIRM_SHARED_ATTRIBUTE = '_nowo_ui_confirm_shared';
+
+    /** Main request attribute holding the ids of the per-action confirm dialogs already rendered (ZKL-L-1). */
+    public const CONFIRM_DIALOG_ATTRIBUTE = '_nowo_ui_confirm_dialog';
 
     /**
      * The shared confirm group of an `action` / `menu` / `row_actions` partial (2.70), or null for the per-action dialogs.
@@ -313,6 +319,45 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         }
         $rendered[$id] = true;
         $request->attributes->set(self::CONFIRM_SHARED_ATTRIBUTE, $rendered); // @igor-ignore — ids on the main Request object (dies with it), never on this service
+
+        return true;
+    }
+
+    /**
+     * Records that the per-action confirm dialog `id` was rendered in this request (the page header does it) and
+     * returns '' so a template can print the call. Without a request it records nothing.
+     */
+    public function confirmDialogMark(string $id): string
+    {
+        $this->recordConfirmDialog($id);
+
+        return '';
+    }
+
+    /**
+     * Whether a card copy has to render the per-action confirm dialog `id` itself (ZKL-L-1): true once per main
+     * request when the page header did not render it (a header override that skips `page.header.actions`). Without a
+     * request it is false (nothing to track: the header is assumed to render it).
+     */
+    public function confirmDialogPending(string $id): bool
+    {
+        return $this->recordConfirmDialog($id);
+    }
+
+    /** True when `$id` was not recorded yet on the main request (and is now). */
+    private function recordConfirmDialog(string $id): bool
+    {
+        $request = $this->requestStack?->getMainRequest();
+        if (!$request instanceof Request) {
+            return false;
+        }
+        $rendered = $request->attributes->get(self::CONFIRM_DIALOG_ATTRIBUTE);
+        $rendered = \is_array($rendered) ? $rendered : [];
+        if (isset($rendered[$id])) {
+            return false;
+        }
+        $rendered[$id] = true;
+        $request->attributes->set(self::CONFIRM_DIALOG_ATTRIBUTE, $rendered); // @igor-ignore — ids on the main Request object (dies with it), never on this service
 
         return true;
     }

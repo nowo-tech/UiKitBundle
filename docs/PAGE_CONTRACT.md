@@ -289,7 +289,7 @@ copies open the same dialog (`dialogId`, remote dialog `href`) and share label, 
 
 | Page | Where the copy goes |
 | --- | --- |
-| `ListPage` | a header row of the table card (no title needed), above the table or the empty state |
+| `ListPage` | a header row **inside** the table card (the first child of the `table_wrap` element, before the `<table>`; no title needed). An empty list gets a card element (`table_wrap` slot classes, `data-nowo-ui-list-card`) holding the row and the empty state, whenever the copy or the flat empty state is on |
 | `DashboardPage` | the card named by `DashboardPage::$primaryCard`: `primary_actions: nowo_ui_card_primary_actions(page, '<name>')` on the `card` partial |
 | any kit page drawing its own card | `primary_actions: nowo_ui_card_primary_actions(header)` (a `PageHeader`; host option only) |
 
@@ -297,6 +297,13 @@ The `card` partial draws `primary_actions` after `actions` / `toolbar`, at the e
 header holds only the toolbar (`nowo-ui-card__header--actions-only`). The copies are off until the host sets
 `theme.pages.list.card_primary_action: true` (or a page sets `cardPrimaryAction: true`; `false` opts a page out).
 A Confirm on the action keeps one dialog: the copy prints only its toggle (shared confirm mode: its own hidden form).
+The header renders the dialog; if a host overrides the page header and skips `page.header.actions`, the copy renders the
+per-action dialog itself, once per request (shared confirm mode: the header must still render the shared dialog).
+
+A card that wants a header for `actions` / `toolbar` **without a title** (not only for `primary_actions`) passes
+`actions_header: true` to the `card` partial (default `false`: a card without a title stays headerless).
+The `table` partial takes `card_header_html` (pre-rendered, printed first inside `table_wrap`) for pages that draw their own
+list card.
 
 ### Confirm
 

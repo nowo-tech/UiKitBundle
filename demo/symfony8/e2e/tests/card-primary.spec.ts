@@ -43,14 +43,19 @@ test.describe('card primary action (CARD-PRIMARY)', () => {
     // the unmarked action stays in the header only
     await expect(page.getByTestId('export-projects-card')).toHaveCount(0);
 
-    // top right of the list card, above the table
-    const card = page.locator('[data-nowo-ui-region="card-actions"]');
-    const table = page.locator('[data-nowo-ui-region="table"]');
+    // ZKL-M-1: inside the list card (the table wrap, painted as a panel) and at its top right, above the table
+    const card = page.locator('[data-nowo-ui-region="table"]');
+    await expect(card).toHaveClass(/nowo-ui-card/);
+    await expect(card.getByTestId('new-project-card')).toHaveCount(1);
     const cardBox = (await card.boundingBox())!;
     const copyBox = (await copy.boundingBox())!;
-    const tableBox = (await table.boundingBox())!;
+    const tableBox = (await card.locator('table').boundingBox())!;
+    expect(copyBox.x).toBeGreaterThanOrEqual(cardBox.x);
+    expect(copyBox.y).toBeGreaterThanOrEqual(cardBox.y);
+    expect(copyBox.x + copyBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
     expect(copyBox.y + copyBox.height).toBeLessThanOrEqual(tableBox.y + 1);
-    expect(Math.abs(copyBox.x + copyBox.width - (cardBox.x + cardBox.width))).toBeLessThan(2);
+    expect(cardBox.x + cardBox.width - (copyBox.x + copyBox.width)).toBeLessThan(40);
+    expect(copyBox.y - cardBox.y).toBeLessThan(40);
 
     // one tab stop per copy: the copy is a single focusable control
     await expect(copy.locator('a, button, [tabindex]')).toHaveCount(0);
@@ -108,20 +113,31 @@ test.describe('card primary action (CARD-PRIMARY)', () => {
     await axe(page, ['[data-testid="card-primary-dashboard"]']);
   });
 
-  test('empty state: a panel on its own, flat inside the list card', async ({ page }) => {
+  test('empty state: the card holds the copy and the empty state (ZKL-M-2)', async ({ page }) => {
     await page.goto('/demo/card-primary?empty=1');
-    const standalone = page.locator('[data-nowo-ui-region="empty"]');
+    const card = page.locator('[data-nowo-ui-list-card]');
+    await expect(card).toHaveClass(/nowo-ui-card/);
+    const standalone = card.locator('[data-nowo-ui-region="empty"]');
     await expect(standalone).toBeVisible();
     await expect(standalone).toHaveClass(/nowo-ui-card/);
     expect(await standalone.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid');
-    // the card copy also sits above the empty state
-    await expect(page.getByTestId('new-project-card')).toBeVisible();
+    await expect(card.getByTestId('new-project-card')).toBeVisible();
 
     await page.goto('/demo/card-primary?empty=1&embedded=1');
-    const flat = page.locator('[data-nowo-ui-region="empty"]');
+    const flatCard = page.locator('[data-nowo-ui-list-card]');
+    const flat = flatCard.locator('[data-nowo-ui-region="empty"]');
     await expect(flat).toHaveClass(/nowo-ui-empty--embedded/);
     await expect(flat).not.toHaveClass(/nowo-ui-card/);
     expect(await flat.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('none');
+    // the copy is in the card, at its top right, above the flat empty state
+    const copy = flatCard.getByTestId('new-project-card');
+    await expect(copy).toBeVisible();
+    const cardBox = (await flatCard.boundingBox())!;
+    const copyBox = (await copy.boundingBox())!;
+    const flatBox = (await flat.boundingBox())!;
+    expect(copyBox.y + copyBox.height).toBeLessThanOrEqual(flatBox.y + 1);
+    expect(cardBox.x + cardBox.width - (copyBox.x + copyBox.width)).toBeLessThan(40);
+    expect(copyBox.y - cardBox.y).toBeLessThan(40);
     await axe(page, ['[data-testid="card-primary-list"]']);
   });
 });

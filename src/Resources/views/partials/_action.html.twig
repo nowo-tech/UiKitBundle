@@ -40,6 +40,7 @@
     - menu_role (2.78): true = the entry of a `menu_semantics: 'menu'` panel (passed by the `menu` partial): the control
       carries role="menuitem" tabindex="-1" in the markup (as the menu's links and buttons do) and a POST form
       role="none", so the APG roles hold before nowo-ui-popover.js runs
+    - (ZKL-L-1: the header's per-action dialog is recorded through nowo_ui_confirm_dialog_mark(), so a card copy renders its own only when the header did not)
     - card_copy (CARD-PRIMARY): true = the copy of a page-header action drawn again in a list card (Action::$cardPrimary):
       attributes from Action::cardCopyAttributes() (`<testid>-card`, `<id>-card`, data-nowo-ui-card-primary), and a
       Confirm never renders its dialog here (the header's copy does): per-action mode prints only the toggle to the same
@@ -150,7 +151,7 @@
         {% if action.fallbackHref and not action.disabled %}
             <noscript><a class="{{ class }} nowo-ui-action__fallback" href="{{ action.fallbackHref }}"{% if context == 'row' or display == 'icon' %} title="{{ label }}" aria-label="{{ label }}"{% endif %}>{{ inner }}</a></noscript>
         {% endif %}
-        {% if not confirm_external|default(false) and not _card_copy %}
+        {% if (not confirm_external|default(false) and not _card_copy and nowo_ui_confirm_dialog_mark(confirm_id) is same as('')) or (_card_copy and nowo_ui_confirm_dialog_pending(confirm_id)) %}
             {{ include(nowo_ui_partial('confirm', bundle), {
                 id: confirm_id,
                 confirm: action.confirm,

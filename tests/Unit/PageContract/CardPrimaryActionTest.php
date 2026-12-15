@@ -19,6 +19,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Twig\Environment;
 
 /**
@@ -192,7 +194,7 @@ final class CardPrimaryActionTest extends TestCase
             $html = PageContractTwig::create([], $theme)->render('@NowoUiKit/page/list.html.twig', ['page' => $this->listPage($flag)]);
 
             $header = $this->between($html, 'data-nowo-ui-region="header"', 'data-nowo-ui-page="list"');
-            $card = $this->between($html, '<div class="nowo-ui-list-card__header', 'data-nowo-ui-region="table"');
+            $card = $this->between($html, 'data-nowo-ui-region="table"', '<table');
             self::assertStringContainsString('data-testid="new-project"', $header);
             self::assertStringNotContainsString('new-project-card', $header);
             self::assertMatchesRegularExpression('#<div class="nowo-ui-list-card__header d-flex flex-wrap justify-content-end gap-2 mb-2" data-nowo-ui-region="card-actions">\s*<div class="nowo-ui-card__toolbar">\s*<button type="button" class="[^"]*nowo-ui-action--create" data-testid="new-project-card" data-nowo-ui-card-primary data-nowo-ui-dialog-open="new-project-dialog" aria-haspopup="dialog" aria-controls="new-project-dialog">#', $card);
@@ -202,7 +204,9 @@ final class CardPrimaryActionTest extends TestCase
             // same accessible name (label), same dialog opener
             self::assertSame(2, substr_count($html, '<span class="nowo-ui-action__label">New project</span>'));
             self::assertSame(2, substr_count($html, 'aria-controls="new-project-dialog"'));
-            self::assertLessThan(strpos($html, 'data-nowo-ui-region="table"'), strpos($html, 'data-nowo-ui-region="card-actions"'));
+            // ZKL-M-1: the row is the first child of the table wrap (the list card), before the <table>
+            self::assertMatchesRegularExpression('#<div class="[^"]*" data-nowo-ui-region="table"[^>]*>\s*<div class="nowo-ui-list-card__header#', $html);
+            self::assertLessThan(strpos($html, '<table'), strpos($html, 'data-nowo-ui-region="card-actions"'));
         }
 
         // the page model wins over the host option
@@ -216,6 +220,70 @@ final class CardPrimaryActionTest extends TestCase
         $html = PageContractTwig::create()->render('@NowoUiKit/page/list.html.twig', ['page' => $page]);
         self::assertStringContainsString('data-testid="new-project-card"', $html);
         self::assertLessThan(strpos($html, 'No projects yet'), strpos($html, 'data-nowo-ui-region="card-actions"'));
+        // ZKL-M-2: the empty list has a card element holding the row and the empty state
+        self::assertMatchesRegularExpression('#<div class="[^"]*" data-nowo-ui-list-card>\s*<div class="nowo-ui-list-card__header.*No projects yet.*</div>\s*</section>#s', $html);
+        self::assertStringNotContainsString('data-nowo-ui-region="table"', $html);
+    }
+
+    public function testEmbeddedEmptyStateGetsTheCardAndTheDefaultKeepsNone(): void
+    {
+        $empty = fn (?bool $embedded, ?bool $copy): string => PageContractTwig::create()->render('@NowoUiKit/page/list.html.twig', ['page' => new ListPage(new PageHeader('Projects', actions: [$this->create()]), [new Column('name')], [], empty: new EmptyState('No projects yet'), emptyEmbedded: $embedded, cardPrimaryAction: $copy)]);
+
+        self::assertStringNotContainsString('data-nowo-ui-list-card', $empty(null, null), 'both off: the 2.84 markup');
+        $flat = $empty(true, null);
+        self::assertStringContainsString('data-nowo-ui-list-card', $flat);
+        self::assertStringNotContainsString('card-actions', $flat);
+        self::assertStringContainsString('nowo-ui-empty--embedded', $flat);
+    }
+
+    public function testConfirmDialogFallbackWhenTheHeaderDidNotRenderIt(): void
+    {
+        $action = new Action('archive', 'Archive all', '/archive', method: 'POST', csrfToken: 'tok', confirm: new Confirm('Archive every project?'), attributes: ['data-testid' => 'archive-all'], cardPrimary: true);
+        $id = (string) $action->confirmId();
+        $twig = PageContractTwig::create();
+        $vars = ['primary_actions' => [$action], 'body' => '<p>b</p>'];
+
+        // no header rendered the dialog: the first copy renders it, a second copy of the request does not
+        self::assertSame(1, substr_count($this->card($twig, $vars), 'id="'.$id.'"'));
+        self::assertSame(0, substr_count($this->card($twig, $vars), 'id="'.$id.'"'));
+
+        // the header (the `action` partial, not external) records its dialog: the copy does not repeat it
+        $twig = PageContractTwig::create();
+        $header = $twig->render('@NowoUiKit/partials/_action.html.twig', ['action' => $action, 'context' => 'toolbar']);
+        self::assertSame(1, substr_count($header, 'id="'.$id.'"'));
+        self::assertSame(0, substr_count($this->card($twig, $vars), 'id="'.$id.'"'));
+    }
+
+    public function testConfirmDialogTrackingNeedsARequest(): void
+    {
+        $extension = new ThemeExtension(new Theme());
+        self::assertSame('', $extension->confirmDialogMark('a'));
+        self::assertFalse($extension->confirmDialogPending('a'), 'no request: the header is assumed to render it');
+
+        $stack = new RequestStack();
+        $main = new Request();
+        $stack->push($main);
+        $tracked = new ThemeExtension(new Theme(), requestStack: $stack);
+        self::assertTrue($tracked->confirmDialogPending('a'));
+        self::assertFalse($tracked->confirmDialogPending('a'));
+        self::assertSame('', $tracked->confirmDialogMark('b'));
+        self::assertFalse($tracked->confirmDialogPending('b'));
+        self::assertSame(['a' => true, 'b' => true], $main->attributes->get(ThemeExtension::CONFIRM_DIALOG_ATTRIBUTE));
+        $main->attributes->set(ThemeExtension::CONFIRM_DIALOG_ATTRIBUTE, 'garbage');
+        self::assertTrue($tracked->confirmDialogPending('c'));
+    }
+
+    public function testCardActionsHeaderWithoutATitleIsOptIn(): void
+    {
+        $twig = PageContractTwig::create();
+        $other = new Action('export', 'Export', '/export', attributes: ['data-testid' => 'export']);
+
+        self::assertStringNotContainsString('<header', $this->card($twig, ['actions' => [$other], 'body' => '<p>b</p>']));
+        self::assertStringNotContainsString('<header', $this->card($twig, ['actions_header' => true, 'body' => '<p>b</p>']), 'nothing to draw');
+        $html = $this->card($twig, ['actions' => [$other], 'actions_header' => true, 'body' => '<p>b</p>']);
+        self::assertStringContainsString('nowo-ui-card__header--actions-only', $html);
+        self::assertStringContainsString('data-testid="export"', $html);
+        self::assertStringContainsString('data-tb', $this->card($twig, ['toolbar' => '<i data-tb></i>', 'actions_header' => true]));
     }
 
     public function testRemoteDialogAndNoJsUrlAreShared(): void

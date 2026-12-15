@@ -53,7 +53,7 @@
     }, false) -%}
     {%- set _dialogs = '' -%}
     {%- for action in _confirms -%}
-        {%- set _dialogs = _dialogs ~ '            ' ~ include(nowo_ui_partial('confirm', _b), {
+        {%- set _dialogs = _dialogs ~ nowo_ui_confirm_dialog_mark(action.confirmId()) ~ '            ' ~ include(nowo_ui_partial('confirm', _b), {
             id: action.confirmId(),
             confirm: action.confirm,
             action: action,

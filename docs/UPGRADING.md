@@ -239,6 +239,12 @@ Host overrides of the `card` / `empty` / `action` partials keep working; to supp
 takes the slot `empty_embedded` (not `empty`), so host classes that make the standalone empty state a panel are not
 applied. A host can style the flat one through `theme.classes.empty_embedded`.
 
+**Where the copy sits.** On a `ListPage` the copy is the first child of the table card (`table_wrap`, so a host that
+paints that slot as a panel gets the button inside it); an empty list is wrapped in the same slot (`data-nowo-ui-list-card`)
+when the copy or `empty_embedded` is on. A host that overrides the `table` partial and wants the row prints
+`card_header_html` as the first child of its wrap. A header override that skips `page.header.actions` no longer leaves a
+card copy with a missing Confirm dialog: the copy renders it. `card` takes `actions_header: true` for a titleless header.
+
 ## To 2.85.0
 
 From **2.84.1**: `composer update nowo-tech/ui-kit-bundle`, then re-run `assets:install` so `nowo-ui.css` and
