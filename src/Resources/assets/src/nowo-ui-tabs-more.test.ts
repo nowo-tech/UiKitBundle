@@ -113,6 +113,9 @@ const key = (el: Element, k: string, init: KeyboardEventInit = {}): KeyboardEven
   return event;
 };
 
+/** Lets every pending MutationObserver delivery run. */
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
 let fontsReady: () => void = () => undefined;
 
 beforeAll(() => {
@@ -300,13 +303,15 @@ describe('nowo-ui-tabs-more', () => {
 
   describe('DOM changes', () => {
     it('adopts rows added later, settles a row whose strip changed, releases removed rows', async () => {
+      // The row observer starts with the first row (ZKJ-7).
+      more.adoptMore(document.createElement('div'));
       document.body.innerHTML = '<main></main>';
       const holder = document.createElement('div');
       holder.innerHTML = MARKUP(0);
       const root = holder.querySelector<HTMLElement>('[data-nowo-ui-tabs-more]')!;
       layout(root, { room: 400, widths: Array(8).fill(100) });
       document.querySelector('main')!.append(holder);
-      await Promise.resolve();
+      await tick();
       frames.run();
       expect(root.hasAttribute(more.MORE_READY)).toBe(true);
       expect(observed).toContain(root);
@@ -315,18 +320,18 @@ describe('nowo-ui-tabs-more', () => {
       tabs[0].removeAttribute('aria-current');
       tabs[0].classList.remove('nowo-ui-tabs__item--active');
       tabs[7].setAttribute('aria-current', 'page');
-      await Promise.resolve();
+      await tick();
       frames.run();
       expect(tabs[7].hasAttribute(more.CLIPPED)).toBe(false);
       expect(tabs[6].hasAttribute(more.DISPLACED)).toBe(true);
       // Text changes in a tab count too; changes outside a strip do not.
       tabs[2].firstChild!.textContent = 'Renamed';
       document.querySelector('main')!.append(document.createTextNode('x'));
-      await Promise.resolve();
+      await tick();
       expect(frames.queue.size).toBe(1);
       frames.run();
       holder.remove();
-      await Promise.resolve();
+      await tick();
       expect(unobserved).toContain(root);
       // A connected row is never released.
       const again = mount();
