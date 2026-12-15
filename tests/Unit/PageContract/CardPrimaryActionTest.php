@@ -227,7 +227,7 @@ final class CardPrimaryActionTest extends TestCase
 
     public function testEmbeddedEmptyStateGetsTheCardAndTheDefaultKeepsNone(): void
     {
-        $empty = fn (?bool $embedded, ?bool $copy): string => PageContractTwig::create()->render('@NowoUiKit/page/list.html.twig', ['page' => new ListPage(new PageHeader('Projects', actions: [$this->create()]), [new Column('name')], [], empty: new EmptyState('No projects yet'), emptyEmbedded: $embedded, cardPrimaryAction: $copy)]);
+        $empty = fn (?bool $embedded, ?bool $copy): string => PageContractTwig::create()->render('@NowoUiKit/page/list.html.twig', ['page' => new ListPage(new PageHeader('Projects', actions: [$this->create()]), [new Column('name')], [], empty: new EmptyState('No projects yet'), cardPrimaryAction: $copy, emptyEmbedded: $embedded)]);
 
         self::assertStringNotContainsString('data-nowo-ui-list-card', $empty(null, null), 'both off: the 2.84 markup');
         $flat = $empty(true, null);
