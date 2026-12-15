@@ -41,6 +41,18 @@
             {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (RTL)', level: 'secondary', overflow: 'scroll_buttons'}) }}
         </div>
 
+        <h2>Priority+ (2.85): overflow "more"</h2>
+        {# The tabs that do not fit move into a trailing More menu; the current tab always stays in the row. Phones scroll the row instead. #}
+        <div data-testid="more-primary">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (more)', overflow: 'more'}) }}
+        </div>
+        <div data-testid="more-secondary">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (more)', level: 'secondary', overflow: 'more'}) }}
+        </div>
+        <div dir="rtl" data-testid="more-rtl">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (more, RTL)', level: 'secondary', overflow: 'more', more_label: 'More (RTL)'}) }}
+        </div>
+
         <h2>Default (no overflow option): the row wraps</h2>
         <div data-testid="default">
             {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (wrapping)', level: 'secondary'}) }}

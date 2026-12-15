@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.85.0] - 2026-12-15](#2850---2026-12-15)
 - [[2.84.1] - 2026-12-15](#2841---2026-12-15)
 - [[2.84.0] - 2026-12-15](#2840---2026-12-15)
 - [[2.83.0] - 2026-12-13](#2830---2026-12-13)
@@ -188,6 +189,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   paints `empty` as a panel gets no card inside a card. The list scaffold passes `ListPage::$emptyEmbedded` ??
   `theme.pages.list.empty_embedded` (default `false`: the 2.84 markup).
 - Demo `/demo/card-primary` (list, empty / embedded empty, dashboard) and `e2e/tests/card-primary.spec.ts`.
+
+## [2.85.0] - 2026-12-15
+
+Planned **2.85.0** (on top of 2.84.1).
+
+### Added
+
+- **Priority+ tab rows: `overflow: 'more'`** (Beacon request, replaces its interim `tab_more.ts`). The `tabs` partial option
+  `overflow: 'more'` (or `theme.tabs_overflow: more`, now a valid value; the optional `more_label` replaces the button's
+  label) keeps the tabs on one row and moves the ones that do not fit into a trailing **More** menu button (label, hidden
+  count, chevron; translation `tabs.more.label`, 7 locales). The current tab never leaves the row (the tabs before it go
+  first). The menu is a native `popover` with `role="menu"`, filled with links on `beforetoggle` and emptied on close, so
+  no tab link is in the page twice and there is never a second `aria-current`. WAI-ARIA keyboard: ArrowDown / Enter /
+  Space open on the first item, ArrowUp on the last, arrows (wrapping), Home / End, Escape (focus back to the button),
+  Tab and an outside click close it. Layout is measured once per frame (writes, one read pass, writes), on resize, DOM
+  changes and loaded fonts. On phones (`(max-width: 40rem), (pointer: coarse)`) and without the Popover API the row scrolls
+  sideways with the current tab in view. Same opt-in runtime `tabs-overflow`. The default overflow stays `none`: no
+  change without the option.
+- **Pointer-only tab hover** (Beacon request item 3): every tab hover rule (underline rows and secondary pill rows) now
+  applies only under `(hover: hover)`, so a touch screen keeps no hovered tab after a tap. New tokens
+  `--nowo-ui-tab-pointer-hover-text` / `--nowo-ui-tab-pointer-hover-bg` win over `--nowo-ui-tab-hover-*` and, for pill
+  rows, `--nowo-ui-tab-pill-hover-bg`; `--nowo-ui-tab-pointer-hover-bg: transparent` is a text-only hover on every level.
+  Unset, hover on a mouse looks as before. The runtime does not wait for the pointer to move (a resting pointer under a
+  tab after a click-navigation still shows the hover, as before).
+- Menu links copy an allow-list of the tab's attributes (`href`, `target`, `rel`, `hreflang`, `download`, `title`,
+  `lang`, `data-turbo*`, `aria-*` except state and wiring); host controllers (`data-controller`, `data-action`, `hx-*`)
+  and ids (also inside a cloned icon) never reach the clone.
+- The More button has no generated ids (same output on every render, cache- and ESI-safe): the runtime wires the popover
+  target and the accessible relations; the panel is named by `aria-label`. The count is followed by a visually hidden
+  "hidden tabs" (`tabs.more.count`, 7 locales). Open menus are closed and emptied on `turbo:before-cache`. The
+  observer and `pointermove` listener of the priority+ rows start with the first such row.
+- Demo `/demo/tabs-overflow` shows the `more` rows (primary, secondary, right to left); Playwright spec
+  `tabs-more.spec.ts` (1000 / 1900 / 390 px, keyboard, Escape, outside click, single `aria-current`, axe).
+
+### Fixed
+
+- **Priority+ rows on phones**: the scrolling fallback aligns the current tab's start (its scroll-snap point), so the
+  proximity snap no longer pulls it back and leaves it cut off at 390 px.
 
 ## [2.84.1] - 2026-12-15
 
@@ -3858,7 +3897,7 @@ Supersedes 1.17.3: same runtime code and CSS, release gate hardened so the tagge
 - **Twig namespace** `NowoUiKitBundle` with application override path support (REQ-TWIG-001/002).
 - Kitchen sink demo template and minimal Symfony 8 demo under `demo/symfony8`.
 
-[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.84.1...HEAD
+[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.85.0...HEAD
 [1.10.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.4...v1.10.0
 [1.8.4]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.3...v1.8.4
 [1.4.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.3.0...v1.4.0

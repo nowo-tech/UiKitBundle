@@ -45,9 +45,10 @@ final readonly class Theme
     /**
      * 2.80 (`theme.tabs_overflow`): default overflow handling of the `tabs` partial (both levels). `none` (default) =
      * the 2.79 markup, byte for byte; `scroll_buttons` = a one-row strip that scrolls sideways, with chevron buttons and
-     * edge fades while tabs are hidden on that side (runtime `tabs-overflow`). The partial option `overflow` wins.
+     * edge fades while tabs are hidden on that side (runtime `tabs-overflow`). 2.85: `more` = priority+, the tabs that
+     * do not fit move into a trailing "More" menu (same runtime; phones scroll the row). The partial option `overflow` wins.
      */
-    public const TABS_OVERFLOWS = ['none', 'scroll_buttons'];
+    public const TABS_OVERFLOWS = ['none', 'scroll_buttons', 'more'];
 
     /** 2.31: the token `theme.dialog.height: size` prints on `:root` (1 = the size's height). */
     public const DIALOG_FILL_TOKEN = 'dialog-fill';
@@ -153,7 +154,7 @@ final readonly class Theme
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme form_actions_order "%s": use "cancel_first" or "primary_first".', $formActionsOrder));
         }
         if (!\in_array($tabsOverflow, self::TABS_OVERFLOWS, true)) {
-            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow "%s": use "none" or "scroll_buttons".', $tabsOverflow));
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow "%s": use "none", "scroll_buttons" or "more".', $tabsOverflow));
         }
         $this->classes = $this->normalizeClasses($classes, 'classes');
         $this->pages = $this->normalizePages($pages, 'pages');
@@ -275,7 +276,7 @@ final readonly class Theme
     {
         $overflow ??= 'none';
         if (!\is_string($overflow) || !\in_array($overflow, self::TABS_OVERFLOWS, true)) {
-            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow "%s": use "none" or "scroll_buttons".', \is_string($overflow) ? $overflow : get_debug_type($overflow)));
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow "%s": use "none", "scroll_buttons" or "more".', \is_string($overflow) ? $overflow : get_debug_type($overflow)));
         }
 
         return $overflow;
@@ -748,7 +749,8 @@ final readonly class Theme
 
     /**
      * Default overflow handling of the `tabs` partial (`theme.tabs_overflow`, 2.80): `none` (default, the 2.79 markup)
-     * or `scroll_buttons` (one scrolling row with chevron buttons and edge fades). The partial option `overflow` wins;
+     * or `scroll_buttons` (one scrolling row with chevron buttons and edge fades) or, 2.85, `more` (priority+: the tabs
+     * that do not fit move into a trailing "More" menu). The partial option `overflow` wins;
      * the `scripts` partial loads the opt-in `tabs-overflow` runtime when this is not `none`.
      */
     public function tabsOverflow(): string
