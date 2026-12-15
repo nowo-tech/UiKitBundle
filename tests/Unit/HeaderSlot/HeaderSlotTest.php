@@ -88,7 +88,7 @@ final class HeaderSlotTest extends TestCase
     {
         $seen = [];
         $provider = new RecordingProvider($seen, [
-            new Action('custom', '<script>alert(1)</script>', '/chat?a=1&b="2"', attributes: ['data-share' => '"><img src=x>'], variant: 'secondary'),
+            new Action('custom', '<script>alert(1)</script>', '/chat?a=1&b="2"', variant: 'secondary', attributes: ['data-share' => '"><img src=x>']),
             new Action('custom', 'Bad', 'javascript:alert(1)'),
         ]);
         $twig = $this->twig(new HeaderSlotExtension(new HeaderActionsRegistry([$provider])));

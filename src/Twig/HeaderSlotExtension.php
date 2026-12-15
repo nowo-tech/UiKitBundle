@@ -42,7 +42,7 @@ final class HeaderSlotExtension extends AbstractExtension
         $viewer = $this->tokenStorage?->getToken()?->getUser();
         $actions = [];
         foreach ($this->registry->actions($subjectType, (string) $subjectId, $viewer) as $action) {
-            if (self::safe($action->href) && self::safe($action->fallbackHref)) {
+            if ($this->safe($action->href) && $this->safe($action->fallbackHref)) {
                 $actions[] = $action;
             }
         }
@@ -50,7 +50,7 @@ final class HeaderSlotExtension extends AbstractExtension
         return $actions;
     }
 
-    private static function safe(?string $href): bool
+    private function safe(?string $href): bool
     {
         return null === $href || SafeHref::isSafe($href);
     }
