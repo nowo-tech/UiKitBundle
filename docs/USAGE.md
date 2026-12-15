@@ -145,6 +145,7 @@ Twig globals (from config):
 | `partials/_flashes.html.twig` | Inline Symfony flashes |
 | `partials/_toasts.html.twig` | Fixed toast stack from flashes (string or `{title, message}`). 2.9: `toast_roles`, `timeouts`, `toast_classes`, `toast_type_classes` and the blocks `toast_attributes` / `toast_text` / `toast_dismiss_attributes` — see [Toasts in a host](#toasts-in-a-host) |
 | `partials/_row_actions.html.twig` | Edit / delete / view / copy cluster (`display`: `icon` \| `text` \| `icon_text`) |
+| `partials/_header_slot.html.twig` | 2.84: host header actions slot (providers tagged `nowo_ui_kit.header_actions_provider`) — see [HEADER_SLOT.md](HEADER_SLOT.md) |
 | `partials/_page_header.html.twig` | Title + intro + toolbar HTML |
 | `partials/_tabs.html.twig` | Tab **link** nav (no JS). In-page panels: `nowo-ui-tabs.js` / Stimulus `tabs` peer. 2.16: `icon` per item; the host's `data-tab-style` (`text`, `icon-text`, `icon`) on `<html>` picks what shows. 2.80: `overflow: 'scroll_buttons'` (or `theme.tabs_overflow`) keeps the tabs on one scrolling row with chevron buttons — see [Tab overflow buttons](#tab-overflow-buttons-280) |
 | `partials/_filters.html.twig` | Search + apply/clear + actions slot |
@@ -4652,6 +4653,7 @@ library.
 | `Appearance\AppearanceProviderInterface::getAppearance(): Appearance` | `nowo_ui_kit.appearance.provider: <service id>` |
 | `Appearance\AppearancePresetProviderInterface::getPresets()` | autoconfigured (tag `nowo_ui_kit.appearance_preset_provider`) |
 | `Navigation\AreaNavProviderInterface::areaNav(string $area, array $context): ?AreaNav` | autoconfigured (tag `nowo_ui_kit.area_nav_provider`) |
+| `HeaderSlot\HeaderActionsProviderInterface::actions(string $subjectType, string $subjectId, ?UserInterface $viewer): iterable` | autoconfigured (tag `nowo_ui_kit.header_actions_provider`), see [HEADER_SLOT.md](HEADER_SLOT.md) |
 | `Listing\ListingDefinitionInterface` (`key()`, `columns()`, `filters()`) | autoconfigured (tag `nowo_ui_kit.listing_definition`) |
 | `Listing\ListingPreferenceReaderInterface` (`load(key, ListingContext)`, `cookieName()`) | alias the interface to your service (default: cookie store) |
 | `Listing\ListingViewerResolverInterface::viewerId(): ?string` (optional) | alias the interface to your service |

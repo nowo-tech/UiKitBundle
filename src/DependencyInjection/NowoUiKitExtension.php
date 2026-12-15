@@ -39,6 +39,8 @@ use Nowo\UiKitBundle\Form\EmojiPickerType;
 use Nowo\UiKitBundle\Form\ImageCropTypeExtension;
 use Nowo\UiKitBundle\Form\ImageInputTypeExtension;
 use Nowo\UiKitBundle\Form\MultiSelectTypeExtension;
+use Nowo\UiKitBundle\HeaderSlot\HeaderActionsProviderInterface;
+use Nowo\UiKitBundle\HeaderSlot\HeaderActionsRegistry;
 use Nowo\UiKitBundle\Listing\CookieListingPreferenceStore;
 use Nowo\UiKitBundle\Listing\ListingCustomizerViewBuilder;
 use Nowo\UiKitBundle\Listing\ListingDefinitionInterface;
@@ -60,6 +62,7 @@ use Nowo\UiKitBundle\Twig\AreaNavExtension;
 use Nowo\UiKitBundle\Twig\AvatarExtension;
 use Nowo\UiKitBundle\Twig\DateExtension;
 use Nowo\UiKitBundle\Twig\ErrorPageExtension;
+use Nowo\UiKitBundle\Twig\HeaderSlotExtension;
 use Nowo\UiKitBundle\Twig\RouteLinkExtension;
 use Nowo\UiKitBundle\Twig\ThemeExtension;
 use Symfony\Component\Asset\Package;
@@ -318,6 +321,19 @@ final class NowoUiKitExtension extends Extension implements PrependExtensionInte
         $container->setAlias(AreaNavRegistry::class, 'nowo_ui_kit.area_nav_registry');
         $container->register('nowo_ui_kit.area_nav_twig_extension', AreaNavExtension::class)
             ->setArguments([new Reference('nowo_ui_kit.area_nav_registry')])
+            ->addTag('twig.extension');
+
+        // 2.84: host header actions slot (one contract for TaskBoard, CrmKit, InvoiceKit…).
+        $container->registerForAutoconfiguration(HeaderActionsProviderInterface::class)
+            ->addTag(HeaderActionsProviderInterface::TAG);
+        $container->register('nowo_ui_kit.header_actions_registry', HeaderActionsRegistry::class)
+            ->setArguments([new TaggedIteratorArgument(HeaderActionsProviderInterface::TAG)]);
+        $container->setAlias(HeaderActionsRegistry::class, 'nowo_ui_kit.header_actions_registry');
+        $container->register('nowo_ui_kit.header_slot_twig_extension', HeaderSlotExtension::class)
+            ->setArguments([
+                new Reference('nowo_ui_kit.header_actions_registry'),
+                new Reference('security.token_storage', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+            ])
             ->addTag('twig.extension');
 
         /** @var array<string, mixed> $errorPages */

@@ -60,6 +60,7 @@
         "symfony/dom-crawler": "^7.4 || ^8.0",
         "symfony/form": "^7.4 || ^8.0",
         "symfony/http-client": "^7.4 || ^8.0",
+        "symfony/security-core": "^7.4 || ^8.0",
         "symfony/validator": "^7.4 || ^8.0",
         "symfony/yaml": "^7.4 || ^8.0",
         "vincentlanglet/twig-cs-fixer": "^3.0 || ^4.0"
@@ -107,6 +108,7 @@
         "phpunit/phpunit": "UI bundles: require-dev, to run Nowo\\UiKitBundle\\Test\\PageContractTestCase (REQ-UI-003 contract test)",
         "symfony/form": "For the optional AppearanceType / AppearancePaletteType forms (appearance SPI)",
         "symfony/http-client": "For the optional release_check feature (GitHub release-version dialog)",
+        "symfony/security-core": "The header actions slot passes the authenticated user (UserInterface) to providers; add symfony/security-bundle for the token storage. Without them the viewer is null.",
         "symfony/ux-icons": "For icon_set: ux_icon in row actions and icons",
         "symfony/validator": "Colour validation in the optional appearance forms"
     },
