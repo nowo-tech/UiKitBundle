@@ -9,6 +9,7 @@ use Nowo\UiKitBundle\View\Column;
 use Nowo\UiKitBundle\View\DashboardPage;
 use Nowo\UiKitBundle\View\DetailItem;
 use Nowo\UiKitBundle\View\DetailSection;
+use Nowo\UiKitBundle\View\EmptyState;
 use Nowo\UiKitBundle\View\FormPage;
 use Nowo\UiKitBundle\View\KpiTile;
 use Nowo\UiKitBundle\View\ListPage;
@@ -74,6 +75,26 @@ final class PageContractTest extends PageContractTestCase
             new PageHeader('Edit order #1042'),
             $forms->createNamedBuilder('order', options: $literal)->add('customer', TextType::class)->getForm()->createView(),
         )]);
+        // CARD-PRIMARY: the marked header action is drawn again in the list card / the primary dashboard card
+        $newProject = new Action('create', 'New project', '/demo/card-primary/new', dialogId: 'new-project-dialog', attributes: ['data-testid' => 'new-project'], cardPrimary: true);
+        yield 'card_primary_list' => new PageFixture('kit/card_primary/list.html.twig', ['page' => new ListPage(
+            new PageHeader('Projects', actions: [$newProject]),
+            [new Column('name', 'Project')],
+            [['name' => 'Apollo']],
+            cardPrimaryAction: true,
+        )]);
+        yield 'card_primary_list_empty' => new PageFixture('kit/card_primary/list.html.twig', ['page' => new ListPage(
+            new PageHeader('Projects', actions: [$newProject]),
+            [new Column('name', 'Project')],
+            [],
+            empty: new EmptyState('No projects yet'),
+            cardPrimaryAction: true,
+            emptyEmbedded: true,
+        )]);
+        yield 'card_primary_dashboard' => new PageFixture('kit/card_primary/dashboard.html.twig', [
+            'page' => new DashboardPage(new PageHeader('Workspace', actions: [$newProject]), primaryCard: 'projects', cardPrimaryAction: true),
+            'projects_empty' => new EmptyState('No projects yet', 'Create the first project to start planning.'),
+        ]);
     }
 
     protected static function templatePaths(): array

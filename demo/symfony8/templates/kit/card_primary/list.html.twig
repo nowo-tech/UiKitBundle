@@ -1,0 +1,18 @@
+{#
+  CARD-PRIMARY demo (list scaffold): "New project" is marked Action::$cardPrimary and ListPage::cardPrimaryAction is
+  on, so the scaffold draws the same action again at the top right of the table card (data-testid new-project-card).
+  Both copies open the one remote dialog below (data-nowo-ui-dialog-src, no-JS: the /demo/card-primary/new page).
+  ?empty=1 shows the standalone empty state (a card of its own: the DemoCardPrimary bundle exception paints the `empty`
+  slot as a card), ?empty=1&embedded=1 the flat one inside the list card (ListPage::emptyEmbedded, slot empty_embedded).
+#}
+{% extends '@NowoUiKit/page/list.html.twig' %}
+
+{% block nowo_ui_modals %}
+    {{ include(nowo_ui_partial('dialog', page.bundle), {
+        id: 'new-project-dialog',
+        title: 'New project',
+        body: '<p>Loading…</p>',
+        bundle: page.bundle,
+        attr: {'data-testid': 'new-project-dialog'},
+    }, false) }}
+{% endblock %}

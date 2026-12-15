@@ -2793,6 +2793,28 @@ html.nowo-ui-drawer-open {
   gap: 0.35rem;
 }
 
+/* CARD-PRIMARY: a card header that holds only actions (no title) keeps them at the end — top right in LTR, top left
+ * in RTL — whatever justify-content the framework header classes set. */
+.nowo-ui-card__header--actions-only > .nowo-ui-card__toolbar {
+  margin-inline-start: auto;
+}
+
+/* Empty state inside a card / panel (`empty` partial option embedded, UX audit #20): no card in a card. */
+.nowo-ui-empty--embedded {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* CARD-PRIMARY: header row of the list table card holding the card primary actions (no title), at the end. */
+.nowo-ui-list-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
 /* --- Filters --- */
 .nowo-ui-filters {
   display: flex;

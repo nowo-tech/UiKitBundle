@@ -124,6 +124,11 @@ final class ThemeSlots
         ]],
         // <caption> of a list table (ListPage::caption; visually hidden with ListPage::captionVisible = false)
         'table_caption' => ['nowo-ui-table__caption', []],
+        // CARD-PRIMARY: the header row of the list table card holding the card primary actions (top right, no title)
+        'list_card_header' => ['nowo-ui-list-card__header', [
+            'bootstrap' => 'd-flex flex-wrap justify-content-end gap-2 mb-2',
+            'tailwind' => 'flex flex-wrap justify-end gap-2 mb-2',
+        ]],
         'table_head' => ['nowo-ui-table__head', []],
         'table_head_row' => ['nowo-ui-table__head-row', []],
         'table_head_cell' => ['nowo-ui-table__head-cell', []],
@@ -318,6 +323,11 @@ final class ThemeSlots
             'foundation' => 'text-secondary',
         ]],
         'empty' => ['nowo-ui-empty nowo-ui-muted', [
+            'bootstrap' => 'text-muted',
+            'foundation' => 'text-secondary',
+        ]],
+        // Empty state inside a card / panel (Beacon UX audit v1.200 #20, `empty` partial option embedded): flat
+        'empty_embedded' => ['nowo-ui-empty nowo-ui-empty--embedded nowo-ui-muted', [
             'bootstrap' => 'text-muted',
             'foundation' => 'text-secondary',
         ]],

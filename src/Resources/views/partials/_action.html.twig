@@ -40,6 +40,12 @@
     - menu_role (2.78): true = the entry of a `menu_semantics: 'menu'` panel (passed by the `menu` partial): the control
       carries role="menuitem" tabindex="-1" in the markup (as the menu's links and buttons do) and a POST form
       role="none", so the APG roles hold before nowo-ui-popover.js runs
+    - (ZKL-L-1: the header's per-action dialog is recorded through nowo_ui_confirm_dialog_mark(), so a card copy renders its own only when the header did not)
+    - card_copy (CARD-PRIMARY): true = the copy of a page-header action drawn again in a list card (Action::$cardPrimary):
+      attributes from Action::cardCopyAttributes() (`<testid>-card`, `<id>-card`, data-nowo-ui-card-primary), and a
+      Confirm never renders its dialog here (the header's copy does): per-action mode prints only the toggle to the same
+      dialog id; the shared mode keeps its own hidden POST form (row `card`) and the once-per-request shared dialog.
+      Same label, icon, dialog opener (dialogId / remote dialog src) and no-JS URL as the header's copy
 
   With nowo_ui_kit.action_icons set for its kind, an Action without an icon of its own draws the kind's icon in a toolbar
   (default display icon_text) and in a menu item; a menu item with its own icon draws it once the map is not empty.
@@ -60,6 +66,7 @@
 {% set framework = framework|default(null) %}
 {% set bundle = bundle|default(null) %}
 {% set _pt = nowo_ui_page_type|default(null) %}
+{% set _card_copy = card_copy|default(false) is same as(true) %}
 {% set _context_display = display is defined and display in ['icon', 'text', 'icon_text'] ? display : null %}
 {% set display = display|default(nowo_ui_kit_row_actions_display|default('icon')) %}
 {% if display not in ['icon', 'text', 'icon_text'] %}
@@ -106,10 +113,10 @@
         {%- endif -%}
     {% endset %}
     {% set _tip = action.title is null ? null : action.title|nowo_ui_trans %}
-    {% set class = class ~ ((action.attributes.class ?? false) ? ' ' ~ action.attributes.class) %}{% set attrs = nowo_ui_attrs_without_class(action.attributes)|merge(context == 'row' or display == 'icon' ? {title: label, 'aria-label': label} : {})|merge(_tip is null ? {} : {title: _tip}) %}
+    {% set class = class ~ ((action.attributes.class ?? false) ? ' ' ~ action.attributes.class) %}{% set attrs = nowo_ui_attrs_without_class(_card_copy ? action.cardCopyAttributes() : action.attributes)|merge(context == 'row' or display == 'icon' ? {title: label, 'aria-label': label} : {})|merge(_tip is null ? {} : {title: _tip}) %}
     {% set _menu_role = menu_role|default(false) is same as(true) %}{% if _menu_role %}{% set attrs = attrs|merge({role: 'menuitem', tabindex: '-1'}) %}{% endif %}{% set _wrap_tip = _tip is not null and action.disabled %}
     {% if _wrap_tip %}<span class="nowo-ui-action__tip" title="{{ _tip }}">{% endif %}
-    {% set confirm_id = action.confirmId() %}{% set _shared = nowo_ui_confirm_group(confirm_shared ?? null, confirm_group ?? null, confirm_row ?? null, confirm_external|default(false), nowo_ui_kit_table_confirm|default('per_row')) %}
+    {% set confirm_id = action.confirmId() %}{% set _shared = nowo_ui_confirm_group(confirm_shared ?? null, confirm_group ?? null, _card_copy ? 'card' : (confirm_row ?? null), confirm_external|default(false), nowo_ui_kit_table_confirm|default('per_row')) %}
     {% if confirm_id and _shared %}
         {#- 2.68: the shared confirm dialog — the content rides on the toggle, the POST form stays in the row (hidden) -#}
         {%- set _c = action.confirm %}
@@ -144,7 +151,7 @@
         {% if action.fallbackHref and not action.disabled %}
             <noscript><a class="{{ class }} nowo-ui-action__fallback" href="{{ action.fallbackHref }}"{% if context == 'row' or display == 'icon' %} title="{{ label }}" aria-label="{{ label }}"{% endif %}>{{ inner }}</a></noscript>
         {% endif %}
-        {% if not confirm_external|default(false) %}
+        {% if (not confirm_external|default(false) and not _card_copy and nowo_ui_confirm_dialog_mark(confirm_id) is same as('')) or (_card_copy and nowo_ui_confirm_dialog_pending(confirm_id)) %}
             {{ include(nowo_ui_partial('confirm', bundle), {
                 id: confirm_id,
                 confirm: action.confirm,

@@ -41,6 +41,12 @@ use Symfony\Component\Form\FormView;
  * disabled actions (wrapped in a `<span title>`).
  * `withDisplay()` / `asIcon()` (2.21): immutable copies with another display mode / icon — `display: icon` puts the
  * action among the icon buttons of a split page header ({@see HeaderActions}, {@see PageHeader::$actionsLayout}).
+ * `cardPrimary` (CARD-PRIMARY): a page-header action (the list's create / add) that is drawn a second time at the top
+ * right of the page's main list card — the {@see ListPage} table card, the card named by
+ * {@see DashboardPage::$primaryCard}, or a `card` partial given `primary_actions` — when the host turns the copy on
+ * (`theme.pages.list.card_primary_action`, or `ListPage` / `DashboardPage::$cardPrimaryAction`). Both places render
+ * this same instance (one `visible` decision, one dialog opener); the copy's attributes come from
+ * {@see self::cardCopyAttributes()} (`<testid>-card`, `<id>-card`). Off by default: the flag alone changes nothing.
  *
  * @implements ArrayAccess<array-key, mixed>
  */
@@ -85,6 +91,7 @@ final readonly class Action implements ArrayAccess
         public ?string $fallbackHref = null,
         public ?string $dialogId = null,
         public Label|string|null $title = null,
+        public bool $cardPrimary = false,
     ) {
         if (null !== $dialogId && 1 !== preg_match('/^[A-Za-z][A-Za-z0-9_:.-]*$/', $dialogId)) {
             throw new InvalidArgumentException(\sprintf('Invalid Action dialogId "%s".', $dialogId));
@@ -242,6 +249,38 @@ final readonly class Action implements ArrayAccess
     }
 
     /**
+     * Copy marked (or unmarked) as the card primary action (CARD-PRIMARY, {@see self::$cardPrimary}). Put the copy in
+     * the page header's actions: the card draws that same instance again.
+     *
+     * @return self Fluent interface
+     */
+    public function withCardPrimary(bool $cardPrimary = true): self
+    {
+        return $this->copy(['cardPrimary' => $cardPrimary]);
+    }
+
+    /**
+     * Attributes of the copy drawn in a card (CARD-PRIMARY): `data-testid` and `id` get the `-card` suffix (the page
+     * keeps unique ids and tests tell the two controls apart) and `data-nowo-ui-card-primary` marks it; everything else
+     * (`aria-*`, `data-*`, `class`...) is the action's own, so the copy opens the same dialog with the same name.
+     *
+     * @return array<string, string|int|float|bool|null>
+     */
+    public function cardCopyAttributes(): array
+    {
+        $attributes = $this->attributes;
+        foreach (['data-testid', 'id'] as $name) {
+            $value = $attributes[$name] ?? null;
+            if (null !== $value && !\is_bool($value) && '' !== (string) $value) {
+                $attributes[$name] = $value.'-card';
+            }
+        }
+        $attributes['data-nowo-ui-card-primary'] = true;
+
+        return $attributes;
+    }
+
+    /**
      * Copy with some constructor arguments replaced (named, e.g. `['display' => 'icon']`).
      *
      * @param array<string, mixed> $changes
@@ -255,7 +294,7 @@ final readonly class Action implements ArrayAccess
             'attributes' => $this->attributes, 'form' => $this->form, 'csrfField' => $this->csrfField,
             'modalId' => $this->modalId, 'disabled' => $this->disabled, 'visible' => $this->visible,
             'display' => $this->display, 'confirmScope' => $this->confirmScope, 'fallbackHref' => $this->fallbackHref,
-            'dialogId' => $this->dialogId, 'title' => $this->title,
+            'dialogId' => $this->dialogId, 'title' => $this->title, 'cardPrimary' => $this->cardPrimary,
         ];
 
         return new self(...array_replace($args, $changes));

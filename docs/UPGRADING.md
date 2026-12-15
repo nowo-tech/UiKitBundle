@@ -2,7 +2,7 @@
 
 ## Table of contents
 
-- [Unreleased](#unreleased)
+- [To 2.86.0](#to-2860)
 - [To 2.85.0](#to-2850)
 - [To 2.84.1](#to-2841)
 - [To 2.84.0](#to-2840)
@@ -191,7 +191,59 @@
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
 
-## Unreleased
+## To 2.86.0
+
+`composer update nowo-tech/ui-kit-bundle`. No breaking change: every new behaviour is off by default and the default
+markup is byte-identical.
+
+**Card primary action (CARD-PRIMARY).** A kit marks its list's create / add action once, in the page header:
+
+```php
+$create = new Action('create', 'New workspace', $this->generateUrl('workspace_new'),
+    dialogId: 'workspace-new-dialog',            // optional: the dialog both copies open
+    visible: $this->isGranted('WORKSPACE_CREATE'), // asked once: both copies read it
+    attributes: ['data-testid' => 'workspace-new'],
+    cardPrimary: true,                            // or ->withCardPrimary()
+);
+$page = new ListPage(new PageHeader('Workspaces', actions: [$create]), $columns, $rows);           // list card
+$page = new DashboardPage(new PageHeader('API Studio', actions: [$create]), primaryCard: 'workspaces'); // dashboard
+```
+
+The list scaffold draws the copy itself. A dashboard (or any page drawing its own cards) passes it to the `card` partial:
+
+```twig
+{{ include(nowo_ui_partial('card', page.bundle), {
+    title: 'Workspaces',
+    body: _body,
+    primary_actions: nowo_ui_card_primary_actions(page, 'workspaces'),
+}, false) }}
+```
+
+The host turns the copies on for every kit list (`ListPage` / `DashboardPage::$cardPrimaryAction` wins per page):
+
+```yaml
+nowo_ui_kit:
+  theme:
+    pages:
+      list:
+        card_primary_action: true
+        empty_embedded: true   # the list empty state is flat inside the list card
+```
+
+The copy carries `data-testid="<testid>-card"` (and `id="<id>-card"`), `data-nowo-ui-card-primary`, the same label,
+icon, `aria-controls` and `href`. Without `cardPrimary` on any action (or with the option off) nothing changes.
+Host overrides of the `card` / `empty` / `action` partials keep working; to support the new options they read
+`primary_actions` (`card`), `embedded` (`empty`) and `card_copy` (`action`, attributes from `action.cardCopyAttributes()`).
+
+**Empty state inside a card.** Pass `embedded: true` to the `empty` partial when it sits in a card or panel: its root
+takes the slot `empty_embedded` (not `empty`), so host classes that make the standalone empty state a panel are not
+applied. A host can style the flat one through `theme.classes.empty_embedded`.
+
+**Where the copy sits.** On a `ListPage` the copy is the first child of the table card (`table_wrap`, so a host that
+paints that slot as a panel gets the button inside it); an empty list is wrapped in the same slot (`data-nowo-ui-list-card`)
+when the copy or `empty_embedded` is on. A host that overrides the `table` partial and wants the row prints
+`card_header_html` as the first child of its wrap. A header override that skips `page.header.actions` no longer leaves a
+card copy with a missing Confirm dialog: the copy renders it. `card` takes `actions_header: true` for a titleless header.
 
 ## To 2.85.0
 

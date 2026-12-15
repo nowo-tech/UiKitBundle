@@ -172,6 +172,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Card primary action (CARD-PRIMARY, Beacon D-20261215-10):** `View\Action::$cardPrimary` (+ `withCardPrimary()`,
+  `cardCopyAttributes()`) marks a page-header action (a list's create / add) that the page's main list card draws again
+  at its top right — the same `Action` instance, so `visible` is decided once and both copies open the same dialog
+  (`dialogId`, remote dialog `href`) with the same label and no-JS URL; the copy's `data-testid` / `id` get `-card`.
+  `ListPage` draws it in a new header row **inside** the table card (first child of `table_wrap`, through the `table`
+  partial option `card_header_html`; slot `list_card_header`, region `card-actions`, block `nowo_ui_list_card_header`; no
+  title needed; an empty list gets the same card element, `data-nowo-ui-list-card`, around the row and the empty state); `DashboardPage::$primaryCard` names
+  the card that gets it; the `card` partial takes `primary_actions` and draws an actions-only header when it has no
+  title (`nowo-ui-card__header--actions-only`). Twig `nowo_ui_card_primary_actions(page, card = null)`. Off by default:
+  host option `theme.pages.list.card_primary_action` (default `false`), per page `ListPage` / `DashboardPage::$cardPrimaryAction`.
+  A Confirm on the action keeps one dialog (the copy prints only its toggle; shared mode: its own hidden form).
+- **Empty state inside a card (Beacon UX audit v1.200 #20):** `empty` partial option `embedded: true` renders the empty
+  state flat (slot `empty_embedded`, modifier `nowo-ui-empty--embedded`: no border, background or shadow) so a host that
+  paints `empty` as a panel gets no card inside a card. The list scaffold passes `ListPage::$emptyEmbedded` ??
+  `theme.pages.list.empty_embedded` (default `false`: the 2.84 markup).
+- `card` partial option `actions_header: true` draws the header for `actions` / `toolbar` without a title (default
+  `false`: a card without a title stays headerless).
+- A card copy with a per-action Confirm renders the dialog itself, once per request, when the page header did not (new
+  Twig functions `nowo_ui_confirm_dialog_mark()` / `nowo_ui_confirm_dialog_pending()`).
+- Node `>=22 <25` (`engines`, `.nvmrc` 22): Node 25's built-in `localStorage` breaks happy-dom in the TS tests.
+- Demo `/demo/card-primary` (list, empty / embedded empty, dashboard) and `e2e/tests/card-primary.spec.ts`.
+
 ## [2.85.0] - 2026-12-15
 
 Planned **2.85.0** (on top of 2.84.1).

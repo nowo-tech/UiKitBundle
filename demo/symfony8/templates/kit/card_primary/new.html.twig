@@ -1,0 +1,8 @@
+{# No-JS fallback of the "New project" action: the same content as a page. #}
+{% extends 'kit/_showcase.html.twig' %}
+{% set nowo_ui_document_title = 'New project · UiKit CARD-PRIMARY' %}
+
+{% block body %}
+    <p data-testid="new-project-page">Name the project and pick its owner. (Demo: nothing is saved.)</p>
+    <p><a href="{{ path('kit_card_primary') }}">Back to projects</a></p>
+{% endblock %}

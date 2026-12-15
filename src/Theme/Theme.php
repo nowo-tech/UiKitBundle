@@ -96,6 +96,12 @@ final readonly class Theme
     /** `pages.list.header_actions_in_filters`: list header actions at the end of the filter row (default false). */
     private bool $listHeaderActionsInFilters;
 
+    /** `pages.list.card_primary_action` (CARD-PRIMARY): list cards draw the card primary actions again (default false). */
+    private bool $listCardPrimaryAction;
+
+    /** `pages.list.empty_embedded` (UX audit #20): the list empty state renders flat inside the list card (default false). */
+    private bool $listEmptyEmbedded;
+
     /** `pages.list.filters` (2.30): host options of the list scaffold filters. */
     private ListFiltersOptions $listFilters;
 
@@ -109,7 +115,7 @@ final readonly class Theme
      * @param array<string, string>                                    $tokensDark             dark-mode tokens
      * @param array<string, array<string, mixed>>                      $bundles                bundle => {classes, framework_defaults, attributes, partials, tokens, tokens_dark, pages: page type => {classes, framework_defaults, attributes}}
      * @param bool                                                     $frameworkDefaults      false = semantic + host classes only, for every slot
-     * @param array<string, array<string, mixed>>                      $pages                  page type ({@see ThemeSlots::PAGE_TYPES}) => {classes, framework_defaults, attributes}; `list` also takes `header_actions_in_filters` (bool) and `filters` (2.30, {@see ListFiltersOptions})
+     * @param array<string, array<string, mixed>>                      $pages                  page type ({@see ThemeSlots::PAGE_TYPES}) => {classes, framework_defaults, attributes}; `list` also takes `header_actions_in_filters` (bool), `filters` (2.30, {@see ListFiltersOptions}), `card_primary_action` (bool, CARD-PRIMARY) and `empty_embedded` (bool)
      * @param bool                                                     $confirmMessageInHeader confirm dialogs / page render the message inside the header (`Confirm::$messageInHeader` wins when set)
      * @param bool                                                     $popoverMenus           2.4: menu / kebab partials render their panel as a native [popover] (top layer) by default
      * @param bool                                                     $formErrorsAfterWidget  2.10: the UiKit form theme prints a field's errors after its widget (default: Symfony's order, before)
@@ -152,7 +158,9 @@ final readonly class Theme
         }
         $this->classes = $this->normalizeClasses($classes, 'classes');
         $this->pages = $this->normalizePages($pages, 'pages');
-        $this->listHeaderActionsInFilters = $this->listHeaderActionsInFiltersOption($pages);
+        $this->listHeaderActionsInFilters = $this->listBoolOption($pages, 'header_actions_in_filters');
+        $this->listCardPrimaryAction = $this->listBoolOption($pages, 'card_primary_action');
+        $this->listEmptyEmbedded = $this->listBoolOption($pages, 'empty_embedded');
         $this->listFilters = $this->listFiltersOption($pages);
         $normalized = [];
         foreach ($bundles as $bundle => $data) {
@@ -701,6 +709,26 @@ final readonly class Theme
     }
 
     /**
+     * Whether kit list cards draw the header actions marked `View\Action::$cardPrimary` again at their top right
+     * (`theme.pages.list.card_primary_action`, CARD-PRIMARY, default false): the list scaffold's table card and the card
+     * a `DashboardPage::$primaryCard` names. `ListPage` / `DashboardPage::$cardPrimaryAction` wins when set.
+     */
+    public function listCardPrimaryAction(): bool
+    {
+        return $this->listCardPrimaryAction;
+    }
+
+    /**
+     * Whether the list scaffold renders its empty state flat inside the list card (`theme.pages.list.empty_embedded`,
+     * Beacon UX audit v1.200 #20, default false): the `empty` partial option `embedded` (slot `empty_embedded`).
+     * `ListPage::$emptyEmbedded` wins when set.
+     */
+    public function listEmptyEmbedded(): bool
+    {
+        return $this->listEmptyEmbedded;
+    }
+
+    /**
      * Host options of the list scaffold filters (`theme.pages.list.filters`, 2.30; defaults = the 2.29 output).
      */
     public function listFilters(): ListFiltersOptions
@@ -770,19 +798,19 @@ final readonly class Theme
     /**
      * @param array<string, array<string, mixed>> $pages
      */
-    private function listHeaderActionsInFiltersOption(array $pages): bool
+    private function listBoolOption(array $pages, string $option): bool
     {
         foreach ($pages as $page => $data) {
-            $value = $data['header_actions_in_filters'] ?? null;
+            $value = $data[$option] ?? null;
             if (null === $value) {
                 continue;
             }
             if ('list' !== (string) $page || !\is_bool($value)) {
-                throw new InvalidArgumentException(\sprintf('Invalid UiKit theme pages.%s.header_actions_in_filters: a boolean, on the list page type only.', $page));
+                throw new InvalidArgumentException(\sprintf('Invalid UiKit theme pages.%s.%s: a boolean, on the list page type only.', $page, $option));
             }
         }
 
-        return true === ($pages['list']['header_actions_in_filters'] ?? null);
+        return true === ($pages['list'][$option] ?? null);
     }
 
     /**

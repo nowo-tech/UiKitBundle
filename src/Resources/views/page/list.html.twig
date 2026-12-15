@@ -23,6 +23,12 @@
   header is visible by default (page.actionsLabelVisible) and the column sits first or last (page.actionsPosition).
   2.23: with a View\Pagination mode other than `pager` (infinite | responsive) the `table` partial gets `list_rows`
   (tbody[data-nowo-ui-list-rows]: the rows the `list-pagination` peer appends to and copies from the next page).
+  CARD-PRIMARY: with the copy on (ListPage::cardPrimaryAction ?? theme.pages.list.card_primary_action, default false)
+  the page-header actions marked Action::$cardPrimary render again in a header row of the table card, at its top right
+  (slot list_card_header, region card-actions; block nowo_ui_list_card_header), above the table or the empty state,
+  with no title needed. The copies are the same Action instances (`action` partial option card_copy: `<testid>-card`).
+  Empty state inside the card (UX audit #20): ListPage::emptyEmbedded ?? theme.pages.list.empty_embedded (default false)
+  is passed as the `empty` partial option `embedded` (flat, slot empty_embedded).
 #}
 {% extends page.layout ?? nowo_ui_layout.admin %}
 {% set nowo_ui_bundle = page.bundle %}
@@ -45,7 +51,19 @@
                 {{ include(nowo_ui_partial('list_filters', _b), {page: page, region: 'filters', bundle: _b, nowo_ui_page_type: nowo_ui_page_type, header_actions: nowo_ui_header_actions_in_filters ? page.header.actions : []}, false) }}
             {% endif %}
         {% endblock %}
-        {% if page.rows is not empty %}
+        {% set _card_header %}{% block nowo_ui_list_card_header -%}
+            {#- CARD-PRIMARY: no output at all while the copy is off (the default list markup stays byte-identical) -#}
+            {%- set _card_primary = nowo_ui_card_primary_actions(page) -%}
+            {%- if _card_primary is not empty -%}
+                <div class="{{ nowo_ui_class('list_card_header', _b) }}" data-nowo-ui-region="card-actions"{{ nowo_ui_attrs('list_card_header', _b) }}>
+                    <div class="nowo-ui-card__toolbar">
+                        {%- for action in _card_primary -%}
+                            {{ include(nowo_ui_partial('action', _b), {action: action, context: 'toolbar', card_copy: true, bundle: _b, nowo_ui_page_type: nowo_ui_page_type}, false) }}
+                        {%- endfor -%}
+                    </div>
+                </div>
+            {%- endif -%}
+        {%- endblock %}{% endset %}{% if page.rows is not empty %}
             {% set _route = page.pagination and page.pagination.route ? page.pagination.route : (app is defined and app ? app.request.attributes.get('_route') : null) %}
             {% set _route_params = (app is defined and app ? app.request.attributes.get('_route_params') : {})|default({})|merge(app is defined and app ? app.request.query.all : {}) %}
             {#- the table renders through the `table` partial (2.2); the list data blocks are pre-rendered here so child
@@ -83,7 +101,7 @@
                 {% endset %}
                 {% set _rows_html = _rows_html|merge({('k' ~ row_key): _cells}) %}
             {% endfor %}
-            {{ include(nowo_ui_partial('table', _b), {table: page.table, label: page.header.title, route: _route, head_html: _head_html, rows_html: _rows_html, foot_html: _foot_html, bundle: _b, nowo_ui_page_type: nowo_ui_page_type}|merge(page.pagination and page.pagination.isProgressive() ? {list_rows: true} : {}), false) }}
+            {{ include(nowo_ui_partial('table', _b), {table: page.table, label: page.header.title, route: _route, head_html: _head_html, rows_html: _rows_html, foot_html: _foot_html, bundle: _b, nowo_ui_page_type: nowo_ui_page_type, card_header_html: _card_header}|merge(page.pagination and page.pagination.isProgressive() ? {list_rows: true} : {}), false) }}
             {% if page.pagination %}
                 {#- 1.x array shape (+ the object as pagination_model) and the 1.x top-level route / route_params / query
                     (query = the current request query without the page parameters, then Pagination::query), so an
@@ -108,7 +126,12 @@
             {% endif %}
         {% else %}
             {% set _empty = page.empty ?? null %}
-            {{ include(nowo_ui_partial('empty', _b), {empty: _empty, message: _empty and _empty.message is not null ? _empty.message|nowo_ui_trans : null, region: 'empty', bundle: _b, nowo_ui_page_type: nowo_ui_page_type}, false) }}
+            {% set _embedded = page.emptyEmbedded ?? nowo_ui_theme.listEmptyEmbedded() %}
+            {#- ZKL-M-2: with the card copy or the flat empty state on, the empty list sits in the same card element as the table (slot table_wrap); both off = the 2.84 markup -#}
+            {% set _in_card = _card_header|trim is not empty or _embedded %}
+            {% if _in_card %}<div class="{{ nowo_ui_class('table_wrap', _b) }}" data-nowo-ui-list-card{{ nowo_ui_attrs('table_wrap', _b) }}>{{ _card_header|raw }}{% endif %}
+            {{ include(nowo_ui_partial('empty', _b), {empty: _empty, message: _empty and _empty.message is not null ? _empty.message|nowo_ui_trans : null, region: 'empty', bundle: _b, nowo_ui_page_type: nowo_ui_page_type, embedded: _embedded}, false) }}
+            {% if _in_card %}</div>{% endif %}
         {% endif %}
         {% block nowo_ui_list_after %}{% endblock %}
     </section>

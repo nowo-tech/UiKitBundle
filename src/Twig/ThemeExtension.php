@@ -26,8 +26,10 @@ use Nowo\UiKitBundle\Theme\Theme;
 use Nowo\UiKitBundle\Theme\ThemeSlots;
 use Nowo\UiKitBundle\View\Action;
 use Nowo\UiKitBundle\View\Crumb;
+use Nowo\UiKitBundle\View\DashboardPage;
 use Nowo\UiKitBundle\View\HeaderActions;
 use Nowo\UiKitBundle\View\Label;
+use Nowo\UiKitBundle\View\ListPage;
 use Nowo\UiKitBundle\View\PageHeader;
 use Nowo\UiKitBundle\View\PageStatus;
 use Nowo\UiKitBundle\View\SafeAttributes;
@@ -101,6 +103,8 @@ use Twig\TwigFunction;
  *   (shared action FormViews)
  * - `nowo_ui_header_actions(actions)` (2.21) — the {@see HeaderActions} split of a list of {@see Action}s (icon
  *   buttons, one primary, the "more" menu) the `header_actions` partial renders
+ * - `nowo_ui_card_primary_actions(subject, card = null)` (CARD-PRIMARY) — the page-header actions
+ *   marked {@see Action::$cardPrimary} a list card draws again at its top right ({@see self::cardPrimaryActions()})
  * - `nowo_ui_visible_when(field, values)` (2.23) — row attributes of the `visible-when` peer
  *   ({@see VisibleWhen::attributes()}; merge into `row_attr`, or print with `nowo_ui_html_attrs`)
  * - `nowo_ui_image_crop_attrs(options)` (2.43) — attributes of a file input with the image crop step ({@see ImageCrop})
@@ -199,6 +203,7 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('nowo_ui_form_hidden', $this->uiForms->renderHidden(...), ['needs_environment' => true, 'is_safe' => ['html']]),
             new TwigFunction('nowo_ui_page_header', $this->pageHeader(...), ['needs_environment' => true, 'needs_context' => true, 'is_safe' => ['html']]),
             new TwigFunction('nowo_ui_header_actions', HeaderActions::split(...)),
+            new TwigFunction('nowo_ui_card_primary_actions', $this->cardPrimaryActions(...)),
             new TwigFunction('nowo_ui_visible_when', VisibleWhen::attributes(...)),
             new TwigFunction('nowo_ui_image_crop_attrs', $this->imageCropAttributes(...)),
             new TwigFunction('nowo_ui_font_preload', fn (): string => $this->fontPreload?->tags() ?? '', ['is_safe' => ['html']]),
@@ -220,6 +225,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             // 2.70: the shared confirm group of a menu / row actions / action, and its dialog once per request.
             new TwigFunction('nowo_ui_confirm_group', self::confirmGroup(...)),
             new TwigFunction('nowo_ui_confirm_shared_once', $this->confirmSharedOnce(...)),
+            // ZKL-L-1: the per-action confirm dialog a card copy falls back to when the page header did not render it.
+            new TwigFunction('nowo_ui_confirm_dialog_mark', $this->confirmDialogMark(...)),
+            new TwigFunction('nowo_ui_confirm_dialog_pending', $this->confirmDialogPending(...)),
             new TwigFunction('nowo_ui_dialogs_runtime', self::dialogsRuntime(...)),
             new TwigFunction('nowo_ui_dialog_status', PageStatus::fromOption(...)),
             // 2.40 (spec 220 S1): registered with the appearance on or off; never throw.
@@ -250,6 +258,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
 
     /** Request attribute holding the shared confirm dialog ids already rendered (2.70). */
     public const CONFIRM_SHARED_ATTRIBUTE = '_nowo_ui_confirm_shared';
+
+    /** Main request attribute holding the ids of the per-action confirm dialogs already rendered (ZKL-L-1). */
+    public const CONFIRM_DIALOG_ATTRIBUTE = '_nowo_ui_confirm_dialog';
 
     /**
      * The shared confirm group of an `action` / `menu` / `row_actions` partial (2.70), or null for the per-action dialogs.
@@ -308,6 +319,45 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         }
         $rendered[$id] = true;
         $request->attributes->set(self::CONFIRM_SHARED_ATTRIBUTE, $rendered); // @igor-ignore — ids on the main Request object (dies with it), never on this service
+
+        return true;
+    }
+
+    /**
+     * Records that the per-action confirm dialog `id` was rendered in this request (the page header does it) and
+     * returns '' so a template can print the call. Without a request it records nothing.
+     */
+    public function confirmDialogMark(string $id): string
+    {
+        $this->recordConfirmDialog($id);
+
+        return '';
+    }
+
+    /**
+     * Whether a card copy has to render the per-action confirm dialog `id` itself (ZKL-L-1): true once per main
+     * request when the page header did not render it (a header override that skips `page.header.actions`). Without a
+     * request it is false (nothing to track: the header is assumed to render it).
+     */
+    public function confirmDialogPending(string $id): bool
+    {
+        return $this->recordConfirmDialog($id);
+    }
+
+    /** True when `$id` was not recorded yet on the main request (and is now). */
+    private function recordConfirmDialog(string $id): bool
+    {
+        $request = $this->requestStack?->getMainRequest();
+        if (!$request instanceof Request) {
+            return false;
+        }
+        $rendered = $request->attributes->get(self::CONFIRM_DIALOG_ATTRIBUTE);
+        $rendered = \is_array($rendered) ? $rendered : [];
+        if (isset($rendered[$id])) {
+            return false;
+        }
+        $rendered[$id] = true;
+        $request->attributes->set(self::CONFIRM_DIALOG_ATTRIBUTE, $rendered); // @igor-ignore — ids on the main Request object (dies with it), never on this service
 
         return true;
     }
@@ -646,6 +696,31 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         }
 
         return $view;
+    }
+
+    /**
+     * The actions a list card draws again at its top right (CARD-PRIMARY): the page-header actions marked
+     * {@see Action::$cardPrimary} (visible ones, the same instances) when the copy is on — the page's own
+     * `cardPrimaryAction` when set, else the host option `theme.pages.list.card_primary_action` (default false).
+     *
+     * - {@see ListPage}: the table card (`card` is ignored);
+     * - {@see DashboardPage}: only for the card named `card` when it is the page's `primaryCard`;
+     * - {@see PageHeader}: a kit page without a scaffold model (its own list card), on with the host option only (a
+     *   template that always wants the copy reads `header.cardPrimaryActions()` itself);
+     * - null: none.
+     *
+     * @return list<Action>
+     */
+    public function cardPrimaryActions(ListPage|DashboardPage|PageHeader|null $subject, ?string $card = null): array
+    {
+        $default = $this->theme->listCardPrimaryAction();
+
+        return match (true) {
+            $subject instanceof ListPage => $subject->cardPrimaryActions($default),
+            $subject instanceof DashboardPage => $subject->cardPrimaryActions($card, $default),
+            $subject instanceof PageHeader => $default ? $subject->cardPrimaryActions() : [],
+            default => [],
+        };
     }
 
     public function breadcrumbKitAvailable(Environment $env): bool
