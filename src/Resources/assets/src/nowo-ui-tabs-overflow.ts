@@ -1,4 +1,6 @@
 /**
+ * 2.85: this runtime also drives the priority+ rows of `overflow: 'more'` (see `nowo-ui-tabs-more.ts`).
+ *
  * Tab overflow buttons (`js/nowo-ui-tabs-overflow.js`, 2.80; opt-in: `nowo_ui_kit.theme.tabs_overflow: scroll_buttons`
  * appends it to the `scripts` partial, or add `tabs-overflow` to `script_names` when only some `tabs` partials pass
  * `overflow: 'scroll_buttons'`).
@@ -35,6 +37,7 @@
  */
 
 import { reducedMotion } from './nowo-ui-motion-core';
+import { bindTabsMore, CURRENT, discoverMoreRows, ITEM } from './nowo-ui-tabs-more';
 import { announceScript } from './script-banner';
 
 /** Reduced-motion check shared with `nowo-ui-edge-tabs.js` (`nowo-ui-motion-core`), re-exported for the tests. */
@@ -47,8 +50,8 @@ announceScript('ui-kit/tabs-overflow', typeof __UI_KIT_BUILD_TIME__ !== 'undefin
 export const ROOT = '[data-nowo-ui-tabs-overflow]';
 export const STRIP = '[data-nowo-ui-tabs-overflow-strip]';
 export const BUTTON = '[data-nowo-ui-tabs-overflow-button]';
-export const ITEM = '.nowo-ui-tabs__item, a, [role="tab"]';
-export const CURRENT = '[aria-current="page"], [aria-selected="true"], .nowo-ui-tabs__item--active, .active, .is-active';
+/** Tab and current-tab selectors, shared with the priority+ rows (`nowo-ui-tabs-more`, 2.85). */
+export { CURRENT, ITEM };
 export const READY = 'data-nowo-ui-tabs-overflow-ready';
 export const MORE_START = 'data-nowo-ui-tabs-overflow-start';
 export const MORE_END = 'data-nowo-ui-tabs-overflow-end';
@@ -712,6 +715,7 @@ function rootsIn(node: Node): HTMLElement[] {
  * elsewhere on the page never syncs a row, churn inside one syncs it once per frame); rows removed are released.
  */
 function onMutations(records: MutationRecord[]): void {
+  discoverMoreRows(records);
   const touched = new Set<HTMLElement>();
   records.forEach((record) => {
     const around = rootAround(record.target);
@@ -775,6 +779,8 @@ export function bindNowoUiTabsOverflow(): void {
     }
   }
   adoptAll();
+  // 2.85: priority+ rows (`overflow: 'more'`) ship in the same runtime.
+  bindTabsMore();
 }
 
 const BOUND_KEY = Symbol.for('nowo-ui.tabs-overflow.bound');
