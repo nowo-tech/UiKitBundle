@@ -45,6 +45,8 @@ empty.default: Nenhum item encontrado.
 tabs.nav: Secções
 tabs.overflow.next: "Mais separadores"
 tabs.overflow.previous: "Separadores anteriores"
+tabs.overflow.scroll_left: "Deslocar separadores para a esquerda"
+tabs.overflow.scroll_right: "Deslocar separadores para a direita"
 nav.aside: Navegação
 nav.toggle_aside: Mostrar ou ocultar navegação
 nav.sidebar_expand: Expandir navegação

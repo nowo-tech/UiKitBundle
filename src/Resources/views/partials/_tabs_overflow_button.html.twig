@@ -1,10 +1,17 @@
 {#
   2.80: one chevron button of the `tabs` partial with `overflow: 'scroll_buttons'` (internal: included by
   partials/_tabs.html.twig only). Rendered `hidden`; js/nowo-ui-tabs-overflow.js shows it while tabs are hidden on its
-  side. Logical sides: `start` (before the tabs: "Previous tabs") and `end` (after them: "More tabs"), mirrored in RTL
-  by the CSS. The chevron is an inline SVG (no icon set needed), aria-hidden: the aria-label is the accessible name.
+  side. Logical sides: `start` (before the tabs) and `end` (after them), mirrored in RTL by the CSS. The chevron is an
+  inline SVG (no icon set needed), aria-hidden: the aria-label is the accessible name.
+
+  2.84.1: both buttons read as scrolling, never as "back" / "more": aria-label and title `tabs.overflow.scroll_left` /
+  `.scroll_right` (the physical side in left-to-right text; the runtime swaps them in right-to-left rows from
+  `data-nowo-ui-tabs-overflow-label-rtl`), and each one draws its own chevron (pointing to its side) instead of a
+  mirrored copy of the other. `tabs.overflow.previous` / `.next` stay in the catalogues, unused.
 
   Required:
     - side: start | end
 #}
-<button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--{{ side }}" data-nowo-ui-tabs-overflow-button="{{ side }}" aria-label="{{ (side == 'start' ? 'tabs.overflow.previous' : 'tabs.overflow.next')|trans({}, 'NowoUiKitBundle') }}" hidden><svg class="nowo-ui-tabs-overflow__chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+{% set _ltr = (side == 'start' ? 'tabs.overflow.scroll_left' : 'tabs.overflow.scroll_right')|trans({}, 'NowoUiKitBundle') %}
+{% set _rtl = (side == 'start' ? 'tabs.overflow.scroll_right' : 'tabs.overflow.scroll_left')|trans({}, 'NowoUiKitBundle') %}
+<button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--{{ side }}" data-nowo-ui-tabs-overflow-button="{{ side }}" aria-label="{{ _ltr }}" title="{{ _ltr }}" data-nowo-ui-tabs-overflow-label-ltr="{{ _ltr }}" data-nowo-ui-tabs-overflow-label-rtl="{{ _rtl }}" hidden><svg class="nowo-ui-tabs-overflow__chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="{{ side == 'start' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6' }}" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

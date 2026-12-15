@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [Unreleased](#unreleased)
+- [To 2.84.1](#to-2841)
 - [To 2.84.0](#to-2840)
 - [To 2.83.0](#to-2830)
 - [To 2.82.0](#to-2820)
@@ -236,6 +237,18 @@ Host overrides of the `card` / `empty` / `action` partials keep working; to supp
 **Empty state inside a card.** Pass `embedded: true` to the `empty` partial when it sits in a card or panel: its root
 takes the slot `empty_embedded` (not `empty`), so host classes that make the standalone empty state a panel are not
 applied. A host can style the flat one through `theme.classes.empty_embedded`.
+
+## To 2.84.1
+
+From **2.84.0**: `composer update nowo-tech/ui-kit-bundle`, then re-run `assets:install` (or your deploy step) so
+`nowo-ui.css` and `nowo-ui-tabs-overflow.js` are current. No breaking change.
+
+- Tab overflow rows (`overflow: 'scroll_buttons'`) no longer keep an empty tail wider than the row's own overflow: a
+  row a few px too wide rests at its end with its first tab cut instead of the start chevron and the current tab alone.
+- The chevrons are named "Scroll tabs left" / "Scroll tabs right" (`aria-label` and `title`; keys
+  `tabs.overflow.scroll_left` / `.scroll_right`). A host that overrode `tabs.overflow.previous` / `.next` in its own
+  catalogue moves the override to the new keys (the old keys stay, unused). Tests that looked the buttons up by
+  "Previous tabs" / "More tabs" use the new names or `[data-nowo-ui-tabs-overflow-button="start|end"]`.
 
 ## To 2.84.0
 

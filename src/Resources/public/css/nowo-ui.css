@@ -8133,14 +8133,10 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   height: var(--nowo-ui-tabs-overflow-chevron-size, 1.25rem);
 }
 
-/* The SVG points to the inline end; the start chevron mirrors it, and both flip in right-to-left text. */
-.nowo-ui-tabs-overflow__button--start .nowo-ui-tabs-overflow__chevron,
-.nowo-ui-tabs-overflow:dir(rtl) .nowo-ui-tabs-overflow__button--end .nowo-ui-tabs-overflow__chevron {
+/* 2.84.1: each button draws its own chevron, pointing to its physical side in left-to-right text (the start one is
+   no mirrored copy of the end one); both flip in right-to-left text, where the start side is the right one. */
+.nowo-ui-tabs-overflow:dir(rtl) .nowo-ui-tabs-overflow__chevron {
   scale: -1 1;
-}
-
-.nowo-ui-tabs-overflow:dir(rtl) .nowo-ui-tabs-overflow__button--start .nowo-ui-tabs-overflow__chevron {
-  scale: 1 1;
 }
 
 /* Icon tab style: the hover / focus tooltip under a tab would be cut by the scrolling row; where anchor positioning

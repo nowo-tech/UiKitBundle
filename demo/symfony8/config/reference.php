@@ -564,6 +564,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             routes?: array<string, bool|array{ // Default: []
  *                 enabled?: bool|Param, // false (or the entry itself set to false) unmarks a route a kit marked. // Default: true
  *                 page?: scalar|Param|null, // Default: null
+ *                 pages?: list<scalar|Param|null>,
  *                 dialog?: scalar|Param|null, // Default: null
  *                 page_parameters?: list<scalar|Param|null>,
  *                 page_defaults?: array<string, scalar|Param|null>,

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.84.1] - 2026-12-15](#2841---2026-12-15)
 - [[2.84.0] - 2026-12-15](#2840---2026-12-15)
 - [[2.83.0] - 2026-12-13](#2830---2026-12-13)
 - [[2.82.0] - 2026-12-03](#2820---2026-12-03)
@@ -187,6 +188,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   paints `empty` as a panel gets no card inside a card. The list scaffold passes `ListPage::$emptyEmbedded` ??
   `theme.pages.list.empty_embedded` (default `false`: the 2.84 markup).
 - Demo `/demo/card-primary` (list, empty / embedded empty, dashboard) and `e2e/tests/card-primary.spec.ts`.
+
+## [2.84.1] - 2026-12-15
+
+### Fixed
+
+- **Tab overflow rows (`overflow: 'scroll_buttons'`): the empty tail no longer hides tabs** (Beacon report 2026-12-15).
+  2.83 left an empty tail after the last tab so a whole tab could start right after the start chevron, sized only by
+  that alignment and kept while the row overflowed at all: a row 21 px too wide got an 86 px tail and showed the
+  chevron and the current tab alone. The tail is now set (never added to a previous one) from the scroll range without
+  it, never wider than the tabs' own overflow (such a row rests at its end with only its first tab cut), recomputed on
+  first sight (a Turbo snapshot's old tail goes), and dropped with the scroll position clamped whenever the row fits or
+  its overflow shrinks below the tail (resize).
+- **Tab overflow chevrons read as scrolling**: `aria-label` and `title` "Scroll tabs left" / "Scroll tabs right" (new
+  keys `tabs.overflow.scroll_left` / `.scroll_right`, 7 locales; the runtime swaps them in right-to-left rows), and each
+  button draws its own chevron instead of the start one being a mirrored copy that read as *Back*.
 
 ## [2.84.0] - 2026-12-15
 
@@ -3842,7 +3858,7 @@ Supersedes 1.17.3: same runtime code and CSS, release gate hardened so the tagge
 - **Twig namespace** `NowoUiKitBundle` with application override path support (REQ-TWIG-001/002).
 - Kitchen sink demo template and minimal Symfony 8 demo under `demo/symfony8`.
 
-[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.84.0...HEAD
+[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.84.1...HEAD
 [1.10.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.4...v1.10.0
 [1.8.4]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.3...v1.8.4
 [1.4.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.3.0...v1.4.0
