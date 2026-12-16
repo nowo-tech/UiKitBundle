@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.86.1](#to-2861)
 - [To 2.86.0](#to-2860)
 - [To 2.85.0](#to-2850)
 - [To 2.84.1](#to-2841)
@@ -190,6 +191,11 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.86.1
+
+From **2.86.0**. A patch release: no action is needed. The default empty-list markup is byte-identical to 2.85 again
+(whitespace only); nothing else changes.
 
 ## To 2.86.0
 
