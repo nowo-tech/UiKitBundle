@@ -20,24 +20,24 @@ final class EmptyListBc285Test extends TestCase
 {
     public function testEmptyListDefaultIsByteIdenticalToTwoEightyFive(): void
     {
-        self::assertSame((string) \file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list.html'), self::render(null, null));
+        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list.html'), $this->render(null, null));
     }
 
     public function testEmptyListWithoutAnEmptyStateModelIsByteIdenticalToo(): void
     {
         $html = PageContractTwig::create()->render('@NowoUiKit/page/list.html.twig', ['page' => new ListPage(new PageHeader('Projects'), [new Column('name')], [])]);
 
-        self::assertFalse(\str_contains($html, 'data-nowo-ui-list-card'));
-        self::assertSame((string) \file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list_no_model.html'), $html);
+        self::assertFalse(str_contains($html, 'data-nowo-ui-list-card'));
+        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list_no_model.html'), $html);
     }
 
     public function testTheCardAndTheFlatEmptyStateStillWrapTheEmptyList(): void
     {
-        self::assertStringContainsString('data-nowo-ui-list-card', self::render(true, null));
-        self::assertStringContainsString('data-nowo-ui-list-card', self::render(null, true));
+        self::assertStringContainsString('data-nowo-ui-list-card', $this->render(true, null));
+        self::assertStringContainsString('data-nowo-ui-list-card', $this->render(null, true));
     }
 
-    private static function render(?bool $embedded, ?bool $copy): string
+    private function render(?bool $embedded, ?bool $copy): string
     {
         $create = new Action('create', 'New project', variant: 'primary', attributes: ['data-testid' => 'new-project'], dialogId: 'new-project-dialog', cardPrimary: true);
 
