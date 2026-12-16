@@ -384,6 +384,7 @@ minmax(min(100%, var(--nowo-ui-filters-field-min, 12rem)), 1fr)))`.
 | `--nowo-ui-filters-field-min` | `12rem` | minimum track width of the auto-fit / auto-fill modes |
 | `--nowo-ui-filters-gap` | `0.75rem 1rem` | grid gap |
 | `.nowo-ui-filters--grid-auto-fill` | — | `grid: auto-fill` / `ListPage::filtersGrid: 'auto-fill'`: empty tracks keep their width, so a lone filter does not stretch |
+| `.nowo-ui-kpis--fill` | — | KPI row keeps `auto-fill` tracks (empty tracks stay); the default `.nowo-ui-kpis` uses `auto-fit` and fills the full width |
 | `.nowo-ui-filters--grid-auto-fit` | — | `ListPage::filtersGrid: 'auto-fit'` over a host track list |
 
 ## Cards, navigation, progress

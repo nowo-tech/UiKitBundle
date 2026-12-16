@@ -174,6 +174,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **KPI rows fill the full width.** `.nowo-ui-kpis` now uses `repeat(auto-fit, minmax(12rem, 1fr))` (was `auto-fill`),
+  so a dashboard with few tiles no longer keeps empty tracks and the tiles stretch across the row. `.nowo-ui-cards`
+  is unchanged.
+
+### Added
+
+- `.nowo-ui-kpis--fill` modifier: keeps the previous `auto-fill` tracks for a host that wants the old layout.
+
+### Tests
+
+- `KpisAutoFitCssTest` guards the `auto-fit` default and the `--fill` modifier in both shipped stylesheets.
+
 ## [2.86.1] - 2026-12-16
 
 ### Fixed
