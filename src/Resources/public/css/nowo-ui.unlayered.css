@@ -6824,6 +6824,15 @@ th[data-sort-first='desc']:not([aria-sort]) .nowo-ui-sort__hint--desc {
   margin-bottom: 1rem;
 }
 
+/* 2.87: auto-fit collapses empty tracks, so a few KPI tiles fill the whole row; --fill keeps the old auto-fill tracks. */
+.nowo-ui-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.nowo-ui-kpis--fill {
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
 .nowo-ui-cards {
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
 }

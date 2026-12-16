@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.87.0](#to-2870)
 - [To 2.86.1](#to-2861)
 - [To 2.86.0](#to-2860)
 - [To 2.85.0](#to-2850)
@@ -191,6 +192,14 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.87.0
+
+From **2.86.1**. Visual change: the KPI row (`.nowo-ui-kpis`) now uses `auto-fit` instead of `auto-fill`, so with few
+tiles the row fills the full width instead of leaving empty tracks. The minimum tile width (`12rem`) is unchanged. To
+keep the previous layout on a given row, add the `nowo-ui-kpis--fill` class (for example through the `kpis` slot
+classes). No markup, config or PHP API changes. Hosts with pixel snapshots of dashboards with few KPI tiles must
+refresh them.
 
 ## To 2.86.1
 
