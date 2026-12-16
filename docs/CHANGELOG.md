@@ -173,6 +173,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Empty `page/list.html.twig` renders byte-identical to 2.85 again (audit ZKL-v-1).** The `_embedded` / `_in_card`
+  tags added in 2.86.0 drifted the whitespace of the default empty-list markup (24 spaces before the empty state, 12
+  before `</section>`). They now use whitespace control, so a host's byte-exact HTML snapshot of an empty list (card copy
+  and `empty_embedded` both off) is unchanged. Nothing renders differently with them on.
+
+### Tests
+
+- The empty-list scaffold is compared with a fixture rendered by the 2.85.0 templates
+  (`tests/Fixtures/bc-2.85/empty_list.html`).
+
 ## [2.86.0] - 2026-12-15
 
 ### Added

@@ -126,12 +126,11 @@
             {% endif %}
         {% else %}
             {% set _empty = page.empty ?? null %}
-            {% set _embedded = page.emptyEmbedded ?? nowo_ui_theme.listEmptyEmbedded() %}
-            {#- ZKL-M-2: with the card copy or the flat empty state on, the empty list sits in the same card element as the table (slot table_wrap); both off = the 2.84 markup -#}
-            {% set _in_card = _card_header|trim is not empty or _embedded %}
-            {% if _in_card %}<div class="{{ nowo_ui_class('table_wrap', _b) }}" data-nowo-ui-list-card{{ nowo_ui_attrs('table_wrap', _b) }}>{{ _card_header|raw }}{% endif %}
-            {{ include(nowo_ui_partial('empty', _b), {empty: _empty, message: _empty and _empty.message is not null ? _empty.message|nowo_ui_trans : null, region: 'empty', bundle: _b, nowo_ui_page_type: nowo_ui_page_type, embedded: _embedded}, false) }}
-            {% if _in_card %}</div>{% endif %}
+            {#- ZKL-M-2: with the card copy or the flat empty state on, the empty list sits in the same card element as the table (slot table_wrap); both off = the 2.85 markup, byte for byte (ZKL-v-1: whitespace control on the added tags) -#}
+            {%- set _embedded = page.emptyEmbedded ?? nowo_ui_theme.listEmptyEmbedded() -%}
+            {%- set _in_card = _card_header|trim is not empty or _embedded -%}
+            {%- if _in_card %}<div class="{{ nowo_ui_class('table_wrap', _b) }}" data-nowo-ui-list-card{{ nowo_ui_attrs('table_wrap', _b) }}>{{ _card_header|raw }}{% endif %}
+            {{ include(nowo_ui_partial('empty', _b), {empty: _empty, message: _empty and _empty.message is not null ? _empty.message|nowo_ui_trans : null, region: 'empty', bundle: _b, nowo_ui_page_type: nowo_ui_page_type, embedded: _embedded}, false) }}{% if _in_card %}</div>{% endif %}{{ '' }}
         {% endif %}
         {% block nowo_ui_list_after %}{% endblock %}
     </section>
