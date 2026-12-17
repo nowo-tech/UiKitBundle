@@ -1,6 +1,6 @@
 # Code inventory — 100% traceability
 
-**Last audited**: 2026-12-01 (2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
+**Last audited**: 2026-12-17 (2.87.1: 489 files, +7 sources of 2.81-2.85 mapped in the section Header slot, More tabs and form root errors; 2026-12-01, 2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/ui-kit-bundle`
 
@@ -741,6 +741,18 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | `Resources/assets/src/nowo-ui-tabs-overflow.ts` | Opt-in runtime: chevron visibility, hover / click scrolling, focus into view | FR-TABS-002, FR-TABSOVERFLOW-004 |
 | `Resources/public/js/nowo-ui-tabs-overflow.js` | Build output of `nowo-ui-tabs-overflow.ts` | FR-BUILD-001, FR-TABSOVERFLOW-004 |
 
+## Header slot, More tabs and form root errors (2.81-2.85, audit remediation 2026-12-17)
+
+| Source path | Purpose | Requirement ID(s) |
+| --- | --- | --- |
+| `HeaderSlot/HeaderActionsProviderInterface.php` | 2.84: host SPI (tagged service) contributing the actions of a record's header slot | spec 020 header actions slot (specs/020-header-actions-slot) |
+| `HeaderSlot/HeaderActionsRegistry.php` | 2.84: actions of every tagged provider in priority order, no memoisation (worker mode) | spec 020 header actions slot (specs/020-header-actions-slot) |
+| `Twig/HeaderSlotExtension.php` | 2.84: `nowo_ui_header_slot_actions()` filter of visible and safe actions | spec 020 header actions slot (specs/020-header-actions-slot) |
+| `Resources/views/partials/_header_slot.html.twig` | 2.84: theme partial `header_slot` rendering the toolbar buttons | spec 020 header actions slot (specs/020-header-actions-slot) |
+| `Resources/assets/src/nowo-ui-tabs-more.ts` | 2.85: priority+ tab rows runtime (`overflow: 'more'`, bundled in `nowo-ui-tabs-overflow.js`) | FR-TABS-002, FR-TABSOVERFLOW-004 |
+| `Resources/views/partials/_tabs_more_button.html.twig` | 2.85: the **More** menu button and its popover panel of the `tabs` partial | FR-TABS-002, FR-TABSOVERFLOW-001 |
+| `Resources/views/partials/_form_root_errors.html.twig` | 2.81: root form errors box above the fields of the form scaffolds | FR-ROOTERR-001, FR-ROOTERR-002, FR-ROOTERR-003 (specs/018-form-root-errors) |
+
 ## Coverage summary
 
 | Category | Mapped |
@@ -793,15 +805,16 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Confirm runtimes, one-time secret and console banner (2.65-2.72) | 9 |
 | Pagination request helper (2.77) | 1 |
 | Tab overflow buttons (2.80) | 3 |
-| **Total** | **482** |
+| Header slot, More tabs, form root errors (2.81-2.85) | 7 |
+| **Total** | **489** |
 
-Excluded: co-located Vitest `*.test.ts` (107 files at this audit).
+Excluded: co-located Vitest `*.test.ts` (109 files at this audit).
 
 Audit (2026-11-24, 2.74.0 line; previously 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
 
 ```bash
-git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 482
-git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 151
-git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 105
-git ls-files src | grep -c '\.test\.ts$'                              # 107 (excluded)
+git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 489
+git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 155
+git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 106
+git ls-files src | grep -c '\.test\.ts$'                              # 109 (excluded)
 ```

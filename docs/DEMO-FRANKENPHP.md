@@ -18,8 +18,6 @@ This document describes how the **Ui Kit Bundle** demo applications run under **
 - [Bundle compatibility (`reset_kernel=false`)](#bundle-compatibility-reset_kernelfalse)
 - [Timeouts (REQ-RUNTIME-001)](#timeouts-req-runtime-001)
 
----
-
 ## Overview
 
 The `demo/` folder is **not shipped** in the Composer package (`archive.exclude` includes `/demo`). Demos exist only in the source repository for development and documentation.

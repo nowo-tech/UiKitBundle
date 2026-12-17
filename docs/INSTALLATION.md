@@ -12,6 +12,7 @@ This guide covers installing Ui Kit Bundle in a Symfony application.
   - [Manual registration](#manual-registration)
 - [Assets](#assets)
   - [AssetMapper](#assetmapper)
+- [Twig Extra Bundle (REQ-TWIG-004)](#twig-extra-bundle-req-twig-004)
 - [Next steps](#next-steps)
 
 ## Requirements

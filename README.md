@@ -199,8 +199,8 @@ and Stimulus peers run with Vitest (happy-dom). Figures below are the CI `Code C
 
 | Suite | Coverage |
 |-------|----------|
-| PHP (PHPUnit) | 100% lines (5331/5331, 3016 tests; CI fails under 100%) |
-| TypeScript (Vitest) | 99.2% lines (9465/9541), 99.02% statements, 93.57% branches (gated set, see [COVERAGE.md](docs/COVERAGE.md); thresholds 90% lines / 85% branches) |
+| PHP (PHPUnit) | 100% lines (3255 tests; CI fails under 100%) |
+| TypeScript (Vitest) | 99.25% lines (10165/10241), 99.09% statements, 93.97% branches (gated set, see [COVERAGE.md](docs/COVERAGE.md); thresholds 90% lines / 85% branches) |
 | Python | N/A |
 
 ```bash
