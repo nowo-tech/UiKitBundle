@@ -5,7 +5,7 @@ Canonical per-repo doc for **REQ-GIT-001** (no Cursor co-author trailers). Copy 
 ## Table of contents
 
 - [Scope](#scope)
-- [REQ-GIT-001 — History without Cursor co-author](#req-git-001-history-without-cursor-co-author)
+- [REQ-GIT-001 — History without Cursor co-author](#req-git-001--history-without-cursor-co-author)
   - [Normative rule](#normative-rule)
   - [Why CI enforces it](#why-ci-enforces-it)
 - [Mandatory artifacts (adoption checklist)](#mandatory-artifacts-adoption-checklist)
@@ -20,7 +20,6 @@ Canonical per-repo doc for **REQ-GIT-001** (no Cursor co-author trailers). Copy 
 - [Prevention](#prevention)
 - [Common pitfalls](#common-pitfalls)
 - [Light mode for deps and docs-only PRs](#light-mode-for-deps-and-docs-only-prs)
-- [Dependabot npm updates and the asset rebuild](#dependabot-npm-updates-and-the-asset-rebuild)
   - [Classification](#classification)
   - [What still runs in light mode](#what-still-runs-in-light-mode)
   - [Concurrency](#concurrency)
@@ -28,6 +27,7 @@ Canonical per-repo doc for **REQ-GIT-001** (no Cursor co-author trailers). Copy 
   - [How a cell decides to run or skip](#how-a-cell-decides-to-run-or-skip)
   - [Running the target without the Docker stack](#running-the-target-without-the-docker-stack)
   - [In light mode](#in-light-mode)
+- [Dependabot npm updates and the asset rebuild](#dependabot-npm-updates-and-the-asset-rebuild)
 - [Acceptance criteria](#acceptance-criteria)
 - [References](#references)
 

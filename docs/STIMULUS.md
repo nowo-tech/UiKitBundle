@@ -19,10 +19,10 @@ Optional **Stimulus peer** TypeScript sources live under `src/Resources/assets/s
 - [Collapse panel (Stimulus peer only)](#collapse-panel-stimulus-peer-only)
 - [Data table (Stimulus peer only)](#data-table-stimulus-peer-only)
 - [Responsive table (Stimulus peer only)](#responsive-table-stimulus-peer-only)
-- [Listing customizer (Stimulus peer only)](#listing-customizer-stimulus-peer-only)
 - [Table sort (2.20)](#table-sort-220)
 - [List pagination (2.23)](#list-pagination-223)
 - [Visible when (2.23)](#visible-when-223)
+- [Listing customizer (Stimulus peer only)](#listing-customizer-stimulus-peer-only)
 - [Filters collapse (Stimulus peer only)](#filters-collapse-stimulus-peer-only)
 - [Disclosure icon (Stimulus peer only)](#disclosure-icon-stimulus-peer-only)
 - [Product tour (Stimulus peer only)](#product-tour-stimulus-peer-only)
@@ -46,6 +46,8 @@ Optional **Stimulus peer** TypeScript sources live under `src/Resources/assets/s
 - [Image input](#image-input)
 - [Sortable](#sortable)
 - [Stimulus peers — import examples](#stimulus-peers--import-examples)
+  - [AssetMapper (`importmap.php`)](#assetmapper-importmapphp)
+  - [Vite / Webpack Encore](#vite--webpack-encore)
 - [Beacon attribute migration](#beacon-attribute-migration)
 
 ## Shared rules

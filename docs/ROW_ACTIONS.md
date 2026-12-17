@@ -3,12 +3,13 @@
 ## Table of contents
 
 - [Goal](#goal)
-- [One icon per action](#one-icon-per-action)
 - [Canonical kinds](#canonical-kinds)
+- [One icon per action](#one-icon-per-action)
 - [Display modes](#display-modes)
 - [Partial API](#partial-api)
-- [Confirm and POST](#confirm-and-post)
 - [Context menu (2.54)](#context-menu-254)
+- [Confirm and POST](#confirm-and-post)
+- [Confirm contract for POST hashes (2.22)](#confirm-contract-for-post-hashes-222)
 - [Do / don't](#do--dont)
 - [Migration](#migration)
 
