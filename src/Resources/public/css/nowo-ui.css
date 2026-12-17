@@ -1928,6 +1928,11 @@ html.nowo-ui-drawer-open {
   min-block-size: 24px;
 }
 
+/* The inline-flex box above must not un-hide a dismiss button the host hides. */
+.nowo-ui-toast__dismiss[hidden] {
+  display: none !important;
+}
+
 .nowo-ui-toast__dismiss:hover {
   opacity: 1;
 }
@@ -2915,8 +2920,9 @@ form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__actions .nowo-ui-fil
   align-items: center;
   justify-content: center;
   inline-size: var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem));
-  min-inline-size: var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem));
+  min-inline-size: max(24px, var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem)));
   block-size: var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem));
+  min-block-size: 24px;
   /* a host's unlayered button padding would squeeze the glyph out of the square */
   padding: 0 !important;
 }
@@ -3419,7 +3425,7 @@ form.nowo-ui-filters select[multiple]:not(.ts-hidden-accessible) {
 .nowo-ui-filter-bar__action--icon-only {
   aspect-ratio: 1;
   padding-inline: 0;
-  min-width: var(--nowo-ui-filter-control-height, 2.375rem);
+  min-width: max(24px, var(--nowo-ui-filter-control-height, 2.375rem));
 }
 
 .nowo-ui-filter-bar__actions--pager {
@@ -5228,8 +5234,9 @@ tr[data-nowo-ui-bulk-selected] > th {
 }
 
 .nowo-ui-secret-once__actions .nowo-ui-btn {
-  min-inline-size: 1.5rem;
-  min-block-size: 1.5rem;
+  /* 2.87.1 (WCAG 2.2 SC 2.5.8): never below 24 CSS px, even with a smaller root font size. */
+  min-inline-size: max(24px, 1.5rem);
+  min-block-size: max(24px, 1.5rem);
 }
 
 /* Pressed (revealed): filled, so the state reads without colour alone and the hover tint never applies. */
@@ -10529,8 +10536,8 @@ select.nowo-ui-pagination__select {
   /* 2.83: the breadcrumb "…" (the header crumbs' button, and BreadcrumbKit's collapse toggle in the page header's trail)
      sits in rows that clip their overflow, so it grows a real box instead of a hit area. */
   :is(.nowo-ui-header-crumbs__more, .nowo-ui-breadcrumbs[data-nowo-ui-breadcrumbs='kit'] .breadcrumb-collapse__toggle) {
-    min-height: var(--nowo-ui-control-size-touch);
-    min-width: var(--nowo-ui-control-size-touch);
+    min-height: max(24px, var(--nowo-ui-control-size-touch));
+    min-width: max(24px, var(--nowo-ui-control-size-touch));
   }
 }
 

@@ -47,7 +47,7 @@ final class KebabAndLocaleTabsCssTest extends TestCase
             $css = $this->css($file);
             self::assertStringContainsString("  .nowo-ui-kebab__item {\n    display: flex;\n    align-items: center;\n  }\n\n  :is(.nowo-ui-kebab__item, .nowo-ui-menu__item) {\n    min-height: var(--nowo-ui-control-size-touch);\n  }", $css, $file);
             self::assertStringContainsString('  .nowo-ui-kebab__summary::after {', $css, $file);
-            self::assertStringContainsString(".breadcrumb-collapse__toggle) {\n    min-height: var(--nowo-ui-control-size-touch);\n    min-width: var(--nowo-ui-control-size-touch);", $css, $file);
+            self::assertStringContainsString(".breadcrumb-collapse__toggle) {\n    min-height: max(24px, var(--nowo-ui-control-size-touch));\n    min-width: max(24px, var(--nowo-ui-control-size-touch));", $css, $file);
             self::assertStringContainsString('.nowo-ui-breadcrumbs[data-nowo-ui-breadcrumbs=\'kit\'] .breadcrumb-collapse__toggle', $css, $file);
             self::assertStringContainsString('    width: max(100%, var(--nowo-ui-control-size-touch));', $css, $file);
         }

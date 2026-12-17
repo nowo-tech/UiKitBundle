@@ -54,6 +54,20 @@ final class TargetSizeCssTest extends TestCase
         $dismiss = $this->rule($file, '.nowo-ui-toast__dismiss');
         self::assertStringContainsString('min-inline-size: 24px;', $dismiss);
         self::assertStringContainsString('min-block-size: 24px;', $dismiss);
+        self::assertStringContainsString('display: none !important;', $this->rule($file, '.nowo-ui-toast__dismiss[hidden]'));
+    }
+
+    #[DataProvider('stylesheets')]
+    public function testMoreSpecificIconButtonRulesKeepThe24PxFloor(string $file): void
+    {
+        $secret = $this->rule($file, '.nowo-ui-secret-once__actions .nowo-ui-btn');
+        self::assertStringContainsString('min-inline-size: max(24px, 1.5rem);', $secret);
+        self::assertStringContainsString('min-block-size: max(24px, 1.5rem);', $secret);
+        self::assertStringContainsString('min-width: max(24px, var(--nowo-ui-filter-control-height, 2.375rem));', $this->rule($file, '.nowo-ui-filter-bar__action--icon-only'));
+        $filterIcon = $this->rule($file, 'form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__actions .nowo-ui-filter-bar__action--icon-only');
+        self::assertStringContainsString('min-inline-size: max(24px, var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem)));', $filterIcon);
+        self::assertStringContainsString('min-block-size: 24px;', $filterIcon);
+        self::assertStringContainsString('min-width: max(24px, var(--nowo-ui-control-size-touch));', $this->css($file));
     }
 
     #[DataProvider('stylesheets')]

@@ -911,7 +911,7 @@ until set).
 | `--nowo-ui-btn-font-size` | `0.875rem` | `.nowo-ui-btn` |
 | `--nowo-ui-btn-font-weight` | *unset* (inherited) | `.nowo-ui-btn` |
 | `--nowo-ui-btn-justify` | *unset* | `.nowo-ui-btn` content alignment (e.g. `center`) |
-| `--nowo-ui-btn-sm-size` | `auto` | `.nowo-ui-btn--sm` min height; squares `.nowo-ui-btn--sm.nowo-ui-btn--icon` (2.87.1: never below 24px) |
+| `--nowo-ui-btn-sm-size` | *unset* | `.nowo-ui-btn--sm` min height; squares `.nowo-ui-btn--sm.nowo-ui-btn--icon`; length only; never below 24px (2.87.1) |
 | `--nowo-ui-btn-sm-py` / `--nowo-ui-btn-sm-px` | `0.2rem` / `0.5rem` | `.nowo-ui-btn--sm` padding |
 | `--nowo-ui-btn-sm-font-size` | `0.8125rem` | `.nowo-ui-btn--sm` |
 | `--nowo-ui-input-py` / `--nowo-ui-input-px` | `0.35rem` / `0.6rem` | `.nowo-ui-input` padding |

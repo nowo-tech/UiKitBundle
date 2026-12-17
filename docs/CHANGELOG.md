@@ -184,7 +184,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (padding, centred content). Size tokens set below 24px (`--nowo-ui-control-height`, `--nowo-ui-btn-sm-size`,
   `--nowo-ui-row-action-size`, `--nowo-ui-corner-tab-*`, the `--nowo-ui-control-size-touch: 0px` opt-out) are raised
   to that floor. `--nowo-ui-corner-tab-height` defaults to `1.5rem` (was `1.375rem`). Bootstrap and Tailwind stacks
-  get the same floor through the semantic classes. The demo e2e runs axe with the `wcag22aa` tag (`target-size`).
+  get the same floor through the semantic classes. The more specific rules keep it too: the one-time secret actions
+  (`max(24px, 1.5rem)`), the list-filter icon-only actions and, on touch screens with the opt-out, the breadcrumb `…`.
+  A hidden toast dismiss button (`[hidden]`) stays hidden. The demo e2e runs axe with the `wcag22aa` tag
+  (`target-size`).
 
 ## [2.87.0] - 2026-12-16
 
