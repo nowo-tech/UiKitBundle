@@ -138,7 +138,7 @@ final class MobileUxTest extends TestCase
     public function testCssTouchTokenAndFontFloorOnlyOnTouchOrNarrowScreens(): void
     {
         $css = $this->css('nowo-ui.unlayered.css');
-        self::assertMatchesRegularExpression('/@media \(pointer: coarse\) \{\s*:root \{\s*--nowo-ui-control-size-touch: 2\.75rem;\s*\}\s*:is\(\.nowo-ui-btn--icon, \.nowo-ui-tabs__item, \.nowo-ui-pagination__link, \.nowo-ui-sort, [^)]*\) \{\s*min-height: var\(--nowo-ui-control-size-touch\);/', $css);
+        self::assertMatchesRegularExpression('/@media \(pointer: coarse\) \{\s*:root \{\s*--nowo-ui-control-size-touch: 2\.75rem;\s*\}\s*(?:\/\*[^*]*\*\/\s*)?:is\(\.nowo-ui-btn--icon, \.nowo-ui-tabs__item, \.nowo-ui-pagination__link, \.nowo-ui-sort, [^)]*\) \{\s*min-height: max\(24px, var\(--nowo-ui-control-size-touch\)\);/', $css);
         self::assertMatchesRegularExpression('/@media \(max-width: 40rem\), \(pointer: coarse\) \{\s*\.nowo-ui-badge \{\s*font-size: max\(var\(--nowo-ui-font-size-min, 0\.75rem\), var\(--nowo-ui-badge-font-size, 0\.75rem\)\);/', $css);
         // The desktop badge rule is unchanged.
         self::assertMatchesRegularExpression('/\n\.nowo-ui-badge \{[^}]*font-size: var\(--nowo-ui-badge-font-size, 0\.75rem\);/', $css);

@@ -101,7 +101,10 @@
   /* Density tokens (2.11, re-audit OVR-11): unset ones keep these values; a var() without fallback is "unset". */
   justify-content: var(--nowo-ui-btn-justify);
   gap: 0.25rem;
-  min-height: var(--nowo-ui-control-height, auto);
+  /* 2.87.1 (WCAG 2.2 SC 2.5.8): every kit button is a target of at least 24x24 CSS px; a size token below that is
+     raised to it. The box grows (centred content), never the glyph. */
+  min-inline-size: 24px;
+  min-height: max(24px, var(--nowo-ui-control-height, 0px));
   padding: var(--nowo-ui-btn-py, 0.35rem) var(--nowo-ui-btn-px, 0.75rem);
   border: 1px solid var(--nowo-ui-btn-border, var(--nowo-ui-border-strong));
   border-radius: var(--nowo-ui-btn-radius, var(--nowo-ui-radius));
@@ -128,7 +131,7 @@
 }
 
 .nowo-ui-btn--sm {
-  min-height: var(--nowo-ui-btn-sm-size, auto);
+  min-height: max(24px, var(--nowo-ui-btn-sm-size, 0px));
   padding: var(--nowo-ui-btn-sm-py, 0.2rem) var(--nowo-ui-btn-sm-px, 0.5rem);
   font-size: var(--nowo-ui-btn-sm-font-size, 0.8125rem);
 }
@@ -143,7 +146,7 @@
 /* Compact icon-only buttons are squares of --nowo-ui-btn-sm-size when a host sets it (2.11) */
 .nowo-ui-btn--sm.nowo-ui-btn--icon {
   inline-size: var(--nowo-ui-btn-sm-size, auto);
-  min-inline-size: var(--nowo-ui-btn-sm-size, auto);
+  min-inline-size: max(24px, var(--nowo-ui-btn-sm-size, 0px));
   block-size: var(--nowo-ui-btn-sm-size, auto);
 }
 
@@ -389,11 +392,13 @@
   flex-wrap: wrap;
 }
 
-/* 2.33 (UI-4): icon-only row actions as squares of --nowo-ui-row-action-size when a host sets it (else as before) */
+/* 2.33 (UI-4): icon-only row actions as squares of --nowo-ui-row-action-size when a host sets it (else as before).
+   2.87.1 (WCAG 2.2 SC 2.5.8): never below 24x24 CSS px, whatever the token (the glyph keeps its size). */
 .nowo-ui-row-actions--icon .nowo-ui-action.nowo-ui-btn--sm {
   inline-size: var(--nowo-ui-row-action-size, auto);
-  min-inline-size: var(--nowo-ui-row-action-size, auto);
+  min-inline-size: max(24px, var(--nowo-ui-row-action-size, 0px));
   block-size: var(--nowo-ui-row-action-size, auto);
+  min-block-size: 24px;
 }
 
 .nowo-ui-row-actions__form {
@@ -1900,6 +1905,12 @@ html.nowo-ui-drawer-open {
   font-size: 1.25rem;
   line-height: 1;
   padding: 0 0.15rem;
+  /* 2.87.1 (WCAG 2.2 SC 2.5.8): a 24x24 CSS px target around the same glyph. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 24px;
+  min-block-size: 24px;
 }
 
 .nowo-ui-toast__dismiss:hover {
@@ -5820,7 +5831,10 @@ button.nowo-ui-kebab__item.is-current {
   justify-content: center;
   box-sizing: border-box;
   width: var(--nowo-ui-corner-tab-width, 1.5rem);
-  height: var(--nowo-ui-corner-tab-height, 1.375rem);
+  height: var(--nowo-ui-corner-tab-height, 1.5rem);
+  /* 2.87.1 (WCAG 2.2 SC 2.5.8): at least 24x24 CSS px, whatever the size tokens (was 24x22 by default). */
+  min-width: 24px;
+  min-height: 24px;
   margin: 0;
   padding: 0;
   border: var(--nowo-ui-border-width, 1px) solid color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border));
@@ -10461,8 +10475,9 @@ select.nowo-ui-pagination__select {
     --nowo-ui-control-size-touch: 2.75rem;
   }
 
+  /* 2.87.1: the opt-out (0px) keeps the 24px floor of WCAG 2.2 SC 2.5.8. */
   :is(.nowo-ui-btn--icon, .nowo-ui-tabs__item, .nowo-ui-pagination__link, .nowo-ui-sort, .nowo-ui-row-detail-btn, .nowo-ui-burger, .nowo-ui-guest-header__sign-in) {
-    min-height: var(--nowo-ui-control-size-touch);
+    min-height: max(24px, var(--nowo-ui-control-size-touch));
   }
 
   /* 2.83: the items of kebab / popover menus keep their text size and gain padding block (a flex row centres the label). */

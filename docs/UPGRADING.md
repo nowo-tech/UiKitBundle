@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.87.1](#to-2871)
 - [To 2.87.0](#to-2870)
 - [To 2.86.1](#to-2861)
 - [To 2.86.0](#to-2860)
@@ -192,6 +193,15 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.87.1
+
+From **2.87.0**. A patch release for WCAG 2.2 SC 2.5.8 (target size): no markup, config or PHP API changes. Kit
+buttons (icon-only row actions included), the corner tab and the toast dismiss button are now at least 24×24 CSS px;
+icon-only row actions grow from about 21px to 24px tall and the corner tab from 22px to 24px, around the same glyph.
+`--nowo-ui-corner-tab-height` defaults to `1.5rem` (was `1.375rem`). A host that set `--nowo-ui-control-height`,
+`--nowo-ui-btn-sm-size`, `--nowo-ui-row-action-size` or `--nowo-ui-corner-tab-*` below 24px gets 24px instead. Hosts
+with pixel snapshots of tables with row actions must refresh them.
 
 ## To 2.87.0
 
