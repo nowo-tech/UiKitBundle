@@ -1140,7 +1140,7 @@ skipping `page`, `per_page`, `_token`, `sort`, `dir` and hidden fields), `active
 `.nowo-ui-corner-tab` (partial `_corner_tab.html.twig`): a small icon button or link stuck to the top-right corner
 of the nearest positioned ancestor — add `.nowo-ui-corner-host` to the card (`.nowo-ui-card` works as is). One size
 for every corner control (table mode toggle, filter fold, host tabs): tokens `--nowo-ui-corner-tab-width`
-(1.5rem), `--nowo-ui-corner-tab-height` (1.375rem), `--nowo-ui-corner-tab-icon` (0.875rem), accent
+(1.5rem), `--nowo-ui-corner-tab-height` (1.5rem; at least 24px), `--nowo-ui-corner-tab-icon` (0.875rem), accent
 `--nowo-ui-corner-tab-accent` (default `--nowo-ui-primary`). `.nowo-ui-corner-tab--under` stacks it under the host's
 content (z-index -1; the host gets `isolation: isolate`).
 

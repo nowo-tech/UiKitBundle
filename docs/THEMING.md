@@ -663,7 +663,7 @@ Opt-in chrome ([USAGE.md — Host chrome](USAGE.md#host-chrome-117-opt-in)); not
 | Token | Default | Used by |
 |-------|---------|---------|
 | `--nowo-ui-corner-tab-width` | `1.5rem` | `.nowo-ui-corner-tab` (table mode toggle, filter fold, `_corner_tab`) |
-| `--nowo-ui-corner-tab-height` | `1.375rem` | same |
+| `--nowo-ui-corner-tab-height` | `1.5rem` (2.87.1; was `1.375rem`) | same; the corner tab is never smaller than 24×24 CSS px (WCAG 2.2 SC 2.5.8) |
 | `--nowo-ui-corner-tab-icon` | `0.875rem` | corner tab icons |
 | `--nowo-ui-corner-tab-accent` | `var(--nowo-ui-primary)` | corner tab text; border 35 % / background 10 % (hover 18 %) of it mixed with `--nowo-ui-border` / `--nowo-ui-surface` |
 | `--nowo-ui-border-width` | `1px` | corner and edge tab borders (also emitted by the appearance SPI) |
@@ -766,7 +766,7 @@ From Beacon's mobile UX audit (2026-11-09, 390 px, iPhone / WebKit).
 
 | Token | Default | Used by |
 |-------|---------|---------|
-| `--nowo-ui-control-size-touch` | `2.75rem` (44px) under `pointer: coarse`, unset elsewhere | minimum height of icon buttons, tabs, pagination links, sort headers, row detail buttons, the burger, kebab menu items (and minimum width of the square ones); 2.83: also the size of the invisible hit area of the kebab toggle and the minimum box of the breadcrumb `…` and of menu items; `0px` opts out |
+| `--nowo-ui-control-size-touch` | `2.75rem` (44px) under `pointer: coarse`, unset elsewhere | minimum height of icon buttons, tabs, pagination links, sort headers, row detail buttons, the burger, kebab menu items (and minimum width of the square ones); 2.83: also the size of the invisible hit area of the kebab toggle and the minimum box of the breadcrumb `…` and of menu items; `0px` opts out (2.87.1: icon buttons, tabs, pagination links, sort headers, row detail buttons, the burger and the sign-in link keep a 24px minimum) |
 | `--nowo-ui-font-size-min` | `0.75rem` | floor of badges and the kit's meta labels on phones (up to 40rem) and touch screens; other bundles read it for their meta text |
 | `--nowo-ui-select-chevron-gutter` | `2rem` (`1.75rem` on the pagination select) | end padding of `.nowo-ui-select` / kit selects, where the `currentColor` chevron sits |
 | `--nowo-ui-edge-tabs-gutter` | `var(--nowo-ui-edge-tab-width, 2.25rem)` while the edge tabs are folded with `gutter`, else unset | right padding added to `.nowo-ui-main`; read it with `var(--nowo-ui-edge-tabs-gutter, 0px)` in a host container |
@@ -865,6 +865,12 @@ App shell tokens added in 2.52: `--nowo-ui-shell-inset-gap`, `--nowo-ui-shell-in
 Since 2.11 `--nowo-ui-control-height` also sets the minimum height of `.nowo-ui-btn` and `.nowo-ui-input` (it used
 to feed the filter rows only). See [Density tokens](#density-tokens-211) for the per-component metrics.
 
+2.87.1 (WCAG 2.2 SC 2.5.8, target size minimum): every `.nowo-ui-btn` (row actions and icon-only buttons included),
+the corner tab and the toast dismiss button are at least 24×24 CSS px. The floor grows the box around the same glyph
+(padding and centred content); a size token set below 24px (`--nowo-ui-control-height`, `--nowo-ui-btn-sm-size`,
+`--nowo-ui-row-action-size`, `--nowo-ui-corner-tab-*`) is raised to it. Set these tokens to lengths: a keyword such
+as `auto` makes the `max()` floor invalid and the box falls back to its content size.
+
 <a id="reading-column-rail-and-wide-content-248"></a>
 
 ## Reading column, rail and wide content (2.48)
@@ -905,7 +911,7 @@ until set).
 | `--nowo-ui-btn-font-size` | `0.875rem` | `.nowo-ui-btn` |
 | `--nowo-ui-btn-font-weight` | *unset* (inherited) | `.nowo-ui-btn` |
 | `--nowo-ui-btn-justify` | *unset* | `.nowo-ui-btn` content alignment (e.g. `center`) |
-| `--nowo-ui-btn-sm-size` | `auto` | `.nowo-ui-btn--sm` min height; squares `.nowo-ui-btn--sm.nowo-ui-btn--icon` |
+| `--nowo-ui-btn-sm-size` | *unset* | `.nowo-ui-btn--sm` min height; squares `.nowo-ui-btn--sm.nowo-ui-btn--icon`; length only; never below 24px (2.87.1) |
 | `--nowo-ui-btn-sm-py` / `--nowo-ui-btn-sm-px` | `0.2rem` / `0.5rem` | `.nowo-ui-btn--sm` padding |
 | `--nowo-ui-btn-sm-font-size` | `0.8125rem` | `.nowo-ui-btn--sm` |
 | `--nowo-ui-input-py` / `--nowo-ui-input-px` | `0.35rem` / `0.6rem` | `.nowo-ui-input` padding |
@@ -923,7 +929,7 @@ until set).
 | `--nowo-ui-pagination-size` | `2rem` wide, `auto` tall | `.nowo-ui-pagination__link` min width / height (the pagination item size) |
 | `--nowo-ui-pagination-gap` | `0.25rem` | 2.33: gap between the pagination items (`.nowo-ui-pagination__nav`, its `ul.pagination`) |
 | `--nowo-ui-row-actions-gap` | `0.25rem` | 2.33: gap between the row actions (`.nowo-ui-row-actions`) |
-| `--nowo-ui-row-action-size` | *unset* | 2.33: icon-only row actions (`.nowo-ui-row-actions--icon .nowo-ui-action.nowo-ui-btn--sm`) as squares of this size |
+| `--nowo-ui-row-action-size` | *unset* | 2.33: icon-only row actions (`.nowo-ui-row-actions--icon .nowo-ui-action.nowo-ui-btn--sm`) as squares of this size (2.87.1: never below 24×24 CSS px) |
 | `--nowo-ui-morph-size` | `1em` | 2.33: the morph-icon box of a [morph swap](#morph-swap-233) |
 | `--nowo-ui-pagination-py` / `--nowo-ui-pagination-px` | `0.25rem` / `0.5rem` | `.nowo-ui-pagination__link` padding |
 | `--nowo-ui-pagination-font-size` | `0.875rem` | `.nowo-ui-pagination__link` |
