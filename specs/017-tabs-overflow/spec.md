@@ -72,7 +72,8 @@ the focused and the current tab in view. The existing `nowo-ui-edge-tabs.js` (pa
   leave, focus loss, window blur, page hide, `turbo:before-cache` or the end of the row, and swallows the click its
   release produces for 600 ms (no double fire, touch included); a click with no press before it steps. No hover scroll on `tab` rows. The chevrons
   carry `aria-controls` = the strip's single id (`attr.id` or a slot id when not empty, else `nowo-ui-tabs-<n>` from
-  `nowo_ui_tabs_overflow.nextStripId()`, a counter on the main request: deterministic per page, worker safe). More menu: Tab /
+  `nowo_ui_tabs_overflow.nextStripId()`, a counter on the main request: deterministic per page, worker safe; 2.88.1: salted `nowo-ui-tabs-<salt>-<n>`
+  on fetched fragments — Turbo-Frame, X-Requested-With, ESI `_hash`, Sec-Fetch-Dest ≠ document outside Turbo Drive). More menu: Tab /
   Shift+Tab close it at once (WAI menu button).
 - **FR-TABSOVERFLOW-008** (2.88): optional host port `Theme\TabsOverflowResolverInterface::tabsOverflow(): ?string`
   (aliased by the host; referenced with null-on-invalid). The Twig global `nowo_ui_tabs_overflow`

@@ -40,7 +40,8 @@
       2.88: without `overflow`, the mode comes from the host's TabsOverflowResolverInterface for this request (global
       `nowo_ui_tabs_overflow`, e.g. each person's preference), then `nowo_ui_kit.theme.tabs_overflow`; the include option
       always wins. The chevrons name the strip they scroll (`aria-controls`, the <nav> id, printed once: `attr.id` or a theme
-      slot id when not empty, else `nowo-ui-tabs-<n>`, numbered in render order per request by nowo_ui_tabs_overflow.nextStripId(); without the kit's Twig extension a random one).
+      slot id when not empty, else `nowo-ui-tabs-<n>`, numbered in render order per request by nowo_ui_tabs_overflow.nextStripId(), salted in fetched fragments since 2.88.1
+      (pass attr.id there for a stable id); without the kit's Twig extension a random one).
     - overflow_step (2.88): how the chevrons of a `scroll_buttons` row move it. `page` (default:
       `nowo_ui_kit.theme.tabs_overflow_step`) = by whole tabs, as 2.83; `tab` = `data-nowo-ui-tabs-overflow-step="tab"` on
       the wrapper: each click reveals only the next hidden or cut tab (smooth, a jump under reduced motion), press-and-hold

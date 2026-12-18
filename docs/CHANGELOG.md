@@ -177,6 +177,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tab strip ids in fetched fragments (ZMQ-v-L1).** A `scroll_buttons` row rendered in a fragment fetched on its own
+  (a Turbo Frame, lazy `src` frames included, an XHR or `fetch()`, a remote dialog, an ESI / hinclude fragment) got
+  `nowo-ui-tabs-1` again, repeating an id of the page it landed in: its chevrons' `aria-controls` could point at
+  another strip (axe `duplicate-id-aria`). Those requests now get salted ids, `nowo-ui-tabs-<salt>-1`, new for each
+  request. Full-page document requests (Turbo Drive visits included) keep the deterministic `nowo-ui-tabs-1`, `-2`….
+  Pass `attr.id` in a fragment when you need a stable id.
+
 ## [2.88.0] - 2026-12-18
 
 ### Added

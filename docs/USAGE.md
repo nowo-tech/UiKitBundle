@@ -4615,7 +4615,10 @@ applies to `scroll_buttons` rows (any other value counts as `page`).
 Both chevrons of a `scroll_buttons` row (either step) name the strip they scroll with `aria-controls`. The `<nav>` gets
 one id: `attr.id`, or an id set on the `tabs` / `tabs_secondary` slot, when not empty; else `nowo-ui-tabs-1`, `-2`…,
 numbered in render order for each request (`nowo_ui_tabs_overflow.nextStripId()`, a counter on the main request: worker safe, the
-same page renders the same ids, so snapshots, ETags and Turbo morphs stay stable).
+same page renders the same ids, so snapshots, ETags and Turbo morphs stay stable). Since 2.88.1 a fragment fetched on
+its own (a Turbo Frame, lazy `src` frames included, an XHR or `fetch()`, a remote dialog, an ESI / hinclude fragment)
+gets salted ids, `nowo-ui-tabs-<salt>-1`, new for each request, so they never repeat ids of the page it lands in; a
+Turbo Drive visit counts as a full page. Pass `attr.id` in fragments when you need a stable id.
 
 ### Per-request overflow mode (2.88)
 

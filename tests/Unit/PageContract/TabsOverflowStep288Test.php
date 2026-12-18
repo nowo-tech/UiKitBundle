@@ -12,6 +12,7 @@ use Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface;
 use Nowo\UiKitBundle\Theme\Theme;
 use Nowo\UiKitBundle\Theme\ThemeSlots;
 use Nowo\UiKitBundle\Twig\ThemeExtension;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
@@ -133,7 +134,7 @@ final class TabsOverflowStep288Test extends TestCase
 
         $stack->push(new Request());
         self::assertSame('nowo-ui-tabs-1', $extension->tabsStripId());
-        // A sub-request (fragment, ESI) counts on the main request: no id twice on the page.
+        // An inline sub-request (render() in the same page) counts on the main request: no id twice on the page.
         $stack->push(new Request());
         self::assertSame('nowo-ui-tabs-2', $extension->tabsStripId());
         $stack->pop();
@@ -148,6 +149,86 @@ final class TabsOverflowStep288Test extends TestCase
         // Outside HTTP: a random id, still unique enough per render.
         self::assertMatchesRegularExpression('/^nowo-ui-tabs-r[0-9a-f]{8}$/', $extension->tabsStripId());
         self::assertMatchesRegularExpression('/^nowo-ui-tabs-r[0-9a-f]{8}$/', (new ThemeExtension(new Theme()))->tabsStripId());
+    }
+
+    public function testFetchedFragmentsGetSaltedIdsAndFullPagesStayDeterministic(): void
+    {
+        // 2.88.1 (ZMQ-v-L1): a lazy Turbo Frame is a main request of its own; unsalted, its first strip would be
+        // nowo-ui-tabs-1 again, the id of a strip already on the page it lands in.
+        $tpl = "{{ include(nowo_ui_partial('tabs'), {items: items, overflow: 'scroll_buttons'}) }}{{ include(nowo_ui_partial('tabs'), {items: items, overflow: 'scroll_buttons', level: 'secondary'}) }}";
+        $ids = static function (Request $request) use ($tpl): array {
+            $c = new Crawler(PageContractTwig::create(['page' => $tpl], request: $request)->render('page', ['items' => self::ITEMS]));
+
+            return [
+                $c->filter('nav[data-nowo-ui-tabs-overflow-strip]')->each(static fn (Crawler $n): ?string => $n->attr('id')),
+                $c->filter('[data-nowo-ui-tabs-overflow-button]')->each(static fn (Crawler $n): ?string => $n->attr('aria-controls')),
+            ];
+        };
+
+        // A full-page document load: deterministic, request after request.
+        $page = static fn (): Request => new Request(server: ['HTTP_SEC_FETCH_DEST' => 'document', 'HTTP_SEC_FETCH_MODE' => 'navigate']);
+        self::assertSame([['nowo-ui-tabs-1', 'nowo-ui-tabs-2'], ['nowo-ui-tabs-1', 'nowo-ui-tabs-1', 'nowo-ui-tabs-2', 'nowo-ui-tabs-2']], $ids($page()));
+        self::assertSame($ids($page()), $ids($page()));
+
+        // A Turbo Frame: one salt for the whole fragment, the chevrons still point at their own strip.
+        $frame = static fn (): Request => new Request(server: ['HTTP_TURBO_FRAME' => 'settings', 'HTTP_SEC_FETCH_DEST' => 'empty']);
+        [$strips, $controls] = $ids($frame());
+        self::assertMatchesRegularExpression('/^nowo-ui-tabs-([0-9a-f]{6})-1$/', $strips[0]);
+        $salt = substr($strips[0], \strlen('nowo-ui-tabs-'), 6);
+        self::assertSame(['nowo-ui-tabs-'.$salt.'-1', 'nowo-ui-tabs-'.$salt.'-2'], $strips);
+        self::assertSame([$strips[0], $strips[0], $strips[1], $strips[1]], $controls);
+        // A second fragment (another frame of the same page) never repeats the first one's ids.
+        self::assertNotSame($strips, $ids($frame())[0]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, array<string, string>, bool}>
+     */
+    public static function fragmentRequests(): iterable
+    {
+        yield 'no hint (a test client, curl)' => [[], [], false];
+        yield 'document load' => [['HTTP_SEC_FETCH_DEST' => 'document'], [], false];
+        yield 'document load, upper case' => [['HTTP_SEC_FETCH_DEST' => 'Document'], [], false];
+        yield 'Turbo Drive visit' => [['HTTP_SEC_FETCH_DEST' => 'empty', 'HTTP_X_TURBO_REQUEST_ID' => 'a1'], [], false];
+        yield 'Turbo Frame' => [['HTTP_TURBO_FRAME' => 'list', 'HTTP_X_TURBO_REQUEST_ID' => 'a2', 'HTTP_SEC_FETCH_DEST' => 'empty'], [], true];
+        yield 'Turbo Frame, no fetch metadata' => [['HTTP_TURBO_FRAME' => 'list'], [], true];
+        yield 'XHR' => [['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'], [], true];
+        yield 'fetch() / remote dialog' => [['HTTP_SEC_FETCH_DEST' => 'empty'], [], true];
+        yield 'iframe' => [['HTTP_SEC_FETCH_DEST' => 'iframe'], [], true];
+        yield 'ESI / hinclude fragment URL' => [['HTTP_SURROGATE_CAPABILITY' => 'symfony="ESI/1.0"'], ['_path' => '_format=html', '_hash' => 'abc'], true];
+        yield 'surrogate capability alone (the page itself behind the cache)' => [['HTTP_SURROGATE_CAPABILITY' => 'symfony="ESI/1.0"'], [], false];
+    }
+
+    /**
+     * @param array<string, string> $server
+     * @param array<string, string> $query
+     */
+    #[DataProvider('fragmentRequests')]
+    public function testFragmentRequestDetection(array $server, array $query, bool $fragment): void
+    {
+        self::assertSame($fragment, ThemeExtension::isFragmentRequest(new Request($query, server: $server)));
+    }
+
+    public function testFragmentSaltIsPerRequestInAWorker(): void
+    {
+        $stack = new RequestStack();
+        $extension = new ThemeExtension(new Theme(), requestStack: $stack);
+
+        $stack->push(new Request(server: ['HTTP_TURBO_FRAME' => 'a']));
+        $first = [$extension->tabsStripId(), $extension->tabsStripId()];
+        $stack->pop();
+        self::assertMatchesRegularExpression('/^nowo-ui-tabs-[0-9a-f]{6}-1$/', $first[0]);
+        self::assertSame(substr($first[0], 0, -1).'2', $first[1]);
+
+        // The next request of the same worker: a page stays unsalted from 1, a fragment gets a salt of its own.
+        $stack->push(new Request());
+        self::assertSame('nowo-ui-tabs-1', $extension->tabsStripId());
+        $stack->pop();
+        $stack->push(new Request(server: ['HTTP_TURBO_FRAME' => 'a']));
+        $second = $extension->tabsStripId();
+        $stack->pop();
+        self::assertMatchesRegularExpression('/^nowo-ui-tabs-[0-9a-f]{6}-1$/', $second);
+        self::assertNotSame($first[0], $second);
     }
 
     public function testOneIdOnlyWhateverSetsIt(): void
