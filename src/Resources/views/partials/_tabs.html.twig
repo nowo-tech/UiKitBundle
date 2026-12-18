@@ -37,6 +37,13 @@
       when it closes). The current tab never leaves the row (the tabs before it go first). Same opt-in runtime
       `tabs-overflow`; without it, on phones (≤ 40rem or a coarse pointer) and without the Popover API the row scrolls
       sideways instead. `more_label` (optional, already translated) replaces the button's label.
+      2.88: without `overflow`, the mode comes from the host's TabsOverflowResolverInterface for this request (global
+      `nowo_ui_tabs_overflow`, e.g. each person's preference), then `nowo_ui_kit.theme.tabs_overflow`; the include option
+      always wins. The chevrons name the strip they scroll (`aria-controls`, the <nav> id: `attr.id` or a generated one).
+    - overflow_step (2.88): how the chevrons of a `scroll_buttons` row move it. `page` (default:
+      `nowo_ui_kit.theme.tabs_overflow_step`) = by whole tabs, as 2.83; `tab` = `data-nowo-ui-tabs-overflow-step="tab"` on
+      the wrapper: each click reveals only the next hidden or cut tab (smooth, a jump under reduced motion), press-and-hold
+      keeps stepping. Any other value counts as `page`. Ignored by the other modes.
 #}
 {% import '@NowoUiKitBundle/macros/ui.html.twig' as ui %}
 {% set framework = framework|default(null) %}
@@ -46,10 +53,14 @@
 {% set aria_label = aria_label|default('tabs.nav'|trans({}, 'NowoUiKitBundle')) %}
 {% set _attr = attr|default({}) %}
 {% set _secondary = level|default('primary') == 'secondary' %}
-{% set _overflow = (overflow ?? null) is not null ? overflow : (_t and _t.tabsOverflow is defined ? _t.tabsOverflow() : 'none') %}
+{% set _tabs_overflow = nowo_ui_tabs_overflow|default(null) %}
+{% set _overflow = (overflow ?? null) is not null ? overflow : (_tabs_overflow ? _tabs_overflow.current() : (_t and _t.tabsOverflow is defined ? _t.tabsOverflow() : 'none')) %}
 {% set _scroll_buttons = _overflow is same as('scroll_buttons') %}
 {% set _more = _overflow is same as('more') %}
 {% set _wrapped = _scroll_buttons or _more %}
+{#- 2.88: the step mode of the chevrons, and the strip id they point at -#}
+{% set _step = (overflow_step ?? null) is not null ? overflow_step : (_t and _t.tabsOverflowStep is defined ? _t.tabsOverflowStep() : 'page') %}
+{% set _strip_id = _scroll_buttons ? ((_attr.id ?? null) ?: 'nowo-ui-tabs-' ~ random()) : null %}
 {% set _nav_class = (_secondary ? (_t ? _t.classFor('tabs_secondary', bundle, framework, _pt) : 'nowo-ui-tabs nowo-ui-tabs--secondary') : (_t ? _t.macroClasses('tabs', ui.tab_list(framework), bundle, _pt) : ui.tab_list(framework))) ~ ((_attr.class ?? false) ? ' ' ~ _attr.class) %}
 {#- 2.80: with overflow, the bottom-margin classes (`mb-3`, `md:mb-4`, `mb-md-2`…) move from the <nav> to the wrapper, so the
     chevron buttons span the row only, also when the wrapper is a flex / grid item (no margin collapsing there) -#}
@@ -61,14 +72,14 @@
 {% endif %}
 {% if _more %}<div class="nowo-ui-tabs-more nowo-ui-tabs-more--{{ _secondary ? 'secondary' : 'primary' }} {{ _margin_classes ? _margin_classes|join(' ') : 'nowo-ui-tabs-more--spaced' }}" data-nowo-ui-tabs-more>
 {% endif %}
-{% if _scroll_buttons %}<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--{{ _secondary ? 'secondary' : 'primary' }} {{ _margin_classes ? _margin_classes|join(' ') : 'nowo-ui-tabs-overflow--spaced' }}" data-nowo-ui-tabs-overflow="scroll_buttons">
-{{ include('@NowoUiKitBundle/partials/_tabs_overflow_button.html.twig', {side: 'start'}, false) }}
+{% if _scroll_buttons %}<div class="nowo-ui-tabs-overflow nowo-ui-tabs-overflow--{{ _secondary ? 'secondary' : 'primary' }} {{ _margin_classes ? _margin_classes|join(' ') : 'nowo-ui-tabs-overflow--spaced' }}" data-nowo-ui-tabs-overflow="scroll_buttons"{% if _step is same as('tab') %} data-nowo-ui-tabs-overflow-step="tab"{% endif %}>
+{{ include('@NowoUiKitBundle/partials/_tabs_overflow_button.html.twig', {side: 'start', controls: _strip_id}, false) }}
 {% endif %}
 <nav class="{{ _nav_class }}" aria-label="{{ aria_label }}"
     {{- _t ? _t.renderAttributes(_secondary ? 'tabs_secondary' : 'tabs', bundle, _attr|filter((v, k) => k != 'class'), _pt)|raw -}}
     {%- if not _t %}{% for name, value in _attr|filter((v, k) => k != 'class') %}{% if value is same as(true) %} {{ name }}{% elseif value is not null and value is not same as(false) %} {{ name }}="{{ value }}"{% endif %}{% endfor %}{% endif %}
     {%- if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}
-    {%- if _scroll_buttons %} data-nowo-ui-tabs-overflow-strip{% endif %}
+    {%- if _scroll_buttons %}{% if not (_attr.id ?? null) %} id="{{ _strip_id }}"{% endif %} data-nowo-ui-tabs-overflow-strip{% endif %}
     {%- if _more %} data-nowo-ui-tabs-more-strip{% endif %}>
     {% for item in items %}
         {% set is_current = item.current|default(false) %}
@@ -94,7 +105,7 @@
     {% endfor %}
 </nav>
 {% if _scroll_buttons %}
-{{ include('@NowoUiKitBundle/partials/_tabs_overflow_button.html.twig', {side: 'end'}, false) }}
+{{ include('@NowoUiKitBundle/partials/_tabs_overflow_button.html.twig', {side: 'end', controls: _strip_id}, false) }}
 </div>
 {% endif %}
 {% if _more %}

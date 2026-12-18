@@ -11,7 +11,10 @@
 
   Required:
     - side: start | end
+
+  Optional:
+    - controls (2.88): id of the strip the button scrolls, printed as `aria-controls`
 #}
 {% set _ltr = (side == 'start' ? 'tabs.overflow.scroll_left' : 'tabs.overflow.scroll_right')|trans({}, 'NowoUiKitBundle') %}
 {% set _rtl = (side == 'start' ? 'tabs.overflow.scroll_right' : 'tabs.overflow.scroll_left')|trans({}, 'NowoUiKitBundle') %}
-<button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--{{ side }}" data-nowo-ui-tabs-overflow-button="{{ side }}" aria-label="{{ _ltr }}" title="{{ _ltr }}" data-nowo-ui-tabs-overflow-label-ltr="{{ _ltr }}" data-nowo-ui-tabs-overflow-label-rtl="{{ _rtl }}" hidden><svg class="nowo-ui-tabs-overflow__chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="{{ side == 'start' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6' }}" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" class="nowo-ui-tabs-overflow__button nowo-ui-tabs-overflow__button--{{ side }}" data-nowo-ui-tabs-overflow-button="{{ side }}"{% if controls|default(null) %} aria-controls="{{ controls }}"{% endif %} aria-label="{{ _ltr }}" title="{{ _ltr }}" data-nowo-ui-tabs-overflow-label-ltr="{{ _ltr }}" data-nowo-ui-tabs-overflow-label-rtl="{{ _rtl }}" hidden><svg class="nowo-ui-tabs-overflow__chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="{{ side == 'start' ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6' }}" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

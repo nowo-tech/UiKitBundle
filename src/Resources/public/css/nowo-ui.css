@@ -8146,6 +8146,15 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   display: none !important;
 }
 
+/* 2.88: the chevrons of a `tab` step row repeat while held: no double-tap zoom delay, no touch callout or text
+   selection on a long press. */
+.nowo-ui-tabs-overflow[data-nowo-ui-tabs-overflow-step='tab'] > .nowo-ui-tabs-overflow__button {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .nowo-ui-tabs-overflow__button--start {
   inset-inline-start: 0;
 }

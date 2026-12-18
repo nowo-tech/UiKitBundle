@@ -63,6 +63,20 @@ the focused and the current tab in view. The existing `nowo-ui-edge-tabs.js` (pa
   the start chevron or its fade, keeping the tab in view; on load, when the row has no room left, it leaves an empty
   tail (`--nowo-ui-tabs-overflow-tail`, CSSOM) after the last tab; a chevron pages by whole tabs (to the end too, with the same tail). Tests: Vitest
   (`alignToTab`, tail, paging, RTL) and Playwright at 390 px.
+- **FR-TABSOVERFLOW-007** (2.88, request UK-TABS-STEP): `theme.tabs_overflow_step: page|tab` (default `page`, the
+  FR-TABSOVERFLOW-006 paging) and the partial option `overflow_step` (wins; unknown values = `page`). `tab` prints
+  `data-nowo-ui-tabs-overflow-step="tab"` on the `scroll_buttons` wrapper: a click (Enter / Space) reveals only the next
+  tab hidden or cut on that side, clear of the chevron, resting on a tab start (the snap points), with native smooth
+  `scrollTo` (a jump under reduced motion), RTL mirrored; press-and-hold (pointer with capture, or Enter / Space held)
+  repeats after 400 ms every 250 ms from the destination of the step in flight, stops on release, cancel, lost capture,
+  leave, focus loss, window blur, page hide, `turbo:before-cache` or the end of the row, and swallows the click that
+  ends a hold that stepped (no double fire; a quick press is the click). No hover scroll on `tab` rows. The chevrons
+  carry `aria-controls` = the strip id (`attr.id` or a generated one).
+- **FR-TABSOVERFLOW-008** (2.88): optional host port `Theme\TabsOverflowResolverInterface::tabsOverflow(): ?string`
+  (aliased by the host; referenced with null-on-invalid). The Twig global `nowo_ui_tabs_overflow`
+  (`Theme\TabsOverflowMode`, an object so the answer is read per render, worker safe) gives the partial its mode:
+  include `overflow` > resolver answer (`none` / `scroll_buttons` / `more`; null or unknown = theme) >
+  `theme.tabs_overflow`. With a resolver the `scripts` partial appends `tabs-overflow` once, whatever the theme default.
 
 ## Success criteria
 
@@ -70,3 +84,7 @@ the focused and the current tab in view. The existing `nowo-ui-edge-tabs.js` (pa
 - Vitest at 100 % lines / statements / functions for the runtime (edges, hover stop, click paging, reduced motion,
   focus into view, RTL, Turbo / mutation / resize).
 - Demo `/demo/tabs-overflow` and Playwright e2e `tabs-overflow.spec.ts` (Chromium).
+- 2.88: PHPUnit `TabsOverflowStep288Test` (step attribute, `aria-controls`, precedence include > resolver > theme,
+  answer read on every render, runtime loaded with a resolver, DI wiring); Vitest (step, RTL, reduced motion, in-flight
+  destination, hold by pointer and keyboard, stops, no double fire); demo rows "Tab by tab" and "Per-request overflow
+  mode" (`?tabs_mode=`) with Playwright tests.

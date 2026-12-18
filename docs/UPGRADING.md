@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.88.0](#to-2880)
 - [To 2.87.1](#to-2871)
 - [To 2.87.0](#to-2870)
 - [To 2.86.1](#to-2861)
@@ -193,6 +194,24 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.88.0
+
+From **2.87.1**. Additive minor: nothing changes until you opt in.
+
+- **Tab-by-tab chevrons.** `theme.tabs_overflow_step: tab` (or `overflow_step: 'tab'` on one `tabs` include) makes the
+  chevrons of a `scroll_buttons` row reveal one tab per click, with press-and-hold to keep stepping. Default `page`
+  keeps the 2.83 paging. `tab` rows no longer scroll on hover. Rebuilding is not needed: the `tabs-overflow` runtime
+  ships the new mode.
+- **Per-request overflow mode.** To let each person choose between the chevrons and the More menu, implement
+  `Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface` (return `scroll_buttons`, `more`, `none`, or null for the
+  theme default) and alias the interface to your service (autowiring does it when you have a single implementation).
+  Read the answer per call, never from a property: the resolver runs in FrankenPHP worker mode. With a resolver the
+  `scripts` partial loads the `tabs-overflow` runtime on every page; a host layout with its own script list must load
+  it too (`script_names: nowo_ui_script_names()|merge(['tabs-overflow'])`). An explicit `overflow` on an include still
+  wins over the resolver.
+- **Markup.** `scroll_buttons` rows now print an `id` on the `<nav>` (unless `attr.id` is passed) and `aria-controls` on
+  both chevrons. Hosts with HTML snapshots of these rows must refresh them; rows without overflow are unchanged.
 
 ## To 2.87.1
 
