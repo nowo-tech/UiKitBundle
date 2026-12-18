@@ -17,7 +17,7 @@
  *   link is ever in the accessibility tree twice (hidden tabs stay in the DOM, out of it), never a second `aria-current`;
  * - WAI-ARIA menu button: Enter / Space / ArrowDown open it on the first item, ArrowUp on the last; ArrowDown / ArrowUp
  *   (wrapping), Home / End move in it; Escape, a click outside and choosing an item close it and give the focus back to
- *   the button (unless it went to another control); Tab leaves and closes it; hovering an item focuses it;
+ *   the button (unless it went to another control); Tab / Shift+Tab close it at once (2.88) and move on from the button; hovering an item focuses it;
  * - the layout is measured once per frame for every row that changed (writes, then one read, then writes: no layout
  *   thrash): on first sight, on resize (one `ResizeObserver` for the rows), on DOM changes (a `MutationObserver`:
  *   rows added later, relabelled or added tabs), once the web fonts are loaded and when the phone query changes.
@@ -241,11 +241,26 @@ export function menuItems(row: MoreRow): HTMLElement[] {
 }
 
 /** Hides an open menu; with `refocus` the focus goes back to the More button. */
+/**
+ * 2.88: whether a menu panel is open. The `toggle` event that records an open in `open` is queued, and can come after
+ * the next key press (a Tab right after the menu opened): the panel's own `:popover-open` state counts too.
+ */
+export function isOpen(list: HTMLElement): boolean {
+  if (open.has(list)) {
+    return true;
+  }
+  try {
+    return list.matches(':popover-open');
+  } catch {
+    return false;
+  }
+}
+
 export function closeMenu(row: MoreRow, refocus: boolean): void {
   if (refocus) {
     row.button.focus({ preventScroll: true });
   }
-  if (open.has(row.list)) {
+  if (isOpen(row.list)) {
     try {
       row.list.hidePopover();
     } catch {
@@ -490,6 +505,11 @@ function onKeyDown(event: KeyboardEvent): void {
     event.preventDefault();
     event.stopPropagation();
     closeMenu(row, true);
+  } else if ('Tab' === event.key) {
+    // 2.88 (WAI menu button): Tab / Shift+Tab close the menu at once. The focus goes back to the button first, so the
+    // browser's own Tab (not prevented) moves on from there: to the next tab stop after the menu, or the tab before
+    // it. Closing used to wait for a `focusin` elsewhere, which depended on where Tab landed from the popover.
+    closeMenu(row, true);
   }
 }
 
@@ -523,7 +543,7 @@ function onClick(event: MouseEvent): void {
 function onFocusIn(event: FocusEvent): void {
   const el = elementOf(event.target);
   document.querySelectorAll<HTMLElement>(`${MORE_ROOT} ${MORE_LIST}`).forEach((list) => {
-    const row = open.has(list) ? rowAround(list) : null;
+    const row = isOpen(list) ? rowAround(list) : null;
     if (row && el && !list.contains(el) && el !== row.button) {
       closeMenu(row, false);
     }

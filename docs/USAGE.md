@@ -4608,12 +4608,14 @@ applies to `scroll_buttons` rows (any other value counts as `page`).
 | --- | --- |
 | Click / Enter / Space | Reveals only the next tab hidden or cut on that side, clear of the chevron; the row rests on a tab start (its snap points), so no half tab is left under the start chevron. Toward the start, the last tab hidden there starts right after the start chevron. A tab wider than the room between the chevrons shows its start |
 | Motion | The browser's native smooth scroll (`scrollTo` with `behavior: 'smooth'`); under `prefers-reduced-motion: reduce` (or `data-motion="reduce"`) it jumps |
-| Press and hold | Holding a chevron (mouse, touch, pen, or Enter / Space held on the focused chevron) keeps stepping after 400 ms, every 250 ms, each step from where the previous one is going. It stops on release, cancel, focus loss, window blur, page hide, a Turbo snapshot or the end of the row (where the chevron hides). A quick press is one plain click; the release of a hold that already stepped adds no extra step, and the key's own auto-repeat is ignored |
+| Press and hold | Every press steps once at once, the same for a pointer (mouse, touch, pen), Enter and Space. Held, the chevron keeps stepping from 400 ms, every 250 ms, each step from where the previous one is going. It stops on release, cancel, focus loss, window blur, page hide, a Turbo snapshot or the end of the row (where the chevron hides). The click the release produces adds no extra step, and the key's own auto-repeat is ignored; a click with no press before it (assistive technology, `el.click()`) steps once |
 | Hover | No hover scroll on these rows (holding replaces it) |
 | RTL | Mirrored, like the paging mode |
 
-Both chevrons of a `scroll_buttons` row (either step) name the strip they scroll with `aria-controls` (the `<nav>` id:
-`attr.id` when passed, else a generated `nowo-ui-tabs-…` id).
+Both chevrons of a `scroll_buttons` row (either step) name the strip they scroll with `aria-controls`. The `<nav>` gets
+one id: `attr.id`, or an id set on the `tabs` / `tabs_secondary` slot, when not empty; else `nowo-ui-tabs-1`, `-2`…,
+numbered in render order for each request (`nowo_ui_tabs_overflow.nextStripId()`, a counter on the main request: worker safe, the
+same page renders the same ids, so snapshots, ETags and Turbo morphs stay stable).
 
 ### Per-request overflow mode (2.88)
 

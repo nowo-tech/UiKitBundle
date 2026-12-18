@@ -30,11 +30,12 @@
  * - 2.88: `data-nowo-ui-tabs-overflow-step="tab"` on the root (`theme.tabs_overflow_step: tab`, partial option
  *   `overflow_step`) steps tab by tab instead: each click (or Enter / Space) reveals only the next tab that is hidden or
  *   cut on that side, clear of the chevron, and the row rests on a tab start (its snap points); the scroll is the
- *   browser's native smooth scroll (`scrollTo` with `behavior: 'smooth'`), a jump under reduced motion. Pressing and
- *   holding a chevron (pointer, or Enter / Space held) keeps stepping after a short delay, from the destination of the
- *   step still in flight; it stops on release, cancel, focus loss, window blur, page hide or the end of the row, and
- *   the click that ends a hold that already stepped is swallowed (never one step too many). A quick press acts on
- *   release (the click), like any button. Hover does not scroll these rows (holding replaces it);
+ *   browser's native smooth scroll (`scrollTo` with `behavior: 'smooth'`), a jump under reduced motion. Every press
+ *   (primary pointer down, Enter or Space down) steps once at once, the same for the three; held, it keeps stepping
+ *   after a short delay, from the destination of the step still in flight; it stops on release, cancel, focus loss,
+ *   window blur, page hide or the end of the row. The click the release produces is swallowed (never one step too
+ *   many); a click with no press before it (`el.click()`, assistive technology) still steps. Hover does not scroll
+ *   these rows (holding replaces it);
  * - names the chevrons after the way they scroll in the row's writing direction (2.84.1, "Scroll tabs left" / "right");
  * - re-syncs on scroll, on resize (one `ResizeObserver` for the strips and their tabs, tabs added later included), and
  *   on DOM changes: a `MutationObserver` adopts strips added later (Turbo visits, morphs), re-measures a row whose
@@ -76,10 +77,15 @@ export const HOVER_SPEED = 0.48;
 export const PAGE_RATIO = 0.85;
 /** 2.88: root attribute of the step mode (`page`, the default when absent, or `tab`). */
 export const STEP_ATTR = 'data-nowo-ui-tabs-overflow-step';
-/** 2.88: how long a chevron must be held before it repeats (ms); a shorter press is a plain click. */
+/** 2.88: how long a chevron must be held before it repeats (ms); a shorter press is one step. */
 export const HOLD_DELAY = 400;
 /** 2.88: pause between two repeated steps while a chevron is held (ms, about one native smooth scroll). */
 export const HOLD_INTERVAL = 250;
+/**
+ * 2.88: how long after a release its click is swallowed (ms). A touch tap's click can come in a later task than the
+ * `pointerup`, so a 0 ms window would let it step a second time.
+ */
+export const SWALLOW_WINDOW = 600;
 /** 2.88: how long the destination of a smooth step is trusted while the row moves toward it (ms). */
 const DESTINATION_TTL = 800;
 /** Sub-pixel tolerance at the ends. */
@@ -566,13 +572,19 @@ interface Hold {
   side: Side;
   root: HTMLElement;
   timer: ReturnType<typeof setTimeout> | undefined;
-  /** Whether the hold stepped at least once (then the click that ends it is swallowed). */
-  fired: boolean;
 }
 
 const holds = new WeakMap<HTMLElement, Hold>();
-/** Chevrons whose next click ends a hold that already stepped (cleared after the current task). */
-const swallowed = new WeakSet<HTMLElement>();
+/** Chevrons whose next click comes with the release of a press that already stepped: until when it is swallowed. */
+const swallowed = new WeakMap<HTMLElement, number>();
+
+/** Whether a click on a chevron is the one its last release produced (and forgets it). */
+function swallow(button: HTMLElement): boolean {
+  const until = swallowed.get(button);
+  swallowed.delete(button);
+
+  return undefined !== until && performance.now() <= until;
+}
 
 function sideOf(button: Element): Side | null {
   const side = button.getAttribute('data-nowo-ui-tabs-overflow-button');
@@ -582,7 +594,6 @@ function sideOf(button: Element): Side | null {
 
 /** One repeated step of a held chevron (its timer is cleared on stop); stops at the end of the row or once the chevron is gone. */
 function holdTick(button: HTMLElement, hold: Hold): void {
-  hold.fired = true;
   if (!button.isConnected || button.hidden || 0 === step(hold.root, hold.side)) {
     stopHold(button);
 
@@ -592,8 +603,8 @@ function holdTick(button: HTMLElement, hold: Hold): void {
 }
 
 /**
- * 2.88: arms the press-and-hold repeat of a chevron of a `tab` row: after {@see HOLD_DELAY} it steps every
- * {@see HOLD_INTERVAL} until {@see stopHold}. A press released sooner is a plain click. Returns whether it armed.
+ * 2.88: a press on a chevron of a `tab` row: one step at once, then, held, a step every {@see HOLD_INTERVAL} from
+ * {@see HOLD_DELAY} until {@see stopHold}. Returns whether it started (only `tab` rows, one hold per chevron).
  */
 export function startHold(button: HTMLElement): boolean {
   const root = button.closest<HTMLElement>(ROOT);
@@ -601,14 +612,16 @@ export function startHold(button: HTMLElement): boolean {
   if (!root || !side || 'tab' !== stepMode(root) || holds.has(button)) {
     return false;
   }
-  const hold: Hold = { side, root, timer: undefined, fired: false };
+  const hold: Hold = { side, root, timer: undefined };
   holds.set(button, hold);
+  swallowed.delete(button);
+  step(root, side);
   hold.timer = setTimeout(() => holdTick(button, hold), HOLD_DELAY);
 
   return true;
 }
 
-/** Ends the hold of a chevron; when it stepped, the click that comes with the release is swallowed. */
+/** Ends the hold of a chevron; the click that comes with the release (the press already stepped) is swallowed. */
 export function stopHold(button: HTMLElement): void {
   const hold = holds.get(button);
   if (!hold) {
@@ -616,10 +629,7 @@ export function stopHold(button: HTMLElement): void {
   }
   clearTimeout(hold.timer);
   holds.delete(button);
-  if (hold.fired) {
-    swallowed.add(button);
-    setTimeout(() => swallowed.delete(button), 0);
-  }
+  swallowed.set(button, performance.now() + SWALLOW_WINDOW);
 }
 
 export function isHolding(button: HTMLElement): boolean {
@@ -707,16 +717,14 @@ function onClick(event: MouseEvent): void {
   }
   event.preventDefault();
   stopHover(button);
-  // 2.88: the release of a hold that already stepped is not one more step.
-  if (swallowed.has(button)) {
-    swallowed.delete(button);
-
+  // 2.88: the click of a press that already stepped is not one more step.
+  if (swallow(button)) {
     return;
   }
   advance(root, side);
 }
 
-/** 2.88: a primary press on a chevron of a `tab` row arms its hold; the pointer is captured so the release reaches it. */
+/** 2.88: a primary press on a chevron of a `tab` row steps and arms its hold; the pointer is captured so the release reaches it. */
 function onPointerDown(event: PointerEvent): void {
   const button = buttonFrom(event.target);
   if (!button || 0 !== event.button || false === event.isPrimary || !startHold(button)) {
@@ -745,8 +753,9 @@ function onPointerRelease(event: Event): void {
 const isActivationKey = (event: KeyboardEvent): boolean => 'Enter' === event.key || ' ' === event.key;
 
 /**
- * 2.88: Enter / Space held on a chevron of a `tab` row repeats like a held pointer. The first press acts through the
- * native click; the key's own auto-repeat is cancelled (the hold paces the steps), so a step never fires twice.
+ * 2.88: Enter / Space on a chevron of a `tab` row steps on key down, like a pointer press, and held repeats like a held
+ * pointer. The native activation is cancelled (Enter's click on key down, the key's own auto-repeat) or swallowed
+ * (Space's click on key up), so a step never fires twice.
  */
 function onKeyDown(event: KeyboardEvent): void {
   const button = buttonFrom(event.target);
@@ -754,12 +763,10 @@ function onKeyDown(event: KeyboardEvent): void {
   if (!button || !root || !isActivationKey(event) || 'tab' !== stepMode(root)) {
     return;
   }
-  if (event.repeat) {
-    event.preventDefault();
-
-    return;
+  event.preventDefault();
+  if (!event.repeat) {
+    startHold(button);
   }
-  startHold(button);
 }
 
 function onKeyUp(event: KeyboardEvent): void {

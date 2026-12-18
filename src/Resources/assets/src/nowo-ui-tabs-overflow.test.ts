@@ -1139,26 +1139,43 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(mod.startHover(end)).toBe(false);
     });
 
-    it('press-and-hold keeps stepping after a delay, stops on release, and the release click is no extra step', () => {
-      const { end, scrollTo } = mountStep();
+    it('a press steps at once, holding keeps stepping, and the release click is no extra step', () => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      const { end, strip, scrollTo } = mountStep();
       pointer(end, 'pointerdown');
       expect(mod.isHolding(end)).toBe(true);
-      expect(scrollTo).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(mod.HOLD_DELAY);
       expect(scrollTo).toHaveBeenCalledTimes(1);
-      vi.advanceTimersByTime(mod.HOLD_INTERVAL);
+      vi.advanceTimersByTime(mod.HOLD_DELAY - 1);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
       expect(scrollTo).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(mod.HOLD_INTERVAL);
+      expect(scrollTo).toHaveBeenCalledTimes(3);
       pointer(end, 'pointerup');
       expect(mod.isHolding(end)).toBe(false);
       click(end);
       vi.advanceTimersByTime(mod.HOLD_INTERVAL * 4);
-      expect(scrollTo).toHaveBeenCalledTimes(2);
-      // The swallow lasts one task only: a later click steps.
-      click(end);
       expect(scrollTo).toHaveBeenCalledTimes(3);
+      // The swallow is used once: a later click (no press before it, e.g. assistive technology) steps.
+      click(end);
+      expect(scrollTo).toHaveBeenCalledTimes(4);
+      // Back to the start of the row (and nothing in flight) for the next presses.
+      strip.scrollLeft = 0;
+      strip.dispatchEvent(new Event('scrollend', { bubbles: true }));
+      // A touch tap whose click comes a few tasks later is still swallowed; one past the window is not.
+      pointer(end, 'pointerdown', { pointerType: 'touch' });
+      pointer(end, 'pointerup', { pointerType: 'touch' });
+      now.mockReturnValue(1000 + mod.SWALLOW_WINDOW - 1);
+      click(end);
+      expect(scrollTo).toHaveBeenCalledTimes(5);
+      pointer(end, 'pointerdown');
+      pointer(end, 'pointerup');
+      now.mockReturnValue(5000);
+      click(end);
+      expect(scrollTo).toHaveBeenCalledTimes(7);
     });
 
-    it('a quick press is a plain click: one step', () => {
+    it('a quick press is exactly one step', () => {
       const { end, scrollTo } = mountStep();
       pointer(end, 'pointerdown');
       vi.advanceTimersByTime(mod.HOLD_DELAY - 50);
@@ -1178,7 +1195,7 @@ describe('nowo-ui-tabs-overflow', () => {
     });
 
     it('cancel, a lost capture, leaving, focus loss, blur and a hidden page all end a hold', () => {
-      const { root, end, scrollTo } = mountStep();
+      const { root, end, scrollTo } = mountStep(wide(), false);
       (['pointercancel', 'lostpointercapture', 'pointerleave'] as const).forEach((type) => {
         pointer(end, 'pointerdown');
         pointer(end, type);
@@ -1204,12 +1221,15 @@ describe('nowo-ui-tabs-overflow', () => {
       root.remove();
       mod.release(root);
       expect(mod.isHolding(end)).toBe(false);
+      // One step per press (the 7th finds the row at its end), none from a repeat.
+      const presses = scrollTo.mock.calls.length;
+      expect(presses).toBe(6);
       vi.advanceTimersByTime(2000);
-      expect(scrollTo).not.toHaveBeenCalled();
+      expect(scrollTo).toHaveBeenCalledTimes(presses);
     });
 
     it('a chevron that hides ends its hold', () => {
-      const { root, strip, start } = mountStep(wide(100));
+      const { root, strip, start } = mountStep(wide(100), false);
       strip.scrollLeft = 100;
       mod.sync(root);
       pointer(start, 'pointerdown');
@@ -1223,26 +1243,29 @@ describe('nowo-ui-tabs-overflow', () => {
     it('a held chevron removed or hidden stops at its next tick', () => {
       const { root, end, scrollTo } = mountStep();
       pointer(end, 'pointerdown');
+      expect(scrollTo).toHaveBeenCalledTimes(1);
       end.hidden = true;
       vi.advanceTimersByTime(mod.HOLD_DELAY);
       expect(mod.isHolding(end)).toBe(false);
-      expect(scrollTo).not.toHaveBeenCalled();
-      // The release click of a hold that stepped (here: tried to) is swallowed once.
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      // The release click of that press is swallowed once.
       click(end);
-      expect(scrollTo).not.toHaveBeenCalled();
+      expect(scrollTo).toHaveBeenCalledTimes(1);
       expect(root.isConnected).toBe(true);
     });
 
     it('ignores secondary buttons, other pointers and presses outside the chevrons; arms once', () => {
-      const { root, end } = mountStep();
+      const { root, end, scrollTo } = mountStep();
       pointer(end, 'pointerdown', { button: 2 });
       expect(mod.isHolding(end)).toBe(false);
       pointer(end, 'pointerdown', { isPrimary: false });
       expect(mod.isHolding(end)).toBe(false);
       pointer(root.querySelector('nav a')!, 'pointerdown');
       pointer(root.querySelector('nav a')!, 'pointerup');
+      expect(scrollTo).not.toHaveBeenCalled();
       expect(mod.startHold(end)).toBe(true);
       expect(mod.startHold(end)).toBe(false);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
       mod.stopHold(end);
       mod.stopHold(end);
       const odd = document.createElement('button');
@@ -1266,34 +1289,34 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(mod.isHolding(end)).toBe(true);
     });
 
-    it('Enter / Space held repeat like a held pointer, without the native auto-repeat', () => {
+    it('Enter and Space step on key down like a pointer press, repeat when held, and never fire twice', () => {
       const { end, scrollTo } = mountStep();
-      // Enter: the first step is the native click on keydown.
-      expect(key(end, 'keydown', 'Enter').defaultPrevented).toBe(false);
-      click(end, 0);
+      // Enter: one step on key down; its native click is cancelled.
+      expect(key(end, 'keydown', 'Enter').defaultPrevented).toBe(true);
       expect(scrollTo).toHaveBeenCalledTimes(1);
       expect(key(end, 'keydown', 'Enter', true).defaultPrevented).toBe(true);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
       vi.advanceTimersByTime(mod.HOLD_DELAY);
       expect(scrollTo).toHaveBeenCalledTimes(2);
       key(end, 'keyup', 'Enter');
       expect(mod.isHolding(end)).toBe(false);
-      // Space: the native click comes on keyup; after a hold that stepped it is swallowed.
+      // Space: one step on key down too; the click it fires on key up is swallowed.
       key(end, 'keydown', ' ');
-      vi.advanceTimersByTime(mod.HOLD_DELAY);
       expect(scrollTo).toHaveBeenCalledTimes(3);
       key(end, 'keyup', ' ');
       click(end, 0);
       expect(scrollTo).toHaveBeenCalledTimes(3);
-      vi.advanceTimersByTime(0);
-      // A quick Space press: one step, from its click.
+      // Held Space repeats like held Enter.
       key(end, 'keydown', ' ');
+      vi.advanceTimersByTime(mod.HOLD_DELAY + mod.HOLD_INTERVAL);
       key(end, 'keyup', ' ');
       click(end, 0);
-      expect(scrollTo).toHaveBeenCalledTimes(4);
+      expect(scrollTo).toHaveBeenCalledTimes(6);
       // Other keys do nothing.
       expect(key(end, 'keydown', 'a').defaultPrevented).toBe(false);
       key(end, 'keyup', 'a');
       expect(mod.isHolding(end)).toBe(false);
+      expect(scrollTo).toHaveBeenCalledTimes(6);
     });
   });
 });

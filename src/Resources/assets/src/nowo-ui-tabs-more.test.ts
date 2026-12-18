@@ -498,6 +498,40 @@ describe('nowo-ui-tabs-more', () => {
       click.mockRestore();
     });
 
+    it('2.88: a panel open before its queued toggle event counts as open (a Tab right after opening closes it)', () => {
+      const { list } = ready();
+      const matches = vi.spyOn(list, 'matches').mockImplementation((selector: string) => ':popover-open' === selector);
+      const hide = vi.fn();
+      list.hidePopover = hide;
+      expect(more.isOpen(list)).toBe(true);
+      const row = { list, button: list.closest('[data-nowo-ui-tabs-more]')!.querySelector<HTMLElement>('[data-nowo-ui-tabs-more-button]')! };
+      more.closeMenu(row as Parameters<typeof more.closeMenu>[0], false);
+      expect(hide).toHaveBeenCalledTimes(1);
+      // A browser without the selector: closed.
+      matches.mockImplementation(() => {
+        throw new SyntaxError('unknown pseudo-class');
+      });
+      expect(more.isOpen(list)).toBe(false);
+      matches.mockRestore();
+    });
+
+    it('2.88: Tab and Shift+Tab close the menu at once, from the button, and let the browser move the focus on', () => {
+      const { list, button } = ready();
+      button.focus();
+      key(button, 'ArrowDown');
+      openMenu(list);
+      const tab = key(document.activeElement!, 'Tab');
+      // Not prevented: the browser's own Tab moves on from the button (the next tab stop after the menu).
+      expect(tab.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(button);
+      expect(list.children.length).toBe(0);
+      key(button, 'ArrowUp');
+      openMenu(list);
+      expect(key(document.activeElement!, 'Tab', { shiftKey: true }).defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(button);
+      expect(list.children.length).toBe(0);
+    });
+
     it('moves in the menu with the arrows (wrapping), Home and End; other keys pass', () => {
       const { list, button } = ready();
       key(button, 'Enter');

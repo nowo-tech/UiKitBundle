@@ -121,7 +121,7 @@ use Twig\TwigFunction;
  *   `nowo_ui_header` (2.27, the {@see HeaderPresentationResolver}: `resolve(option)`, `isCompact(option)`,
  *   `compactActions()` — partials read it with `|default(null)`, so a Twig environment without this extension still
  *   renders them in the standard presentation), `nowo_ui_tabs_overflow` (2.88, {@see TabsOverflowMode}: `current()`,
- *   `hasResolver()`, `needsRuntime()`)
+ *   `hasResolver()`, `needsRuntime()`, `nextStripId()`)
  */
 final class ThemeExtension extends AbstractExtension implements GlobalsInterface
 {
@@ -167,7 +167,7 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         private readonly ?RemoteDialogReopen $remoteDialogReopen = null,
         ?TabsOverflowResolverInterface $tabsOverflowResolver = null,
     ) {
-        $this->tabsOverflowMode = new TabsOverflowMode($theme, $tabsOverflowResolver);
+        $this->tabsOverflowMode = new TabsOverflowMode($theme, $tabsOverflowResolver, $this->tabsStripId(...));
         $this->uiForms = new UiFormViews($actionForms);
         $this->presentationResolver = new HeaderPresentationResolver($requestStack, $header['presentation'], $header['compact_actions']);
         $this->sidebarLayoutResolver = new SidebarLayoutResolver($requestStack, $sidebarLayout);
@@ -267,6 +267,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
     /** Request attribute holding the shared confirm dialog ids already rendered (2.70). */
     public const CONFIRM_SHARED_ATTRIBUTE = '_nowo_ui_confirm_shared';
 
+    /** Main request attribute holding the number of generated tab strip ids of this request (2.88). */
+    public const TABS_STRIP_SEQUENCE_ATTRIBUTE = '_nowo_ui_tabs_strip_seq';
+
     /** Main request attribute holding the ids of the per-action confirm dialogs already rendered (ZKL-L-1). */
     public const CONFIRM_DIALOG_ATTRIBUTE = '_nowo_ui_confirm_dialog';
 
@@ -329,6 +332,26 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         $request->attributes->set(self::CONFIRM_SHARED_ATTRIBUTE, $rendered); // @igor-ignore — ids on the main Request object (dies with it), never on this service
 
         return true;
+    }
+
+    /**
+     * `nowo_ui_tabs_overflow.nextStripId()` (2.88): the id of the next `scroll_buttons` tab strip without a host id, which its
+     * chevrons name in `aria-controls`: `nowo-ui-tabs-1`, `-2`… in render order. The counter lives on the main request
+     * (worker safe: it dies with the request and starts at 1 for each one), so the same page renders the same ids
+     * (HTML snapshots, ETag / 304, Turbo morphs patch the row instead of replacing it). Without a request (a render
+     * outside HTTP) the id is random.
+     */
+    public function tabsStripId(): string
+    {
+        $request = $this->requestStack?->getMainRequest();
+        if (!$request instanceof Request) {
+            return 'nowo-ui-tabs-r'.bin2hex(random_bytes(4));
+        }
+        $sequence = $request->attributes->get(self::TABS_STRIP_SEQUENCE_ATTRIBUTE);
+        $sequence = (\is_int($sequence) ? $sequence : 0) + 1;
+        $request->attributes->set(self::TABS_STRIP_SEQUENCE_ATTRIBUTE, $sequence); // @igor-ignore — counter on the main Request object (dies with it), never on this service
+
+        return 'nowo-ui-tabs-'.$sequence;
     }
 
     /**

@@ -67,11 +67,13 @@ the focused and the current tab in view. The existing `nowo-ui-edge-tabs.js` (pa
   FR-TABSOVERFLOW-006 paging) and the partial option `overflow_step` (wins; unknown values = `page`). `tab` prints
   `data-nowo-ui-tabs-overflow-step="tab"` on the `scroll_buttons` wrapper: a click (Enter / Space) reveals only the next
   tab hidden or cut on that side, clear of the chevron, resting on a tab start (the snap points), with native smooth
-  `scrollTo` (a jump under reduced motion), RTL mirrored; press-and-hold (pointer with capture, or Enter / Space held)
-  repeats after 400 ms every 250 ms from the destination of the step in flight, stops on release, cancel, lost capture,
-  leave, focus loss, window blur, page hide, `turbo:before-cache` or the end of the row, and swallows the click that
-  ends a hold that stepped (no double fire; a quick press is the click). No hover scroll on `tab` rows. The chevrons
-  carry `aria-controls` = the strip id (`attr.id` or a generated one).
+  `scrollTo` (a jump under reduced motion), RTL mirrored; every press (pointer with capture, Enter or Space down) steps at once and,
+  held, repeats from 400 ms every 250 ms from the destination of the step in flight, stops on release, cancel, lost capture,
+  leave, focus loss, window blur, page hide, `turbo:before-cache` or the end of the row, and swallows the click its
+  release produces for 600 ms (no double fire, touch included); a click with no press before it steps. No hover scroll on `tab` rows. The chevrons
+  carry `aria-controls` = the strip's single id (`attr.id` or a slot id when not empty, else `nowo-ui-tabs-<n>` from
+  `nowo_ui_tabs_overflow.nextStripId()`, a counter on the main request: deterministic per page, worker safe). More menu: Tab /
+  Shift+Tab close it at once (WAI menu button).
 - **FR-TABSOVERFLOW-008** (2.88): optional host port `Theme\TabsOverflowResolverInterface::tabsOverflow(): ?string`
   (aliased by the host; referenced with null-on-invalid). The Twig global `nowo_ui_tabs_overflow`
   (`Theme\TabsOverflowMode`, an object so the answer is read per render, worker safe) gives the partial its mode:

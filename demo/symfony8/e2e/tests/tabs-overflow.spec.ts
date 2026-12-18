@@ -380,24 +380,51 @@ test.describe('2.88: tab-by-tab step and per-request overflow mode', () => {
     await expect.poll(() => scrollLeft(r)).toBeGreaterThanOrEqual(max - 1);
   });
 
-  test('keyboard: Enter steps once, held Enter repeats; no hover scroll on these rows', async ({ page }) => {
+  test('keyboard: an Enter or Space press is exactly one step, like a click; held, they repeat; no hover scroll', async ({ page }) => {
+    // Count the runtime's steps: each one is one scrollTo() on a strip.
+    await page.addInitScript(() => {
+      const w = window as unknown as { steps: number };
+      w.steps = 0;
+      const native = Element.prototype.scrollTo;
+      Element.prototype.scrollTo = function (this: Element, ...args: unknown[]) {
+        if (this.matches('[data-nowo-ui-tabs-overflow-step="tab"] > [data-nowo-ui-tabs-overflow-strip]') && 'object' === typeof args[0] && 'smooth' === (args[0] as ScrollToOptions).behavior) {
+          w.steps += 1;
+        }
+        return (native as (...a: unknown[]) => void).apply(this, args);
+      } as typeof Element.prototype.scrollTo;
+    });
     await open(page);
+    const steps = (): Promise<number> => page.evaluate(() => (window as unknown as { steps: number }).steps);
     const r = root(page, 'step-primary');
     await strip(r).evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
     await r.scrollIntoViewIfNeeded();
     await moveOnto(page, more(r));
     await page.waitForTimeout(400);
     expect(await scrollLeft(r)).toBe(0);
+    expect(await steps()).toBe(0);
+    await more(r).click();
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(1);
     await more(r).focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(600);
-    const one = await scrollLeft(r);
-    expect(one).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(2);
+    await page.keyboard.press(' ');
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(3);
+    const at = await scrollLeft(r);
+    await previous(r).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(4);
+    expect(await scrollLeft(r)).toBeLessThan(at);
+    // Held Enter repeats: one step on press, then one every 250 ms from 400 ms.
+    await more(r).focus();
     await page.keyboard.down('Enter');
-    await page.waitForTimeout(1300);
+    await page.waitForTimeout(900);
     await page.keyboard.up('Enter');
-    await page.waitForTimeout(600);
-    expect(await scrollLeft(r)).toBeGreaterThan(one);
+    await page.waitForTimeout(500);
+    expect(await steps()).toBeGreaterThanOrEqual(6);
   });
 
   test('reduced motion: a step jumps', async ({ page }) => {

@@ -140,6 +140,9 @@ test.describe('priority+ tab rows (2.85)', () => {
       expect((await scan()).violations).toEqual([]);
       await button(row(page, 'more-primary')).click();
       await expect(list(row(page, 'more-primary'))).toBeVisible();
+      // The panel fades in (opacity transition): a scan during the fade measures half-transparent text (a flaky
+      // color-contrast, seen on main too). Scan once its transitions have finished.
+      await list(row(page, 'more-primary')).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
       expect((await scan()).violations).toEqual([]);
     });
   }

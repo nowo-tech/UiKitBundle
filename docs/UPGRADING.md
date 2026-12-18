@@ -210,8 +210,13 @@ From **2.87.1**. Additive minor: nothing changes until you opt in.
   `scripts` partial loads the `tabs-overflow` runtime on every page; a host layout with its own script list must load
   it too (`script_names: nowo_ui_script_names()|merge(['tabs-overflow'])`). An explicit `overflow` on an include still
   wins over the resolver.
-- **Markup.** `scroll_buttons` rows now print an `id` on the `<nav>` (unless `attr.id` is passed) and `aria-controls` on
-  both chevrons. Hosts with HTML snapshots of these rows must refresh them; rows without overflow are unchanged.
+- **Markup.** `scroll_buttons` rows now print an `id` on the `<nav>` and `aria-controls` on both chevrons. The id is
+  `attr.id` (or an id set on the `tabs` / `tabs_secondary` slot), else `nowo-ui-tabs-1`, `-2`… numbered in render order
+  for each request, so the same page always renders the same ids. Refresh HTML snapshots of these rows once; they stay
+  stable afterwards. Pass `attr.id` when a row needs an id that does not depend on the rows rendered before it. Rows
+  without overflow are unchanged.
+- **More menu.** Tab / Shift+Tab in an open More menu (`overflow: 'more'`) now close it at once and move on from its
+  button, as the WAI menu button pattern expects (before, it closed only once the focus landed elsewhere).
 
 ## To 2.87.1
 

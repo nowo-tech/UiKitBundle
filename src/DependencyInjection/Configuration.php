@@ -804,7 +804,7 @@ final class Configuration implements ConfigurationInterface
             ->enumNode('tabs_overflow_step')
                 ->values(Theme::TABS_OVERFLOW_STEPS)
                 ->defaultValue('page')
-                ->info('2.88: how the chevrons of a scroll_buttons tab row move it. page (default, the 2.83 behaviour) = a click pages by whole tabs (the next cut tab becomes the first visible); tab = a click reveals only the next hidden or cut tab, clear of the chevron, with a smooth scroll (a jump under reduced motion), and press-and-hold (pointer, or Enter / Space held) keeps stepping; hover does not scroll these rows. The partial option `overflow_step` wins.')
+                ->info('2.88: how the chevrons of a scroll_buttons tab row move it. page (default, the 2.83 behaviour) = a click pages by whole tabs (the next cut tab becomes the first visible); tab = a click reveals only the next hidden or cut tab, clear of the chevron, with a smooth scroll (a jump under reduced motion), and every press (pointer, Enter or Space) steps once at once, held it keeps stepping; hover does not scroll these rows. The partial option `overflow_step` wins.')
             ->end()
             ->booleanNode('popover_menus')
                 ->defaultFalse()

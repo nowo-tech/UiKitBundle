@@ -182,15 +182,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `tabs` partial option `overflow_step`. With `tab`, each chevron click (or Enter / Space) of a `scroll_buttons` row
   reveals only the next hidden or cut tab, clear of the chevron, with the browser's smooth scroll (a jump under reduced
   motion), mirrored in RTL. Press-and-hold (pointer, or Enter / Space held) keeps stepping and stops on release,
-  cancel, focus loss, window blur or the end of the row, without firing one extra step on release. Hover does not
-  scroll these rows.
+  cancel, focus loss, window blur or the end of the row. Every press (pointer, Enter, Space) steps once at once; the
+  release never fires an extra step. Hover does not scroll these rows.
 - **Per-request overflow mode (2.88).** Optional host port `Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface`
   (`tabsOverflow(): ?string`): a `tabs` include without `overflow` uses its answer (`none`, `scroll_buttons` or `more`)
   before `theme.tabs_overflow`, so each person can choose between the chevrons and the More menu. The include option
   still wins; null or an unknown answer falls back to the theme. With a resolver the `scripts` partial always loads the
   `tabs-overflow` runtime (both modes). Twig global `nowo_ui_tabs_overflow`, read on every render (worker safe).
-- The chevrons of a `scroll_buttons` row carry `aria-controls` pointing at the tab strip (its `attr.id`, or a generated
-  `nowo-ui-tabs-…` id).
+- The chevrons of a `scroll_buttons` row carry `aria-controls` pointing at the tab strip, which gets one id: its
+  `attr.id` or slot id, else `nowo-ui-tabs-<n>` numbered per request in render order (`nowo_ui_tabs_overflow.nextStripId()`),
+  so the same page renders the same markup.
+- More menu (`overflow: 'more'`): Tab / Shift+Tab close the open menu at once and move on from its button.
 - Demo: "Tab by tab" rows (LTR and RTL) and a "Per-request overflow mode" row on `/demo/tabs-overflow`
   (`?tabs_mode=scroll_buttons|more`), with Playwright tests.
 

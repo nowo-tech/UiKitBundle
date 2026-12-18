@@ -11,12 +11,15 @@ use Nowo\UiKitBundle\Theme\TabsOverflowMode;
 use Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface;
 use Nowo\UiKitBundle\Theme\Theme;
 use Nowo\UiKitBundle\Theme\ThemeSlots;
+use Nowo\UiKitBundle\Twig\ThemeExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * 2.88: the `tab` step of the chevrons (`theme.tabs_overflow_step`, partial option `overflow_step`) and the per-request
@@ -97,7 +100,7 @@ final class TabsOverflowStep288Test extends TestCase
         $root = $this->render(['overflow' => 'scroll_buttons'])->filter('[data-nowo-ui-tabs-overflow]');
         $id = (string) $root->filter('nav')->attr('id');
 
-        self::assertMatchesRegularExpression('/^nowo-ui-tabs-\d+$/', $id);
+        self::assertSame('nowo-ui-tabs-1', $id);
         foreach (['start', 'end'] as $side) {
             self::assertSame($id, $root->filter('[data-nowo-ui-tabs-overflow-button="'.$side.'"]')->attr('aria-controls'));
         }
@@ -107,6 +110,69 @@ final class TabsOverflowStep288Test extends TestCase
         self::assertSame('project-tabs', $own->filter('nav')->attr('id'));
         self::assertSame(1, substr_count($own->outerHtml(), 'id="project-tabs"'));
         self::assertSame('project-tabs', $own->filter('[data-nowo-ui-tabs-overflow-button="end"]')->attr('aria-controls'));
+    }
+
+    public function testGeneratedIdsAreStablePerRenderAndNumberedInOrder(): void
+    {
+        $tpl = "{{ include(nowo_ui_partial('tabs'), {items: items, overflow: 'scroll_buttons'}) }}{{ include(nowo_ui_partial('tabs'), {items: items, overflow: 'scroll_buttons', level: 'secondary'}) }}";
+        $render = static fn (): string => PageContractTwig::create(['page' => $tpl])->render('page', ['items' => self::ITEMS]);
+
+        $first = $render();
+        // ZMQ-L1: the same page renders the same bytes (snapshots, ETag / 304, Turbo morphs patch the rows).
+        self::assertSame($first, $render());
+        $c = new Crawler($first);
+        self::assertSame(['nowo-ui-tabs-1', 'nowo-ui-tabs-2'], $c->filter('nav[data-nowo-ui-tabs-overflow-strip]')->each(static fn (Crawler $n): ?string => $n->attr('id')));
+        self::assertSame(['nowo-ui-tabs-1', 'nowo-ui-tabs-1', 'nowo-ui-tabs-2', 'nowo-ui-tabs-2'], $c->filter('[data-nowo-ui-tabs-overflow-button]')->each(static fn (Crawler $n): ?string => $n->attr('aria-controls')));
+    }
+
+    public function testStripIdCounterIsPerRequestInAWorker(): void
+    {
+        // One extension, as a worker keeps it, serving two requests in a row: each starts at 1.
+        $stack = new RequestStack();
+        $extension = new ThemeExtension(new Theme(), requestStack: $stack);
+
+        $stack->push(new Request());
+        self::assertSame('nowo-ui-tabs-1', $extension->tabsStripId());
+        // A sub-request (fragment, ESI) counts on the main request: no id twice on the page.
+        $stack->push(new Request());
+        self::assertSame('nowo-ui-tabs-2', $extension->tabsStripId());
+        $stack->pop();
+        self::assertSame('nowo-ui-tabs-3', $extension->tabsStripId());
+        $stack->pop();
+
+        $stack->push(new Request());
+        self::assertSame('nowo-ui-tabs-1', $extension->tabsStripId());
+        self::assertSame('nowo-ui-tabs-2', $extension->tabsStripId());
+        $stack->pop();
+
+        // Outside HTTP: a random id, still unique enough per render.
+        self::assertMatchesRegularExpression('/^nowo-ui-tabs-r[0-9a-f]{8}$/', $extension->tabsStripId());
+        self::assertMatchesRegularExpression('/^nowo-ui-tabs-r[0-9a-f]{8}$/', (new ThemeExtension(new Theme()))->tabsStripId());
+    }
+
+    public function testOneIdOnlyWhateverSetsIt(): void
+    {
+        // ZMQ-I1: an empty attr id counts as none (one generated id, not id="" plus another).
+        $empty = self::render(['overflow' => 'scroll_buttons', 'attr' => ['id' => '']])->filter('[data-nowo-ui-tabs-overflow]');
+        self::assertSame(1, substr_count($empty->outerHtml(), ' id="'));
+        self::assertSame('nowo-ui-tabs-1', $empty->filter('nav')->attr('id'));
+        self::assertSame('nowo-ui-tabs-1', $empty->filter('[data-nowo-ui-tabs-overflow-button="start"]')->attr('aria-controls'));
+
+        // A theme slot id is the strip id, printed once, and the chevrons point at it.
+        foreach (['tabs' => [], 'tabs_secondary' => ['level' => 'secondary']] as $slot => $vars) {
+            $themed = self::render(['overflow' => 'scroll_buttons'] + $vars, ['attributes' => [$slot => ['id' => 'app-tabs']]])->filter('[data-nowo-ui-tabs-overflow]');
+            self::assertSame(1, substr_count($themed->outerHtml(), ' id="'));
+            self::assertSame('app-tabs', $themed->filter('nav')->attr('id'));
+            self::assertSame('app-tabs', $themed->filter('[data-nowo-ui-tabs-overflow-button="end"]')->attr('aria-controls'));
+        }
+
+        // The include's id wins over the slot's; a boolean id counts as none.
+        $both = self::render(['overflow' => 'scroll_buttons', 'attr' => ['id' => 'own']], ['attributes' => ['tabs' => ['id' => 'app-tabs']]])->filter('[data-nowo-ui-tabs-overflow]');
+        self::assertSame(1, substr_count($both->outerHtml(), ' id="'));
+        self::assertSame('own', $both->filter('[data-nowo-ui-tabs-overflow-button="end"]')->attr('aria-controls'));
+        $bare = self::render(['overflow' => 'scroll_buttons', 'attr' => ['id' => true]])->filter('[data-nowo-ui-tabs-overflow]');
+        self::assertSame('nowo-ui-tabs-1', $bare->filter('nav')->attr('id'));
+        self::assertSame(1, substr_count($bare->outerHtml(), ' id'));
     }
 
     public function testThemeStepOptionAndValidation(): void
@@ -202,6 +268,11 @@ final class TabsOverflowStep288Test extends TestCase
         self::assertFalse($plain->hasResolver());
         self::assertTrue($plain->needsRuntime());
         self::assertFalse((new TabsOverflowMode(new Theme()))->needsRuntime());
+
+        // Strip ids: the extension's generator, else (none, or an empty answer) a random one.
+        self::assertMatchesRegularExpression('/^nowo-ui-tabs-r[0-9a-f]{8}$/', $plain->nextStripId());
+        self::assertSame('nowo-ui-tabs-7', (new TabsOverflowMode($theme, null, static fn (): string => 'nowo-ui-tabs-7'))->nextStripId());
+        self::assertMatchesRegularExpression('/^nowo-ui-tabs-r[0-9a-f]{8}$/', (new TabsOverflowMode($theme, null, static fn (): string => ''))->nextStripId());
 
         $resolved = new TabsOverflowMode(new Theme(), $this->resolver('more'));
         self::assertSame('more', $resolved->current());
