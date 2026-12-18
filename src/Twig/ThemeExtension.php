@@ -270,6 +270,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
     /** Main request attribute holding the number of generated tab strip ids of this request (2.88). */
     public const TABS_STRIP_SEQUENCE_ATTRIBUTE = '_nowo_ui_tabs_strip_seq';
 
+    /** Main request attribute holding the salt of the generated tab strip ids of a fetched fragment (2.88.1). */
+    public const TABS_STRIP_SALT_ATTRIBUTE = '_nowo_ui_tabs_strip_salt';
+
     /** Main request attribute holding the ids of the per-action confirm dialogs already rendered (ZKL-L-1). */
     public const CONFIRM_DIALOG_ATTRIBUTE = '_nowo_ui_confirm_dialog';
 
@@ -340,6 +343,10 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
      * (worker safe: it dies with the request and starts at 1 for each one), so the same page renders the same ids
      * (HTML snapshots, ETag / 304, Turbo morphs patch the row instead of replacing it). Without a request (a render
      * outside HTTP) the id is random.
+     *
+     * 2.88.1 (ZMQ-v-L1): a fragment fetched on its own ({@see isFragmentRequest()}) is a main request too, so its count
+     * would restart at 1 and repeat ids already on the page it lands in. Its ids carry a short salt, the same for the
+     * whole fragment and new for each request: `nowo-ui-tabs-<salt>-1`. Full-page document requests stay unsalted.
      */
     public function tabsStripId(): string
     {
@@ -350,8 +357,34 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         $sequence = $request->attributes->get(self::TABS_STRIP_SEQUENCE_ATTRIBUTE);
         $sequence = (\is_int($sequence) ? $sequence : 0) + 1;
         $request->attributes->set(self::TABS_STRIP_SEQUENCE_ATTRIBUTE, $sequence); // @igor-ignore — counter on the main Request object (dies with it), never on this service
+        if (!self::isFragmentRequest($request)) {
+            return 'nowo-ui-tabs-'.$sequence;
+        }
+        $salt = $request->attributes->get(self::TABS_STRIP_SALT_ATTRIBUTE);
+        if (!\is_string($salt) || '' === $salt) {
+            $salt = bin2hex(random_bytes(3));
+            $request->attributes->set(self::TABS_STRIP_SALT_ATTRIBUTE, $salt); // @igor-ignore — salt on the main Request object (dies with it), never on this service
+        }
 
-        return 'nowo-ui-tabs-'.$sequence;
+        return 'nowo-ui-tabs-'.$salt.'-'.$sequence;
+    }
+
+    /**
+     * Whether a main request answers with a fragment for a page already shown (2.88.1), not with a page of its own:
+     * a Turbo Frame (`Turbo-Frame` header, lazy `src` frames included), an XHR (`X-Requested-With`), a Symfony
+     * ESI / hinclude fragment URL (signed `_hash`, as the fragment listener serves it to a surrogate), or a fetch
+     * that is not a document load (`Sec-Fetch-Dest` other than `document`, e.g. `empty` for `fetch()` and remote
+     * dialogs). A Turbo Drive visit (`X-Turbo-Request-Id` without `Turbo-Frame`) replaces the whole body: it is a page.
+     */
+    public static function isFragmentRequest(Request $request): bool
+    {
+        $headers = $request->headers;
+        if ($headers->has('Turbo-Frame') || $headers->has('X-Requested-With') || $request->query->has('_hash')) {
+            return true;
+        }
+        $destination = $headers->get('Sec-Fetch-Dest');
+
+        return null !== $destination && 'document' !== strtolower($destination) && !$headers->has('X-Turbo-Request-Id');
     }
 
     /**
