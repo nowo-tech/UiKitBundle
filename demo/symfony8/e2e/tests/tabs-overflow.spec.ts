@@ -292,3 +292,178 @@ test.describe('tab overflow buttons (2.80)', () => {
     }
   });
 });
+
+test.describe('2.88: tab-by-tab step and per-request overflow mode', () => {
+  /** Logical px of the strip's visible box not covered by the end chevron (or its fade). */
+  const tabsCutAtEnd = (r: Locator): Promise<number> =>
+    r.evaluate((root) => {
+      const strip = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!;
+      const end = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-button="end"]')!;
+      const rtl = getComputedStyle(strip).direction === 'rtl';
+      const box = strip.getBoundingClientRect();
+      const cover = end.hidden ? 0 : end.getBoundingClientRect().width;
+      return [...strip.children].filter((tab) => {
+        const t = tab.getBoundingClientRect();
+        return rtl ? t.left < box.left + cover - 1 && t.right > box.left + cover + 1 : t.right > box.right - cover + 1 && t.left < box.right - cover - 1;
+      }).length;
+    });
+  /** Index of the first tab fully visible after the start chevron. */
+  const firstVisible = (r: Locator): Promise<number> =>
+    r.evaluate((root) => {
+      const strip = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-strip]')!;
+      const start = root.querySelector<HTMLElement>('[data-nowo-ui-tabs-overflow-button="start"]')!;
+      const rtl = getComputedStyle(strip).direction === 'rtl';
+      const box = strip.getBoundingClientRect();
+      const cover = start.hidden ? 0 : start.getBoundingClientRect().width;
+      return [...strip.children].findIndex((tab) => {
+        const t = tab.getBoundingClientRect();
+        return rtl ? t.right <= box.right - cover + 1 : t.left >= box.left + cover - 1;
+      });
+    });
+
+  test('a click reveals the next tab only (not a page), smoothly, and a quick press is one step', async ({ page }) => {
+    await open(page);
+    const r = root(page, 'step-primary');
+    await expect(r).toHaveAttribute('data-nowo-ui-tabs-overflow-step', 'tab');
+    // The chevrons name the strip they scroll.
+    const id = await strip(r).getAttribute('id');
+    expect(id).toBeTruthy();
+    await expect(more(r)).toHaveAttribute('aria-controls', id!);
+    await strip(r).evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+    await expect(more(r)).toBeVisible();
+    const width = await strip(r).evaluate((el) => el.clientWidth);
+    const before = await firstVisible(r);
+    await more(r).click();
+    // Smooth: the row is still on its way right after the click.
+    const early = await scrollLeft(r);
+    await page.waitForTimeout(600);
+    const after = await scrollLeft(r);
+    expect(after).toBeGreaterThan(0);
+    expect(after).toBeLessThan(width * 0.6);
+    expect(early).toBeLessThanOrEqual(after);
+    expect(await firstVisible(r)).toBeLessThanOrEqual(before + 2);
+    expect(await cutUnderStart(r)).toBeLessThanOrEqual(1);
+    // Back: one tab, landing clear of the start chevron.
+    const prev = await scrollLeft(r);
+    await previous(r).click();
+    await page.waitForTimeout(600);
+    expect(await scrollLeft(r)).toBeLessThan(prev);
+    expect(await cutUnderStart(r)).toBeLessThanOrEqual(1);
+  });
+
+  test('press-and-hold keeps stepping until release, and stops at the end', async ({ page }) => {
+    await open(page);
+    const r = root(page, 'step-primary');
+    await strip(r).evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+    await expect(more(r)).toBeVisible();
+    // Mouse coordinates are viewport ones: bring the row on screen first.
+    await r.scrollIntoViewIfNeeded();
+    const box = (await more(r).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(1300);
+    const held = await scrollLeft(r);
+    await page.mouse.up();
+    // The release adds no step of its own, and nothing moves afterwards.
+    await page.waitForTimeout(700);
+    const settled = await scrollLeft(r);
+    expect(settled).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect(await scrollLeft(r)).toBe(settled);
+    expect(settled - held).toBeLessThan(await strip(r).evaluate((el) => el.clientWidth));
+    // Held long enough, the row reaches its end and the end chevron hides.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(more(r)).toBeHidden({ timeout: 10000 });
+    await page.mouse.up();
+    const max = await strip(r).evaluate((el) => el.scrollWidth - el.clientWidth);
+    await expect.poll(() => scrollLeft(r)).toBeGreaterThanOrEqual(max - 1);
+  });
+
+  test('keyboard: an Enter or Space press is exactly one step, like a click; held, they repeat; no hover scroll', async ({ page }) => {
+    // Count the runtime's steps: each one is one scrollTo() on a strip.
+    await page.addInitScript(() => {
+      const w = window as unknown as { steps: number };
+      w.steps = 0;
+      const native = Element.prototype.scrollTo;
+      Element.prototype.scrollTo = function (this: Element, ...args: unknown[]) {
+        if (this.matches('[data-nowo-ui-tabs-overflow-step="tab"] > [data-nowo-ui-tabs-overflow-strip]') && 'object' === typeof args[0] && 'smooth' === (args[0] as ScrollToOptions).behavior) {
+          w.steps += 1;
+        }
+        return (native as (...a: unknown[]) => void).apply(this, args);
+      } as typeof Element.prototype.scrollTo;
+    });
+    await open(page);
+    const steps = (): Promise<number> => page.evaluate(() => (window as unknown as { steps: number }).steps);
+    const r = root(page, 'step-primary');
+    await strip(r).evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+    await r.scrollIntoViewIfNeeded();
+    await moveOnto(page, more(r));
+    await page.waitForTimeout(400);
+    expect(await scrollLeft(r)).toBe(0);
+    expect(await steps()).toBe(0);
+    await more(r).click();
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(1);
+    await more(r).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(2);
+    await page.keyboard.press(' ');
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(3);
+    const at = await scrollLeft(r);
+    await previous(r).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    expect(await steps()).toBe(4);
+    expect(await scrollLeft(r)).toBeLessThan(at);
+    // Held Enter repeats: one step on press, then one every 250 ms from 400 ms.
+    await more(r).focus();
+    await page.keyboard.down('Enter');
+    await page.waitForTimeout(900);
+    await page.keyboard.up('Enter');
+    await page.waitForTimeout(500);
+    expect(await steps()).toBeGreaterThanOrEqual(6);
+  });
+
+  test('reduced motion: a step jumps', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const r = root(page, 'step-primary');
+    await strip(r).evaluate((el) => el.scrollTo({ left: 0, behavior: 'instant' }));
+    await more(r).click();
+    const first = await scrollLeft(r);
+    expect(first).toBeGreaterThan(0);
+    await page.waitForTimeout(200);
+    expect(await scrollLeft(r)).toBe(first);
+  });
+
+  test('right to left: the end chevron steps toward the left, one tab', async ({ page }) => {
+    await open(page);
+    const r = root(page, 'step-rtl');
+    await expect(more(r)).toBeVisible();
+    const width = await strip(r).evaluate((el) => el.clientWidth);
+    await more(r).click();
+    await page.waitForTimeout(600);
+    const at = await scrollLeft(r);
+    expect(at).toBeLessThan(0);
+    expect(-at).toBeLessThan(width * 0.6);
+    expect(await tabsCutAtEnd(r)).toBeLessThanOrEqual(1);
+    await expect(previous(r)).toBeVisible();
+  });
+
+  test('per-request mode: the resolver picks chevrons or the More menu for includes without overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto(`${PAGE}?tabs_mode=more`);
+    await expect(page.getByTestId('per-request').locator('[data-nowo-ui-tabs-more]')).toHaveCount(1);
+    await expect(page.getByTestId('per-request').locator('[data-nowo-ui-tabs-overflow]')).toHaveCount(0);
+    // An explicit `overflow` still wins.
+    await expect(page.getByTestId('primary').locator('[data-nowo-ui-tabs-overflow]')).toHaveCount(1);
+    await page.goto(`${PAGE}?tabs_mode=scroll_buttons`);
+    await expect(page.getByTestId('per-request').locator('[data-nowo-ui-tabs-overflow-ready]')).toHaveCount(1);
+    await expect(page.getByTestId('per-request').locator('[data-nowo-ui-tabs-more]')).toHaveCount(0);
+    await page.goto(PAGE);
+    await expect(page.getByTestId('per-request').locator('[data-nowo-ui-tabs-overflow], [data-nowo-ui-tabs-more]')).toHaveCount(0);
+  });
+});

@@ -591,6 +591,8 @@ Produced by `pnpm run build` (`vite.config.ts`, one `VITE_ENTRY` per IIFE; `buil
 | `Listing/ListingPreferenceReaderInterface.php` | Port reading the preferences of one viewer from a `ListingContext` | FR-LISTING-005 |
 | `Listing/ListingViewerResolverInterface.php` | Optional SPI giving the opaque viewer id | FR-LISTING-005 |
 | `Listing/Http/ListingContextFactory.php` | HTTP adapter: copies only listing cookies, route, scalar parameters and locale | FR-LISTING-005 |
+| `Theme/TabsOverflowResolverInterface.php` | 2.88: optional SPI, the per-request overflow mode of the `tabs` partial | FR-TABSOVERFLOW-008 |
+| `Theme/TabsOverflowMode.php` | 2.88: Twig global `nowo_ui_tabs_overflow` (resolver answer, else `theme.tabs_overflow`; read per render) | FR-TABSOVERFLOW-008 |
 | `Theme/ListFiltersOptions.php` | Host options of the list scaffold filters (`theme.pages.list.filters`; 2.65 `sheet`) | FR-LISTING-006, FR-FILTERSHEET-002 |
 
 ## Compact header, breadcrumbs, page actions and sidebar layout

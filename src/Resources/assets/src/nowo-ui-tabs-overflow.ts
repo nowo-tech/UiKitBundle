@@ -27,6 +27,15 @@
  *   `scroll-snap-type: x proximity` for the swipes; 2.84.1: the empty tail that alignment may leave after the last tab is
  *   set from the range without it, never wider than the tabs' own overflow, and dropped once the row fits or overflows
  *   by less than it);
+ * - 2.88: `data-nowo-ui-tabs-overflow-step="tab"` on the root (`theme.tabs_overflow_step: tab`, partial option
+ *   `overflow_step`) steps tab by tab instead: each click (or Enter / Space) reveals only the next tab that is hidden or
+ *   cut on that side, clear of the chevron, and the row rests on a tab start (its snap points); the scroll is the
+ *   browser's native smooth scroll (`scrollTo` with `behavior: 'smooth'`), a jump under reduced motion. Every press
+ *   (primary pointer down, Enter or Space down) steps once at once, the same for the three; held, it keeps stepping
+ *   after a short delay, from the destination of the step still in flight; it stops on release, cancel, focus loss,
+ *   window blur, page hide or the end of the row. The click the release produces is swallowed (never one step too
+ *   many); a click with no press before it (`el.click()`, assistive technology) still steps. Hover does not scroll
+ *   these rows (holding replaces it);
  * - names the chevrons after the way they scroll in the row's writing direction (2.84.1, "Scroll tabs left" / "right");
  * - re-syncs on scroll, on resize (one `ResizeObserver` for the strips and their tabs, tabs added later included), and
  *   on DOM changes: a `MutationObserver` adopts strips added later (Turbo visits, morphs), re-measures a row whose
@@ -66,6 +75,19 @@ export const SCROLLING = 'data-nowo-ui-tabs-overflow-scrolling';
 export const HOVER_SPEED = 0.48;
 /** Share of the visible width a click pages by. */
 export const PAGE_RATIO = 0.85;
+/** 2.88: root attribute of the step mode (`page`, the default when absent, or `tab`). */
+export const STEP_ATTR = 'data-nowo-ui-tabs-overflow-step';
+/** 2.88: how long a chevron must be held before it repeats (ms); a shorter press is one step. */
+export const HOLD_DELAY = 400;
+/** 2.88: pause between two repeated steps while a chevron is held (ms, about one native smooth scroll). */
+export const HOLD_INTERVAL = 250;
+/**
+ * 2.88: how long after a release its click is swallowed (ms). A touch tap's click can come in a later task than the
+ * `pointerup`, so a 0 ms window would let it step a second time.
+ */
+export const SWALLOW_WINDOW = 600;
+/** 2.88: how long the destination of a smooth step is trusted while the row moves toward it (ms). */
+const DESTINATION_TTL = 800;
 /** Sub-pixel tolerance at the ends. */
 const EPSILON = 1;
 
@@ -202,6 +224,7 @@ export function sync(root: HTMLElement): Edges {
     button.hidden = !on;
     if (!on) {
       stopHover(button);
+      stopHold(button);
       if (hadFocus && strip) {
         edgeItem(strip, side)?.focus({ preventScroll: true });
       }
@@ -458,6 +481,161 @@ export function page(root: HTMLElement, side: Side): number {
   return physical;
 }
 
+/** 2.88: the step mode of a row: `tab` when its root says so, else `page` (the 2.83 paging). */
+export function stepMode(root: Element): 'page' | 'tab' {
+  return 'tab' === root.getAttribute(STEP_ATTR) ? 'tab' : 'page';
+}
+
+/** Logical offset a smooth step is taking each strip to, and when it was asked for (2.88). */
+const destinations = new WeakMap<HTMLElement, { offset: number; at: number }>();
+
+/**
+ * The logical offset the row is heading to: the destination of a smooth step still in flight (a held chevron steps
+ * from there, not from a half-way position), else where it is now.
+ */
+function headingOffset(strip: HTMLElement, current: number): number {
+  const destination = destinations.get(strip);
+  if (destination && performance.now() - destination.at < DESTINATION_TTL && Math.abs(destination.offset - current) > EPSILON) {
+    return destination.offset;
+  }
+  destinations.delete(strip);
+
+  return current;
+}
+
+/**
+ * 2.88 (`tab` step): reveals only the next tab hidden or cut on a side, clear of the chevron. Toward the end, the row
+ * moves to the first tab start (right after the start chevron, a snap point) that brings that tab clear of the end
+ * chevron, or to its start when it is wider than the room between the chevrons; toward the start, the last tab hidden
+ * or cut there starts right after the start chevron. Native smooth scroll (a jump under reduced motion), clamped to the
+ * row. A row whose tabs cannot be measured pages instead. Returns the physical delta (0 at the end of the row).
+ */
+export function step(root: HTMLElement, side: Side): number {
+  const strip = stripOf(root);
+  if (!strip) {
+    return 0;
+  }
+  const range = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  const current = offsets(strip).offset;
+  const base = headingOffset(strip, current);
+  const shift = base - current;
+  const width = strip.getBoundingClientRect().width;
+  const startReserve = reserve(root, strip, 'start');
+  const endReserve = reserve(root, strip, 'end');
+  const spans = spansOf(strip).map((span) => ({ item: span.item, s: span.s - shift, e: span.e - shift }));
+  let target: Span | undefined;
+  let delta = 0;
+  if ('end' === side) {
+    target = spans.find((span) => span.e > width - endReserve + EPSILON);
+    if (target) {
+      const need = target.e - (width - endReserve);
+      // A target that fits between the chevrons always finds one (at the latest itself: its start clears `need`).
+      const stop = target.e - target.s > width - startReserve - endReserve ? target : (spans.find((span) => span.s - startReserve >= need - EPSILON) as Span);
+      delta = stop.s - startReserve;
+    }
+  } else {
+    target = [...spans].reverse().find((span) => span.s < startReserve - EPSILON);
+    delta = target ? target.s - startReserve : 0;
+  }
+  // No tab to measure, or one tab wider than the row already showing its start: page by about one visible width.
+  if ((!target && 0 === spans.length) || ('end' === side && target && delta <= EPSILON)) {
+    return page(root, side);
+  }
+  const destination = Math.max(0, Math.min(range, base + delta));
+  if (Math.abs(destination - base) <= EPSILON) {
+    return 0;
+  }
+  const smooth = !reducedMotion();
+  // `0 - x`, not `-x`: a row back at its start in RTL scrolls to 0, never -0.
+  const physical = isRtl(strip) ? 0 - destination : destination;
+  if (typeof strip.scrollTo === 'function') {
+    strip.scrollTo({ left: physical, behavior: smooth ? 'smooth' : 'auto' });
+  } else {
+    strip.scrollLeft = physical;
+  }
+  if (smooth) {
+    destinations.set(strip, { offset: destination, at: performance.now() });
+  } else {
+    destinations.delete(strip);
+  }
+  schedule(root);
+
+  return sign(strip, 'end') * (destination - current);
+}
+
+/** One click (or Enter / Space) on a chevron: a step in `tab` rows, a page otherwise. */
+export function advance(root: HTMLElement, side: Side): number {
+  return 'tab' === stepMode(root) ? step(root, side) : page(root, side);
+}
+
+interface Hold {
+  side: Side;
+  root: HTMLElement;
+  timer: ReturnType<typeof setTimeout> | undefined;
+}
+
+const holds = new WeakMap<HTMLElement, Hold>();
+/** Chevrons whose next click comes with the release of a press that already stepped: until when it is swallowed. */
+const swallowed = new WeakMap<HTMLElement, number>();
+
+/** Whether a click on a chevron is the one its last release produced (and forgets it). */
+function swallow(button: HTMLElement): boolean {
+  const until = swallowed.get(button);
+  swallowed.delete(button);
+
+  return undefined !== until && performance.now() <= until;
+}
+
+function sideOf(button: Element): Side | null {
+  const side = button.getAttribute('data-nowo-ui-tabs-overflow-button');
+
+  return 'start' === side || 'end' === side ? side : null;
+}
+
+/** One repeated step of a held chevron (its timer is cleared on stop); stops at the end of the row or once the chevron is gone. */
+function holdTick(button: HTMLElement, hold: Hold): void {
+  if (!button.isConnected || button.hidden || 0 === step(hold.root, hold.side)) {
+    stopHold(button);
+
+    return;
+  }
+  hold.timer = setTimeout(() => holdTick(button, hold), HOLD_INTERVAL);
+}
+
+/**
+ * 2.88: a press on a chevron of a `tab` row: one step at once, then, held, a step every {@see HOLD_INTERVAL} from
+ * {@see HOLD_DELAY} until {@see stopHold}. Returns whether it started (only `tab` rows, one hold per chevron).
+ */
+export function startHold(button: HTMLElement): boolean {
+  const root = button.closest<HTMLElement>(ROOT);
+  const side = sideOf(button);
+  if (!root || !side || 'tab' !== stepMode(root) || holds.has(button)) {
+    return false;
+  }
+  const hold: Hold = { side, root, timer: undefined };
+  holds.set(button, hold);
+  swallowed.delete(button);
+  step(root, side);
+  hold.timer = setTimeout(() => holdTick(button, hold), HOLD_DELAY);
+
+  return true;
+}
+
+/** Ends the hold of a chevron; the click that comes with the release (the press already stepped) is swallowed. */
+export function stopHold(button: HTMLElement): void {
+  const hold = holds.get(button);
+  if (!hold) {
+    return;
+  }
+  clearTimeout(hold.timer);
+  holds.delete(button);
+  swallowed.set(button, performance.now() + SWALLOW_WINDOW);
+}
+
+export function isHolding(button: HTMLElement): boolean {
+  return holds.has(button);
+}
+
 interface Hover {
   side: Side;
   root: HTMLElement;
@@ -497,7 +675,7 @@ export function hoverStep(button: HTMLElement, now: number): void {
 export function startHover(button: HTMLElement): boolean {
   const root = button.closest<HTMLElement>(ROOT);
   const side = button.getAttribute('data-nowo-ui-tabs-overflow-button');
-  if (!root || ('start' !== side && 'end' !== side) || reducedMotion() || hovers.has(button)) {
+  if (!root || ('start' !== side && 'end' !== side) || reducedMotion() || hovers.has(button) || 'tab' === stepMode(root)) {
     return false;
   }
   const hover: Hover = { side, root, last: performance.now(), raf: 0 };
@@ -539,7 +717,63 @@ function onClick(event: MouseEvent): void {
   }
   event.preventDefault();
   stopHover(button);
-  page(root, side);
+  // 2.88: the click of a press that already stepped is not one more step.
+  if (swallow(button)) {
+    return;
+  }
+  advance(root, side);
+}
+
+/** 2.88: a primary press on a chevron of a `tab` row steps and arms its hold; the pointer is captured so the release reaches it. */
+function onPointerDown(event: PointerEvent): void {
+  const button = buttonFrom(event.target);
+  if (!button || 0 !== event.button || false === event.isPrimary || !startHold(button)) {
+    return;
+  }
+  try {
+    button.setPointerCapture?.(event.pointerId);
+  } catch {
+    // An unknown pointer id (synthetic events): the release still ends the hold through pointerup / pointerleave.
+  }
+}
+
+/**
+ * 2.88: release, cancel, a lost capture or leaving the chevron ends its hold. `pointerleave` counts only on the button
+ * itself: capturing the pointer on the button makes the chevron icon under it fire its own leave.
+ */
+function onPointerRelease(event: Event): void {
+  const el = elementOf(event.target);
+  const own = el?.matches(`${ROOT} ${BUTTON}`) ? (el as HTMLElement) : null;
+  const button = 'pointerleave' === event.type ? own : (own ?? buttonFrom(event.target));
+  if (button) {
+    stopHold(button);
+  }
+}
+
+const isActivationKey = (event: KeyboardEvent): boolean => 'Enter' === event.key || ' ' === event.key;
+
+/**
+ * 2.88: Enter / Space on a chevron of a `tab` row steps on key down, like a pointer press, and held repeats like a held
+ * pointer. The native activation is cancelled (Enter's click on key down, the key's own auto-repeat) or swallowed
+ * (Space's click on key up), so a step never fires twice.
+ */
+function onKeyDown(event: KeyboardEvent): void {
+  const button = buttonFrom(event.target);
+  const root = button?.closest<HTMLElement>(ROOT);
+  if (!button || !root || !isActivationKey(event) || 'tab' !== stepMode(root)) {
+    return;
+  }
+  event.preventDefault();
+  if (!event.repeat) {
+    startHold(button);
+  }
+}
+
+function onKeyUp(event: KeyboardEvent): void {
+  const button = buttonFrom(event.target);
+  if (button && isActivationKey(event)) {
+    stopHold(button);
+  }
 }
 
 /**
@@ -567,6 +801,14 @@ function onPointerStop(event: PointerEvent): void {
   const button = 'pointerleave' === event.type ? (el?.matches(`${ROOT} ${BUTTON}`) ? (el as HTMLElement) : null) : buttonFrom(event.target);
   if (button) {
     stopHover(button);
+  }
+}
+
+/** 2.88: a row that stopped moving has no step in flight any more (a later step starts from where it rests). */
+function onScrollEnd(event: Event): void {
+  const el = elementOf(event.target);
+  if (el?.matches(STRIP)) {
+    destinations.delete(el as HTMLElement);
   }
 }
 
@@ -676,7 +918,10 @@ export function release(root: HTMLElement): void {
     return;
   }
   adopted.delete(root);
-  root.querySelectorAll<HTMLElement>(BUTTON).forEach(stopHover);
+  root.querySelectorAll<HTMLElement>(BUTTON).forEach((button) => {
+    stopHover(button);
+    stopHold(button);
+  });
   const strip = stripOf(root);
   if (strip) {
     [strip, ...itemsOf(strip)].forEach((el) => {
@@ -743,7 +988,10 @@ function onMutations(records: MutationRecord[]): void {
 
 /** Ends every running hover scroll (Turbo snapshot, page hide, window blur, hidden tab). */
 export function stopAll(): void {
-  document.querySelectorAll<HTMLElement>(`${ROOT} ${BUTTON}`).forEach(stopHover);
+  document.querySelectorAll<HTMLElement>(`${ROOT} ${BUTTON}`).forEach((button) => {
+    stopHover(button);
+    stopHold(button);
+  });
 }
 
 function onVisibilityChange(): void {
@@ -762,7 +1010,13 @@ export function bindNowoUiTabsOverflow(): void {
     document.addEventListener('pointerleave', onPointerStop as EventListener, true);
     document.addEventListener('pointerdown', onPointerStop as EventListener, true);
     document.addEventListener('pointercancel', onPointerStop as EventListener, true);
+    // 2.88: press-and-hold of the `tab` step rows.
+    document.addEventListener('pointerdown', onPointerDown as EventListener);
+    ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave', 'focusout'].forEach((type) => document.addEventListener(type, onPointerRelease, true));
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
     document.addEventListener('scroll', onScroll, true);
+    document.addEventListener('scrollend', onScrollEnd, true);
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('turbo:before-cache', stopAll);
     window.addEventListener('pagehide', stopAll);

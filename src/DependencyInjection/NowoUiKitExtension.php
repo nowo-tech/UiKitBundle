@@ -55,6 +55,7 @@ use Nowo\UiKitBundle\Release\ReleaseUpdateChecker;
 use Nowo\UiKitBundle\Routing\PanelPathRewriter;
 use Nowo\UiKitBundle\Routing\PanelPathRewritingLoader;
 use Nowo\UiKitBundle\Theme\FontPreload;
+use Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface;
 use Nowo\UiKitBundle\Theme\Theme;
 use Nowo\UiKitBundle\Twig\ActionIconsExtension;
 use Nowo\UiKitBundle\Twig\AppearanceExtension;
@@ -388,6 +389,8 @@ final class NowoUiKitExtension extends Extension implements PrependExtensionInte
             ->setArgument('$remoteDialogReopen', new Reference('nowo_ui_kit.remote_dialog_reopen'))
             ->setArgument('$appearanceView', new Reference('nowo_ui_kit.appearance.view'))
             ->setArgument('$baseStylesheet', $config['base_stylesheet'])
+            // 2.88: optional host port, the per-request overflow mode of the tabs partial.
+            ->setArgument('$tabsOverflowResolver', new Reference(TabsOverflowResolverInterface::class, ContainerInterface::NULL_ON_INVALID_REFERENCE))
             ->addTag('twig.extension');
 
         $this->registerRemoteDialog($container, $config);

@@ -50,6 +50,13 @@ final readonly class Theme
      */
     public const TABS_OVERFLOWS = ['none', 'scroll_buttons', 'more'];
 
+    /**
+     * 2.88 (`theme.tabs_overflow_step`): how the chevrons of a `scroll_buttons` row move it. `page` (default, the 2.83
+     * behaviour) = a click pages by whole tabs (the next cut tab becomes the first visible); `tab` = a click reveals only
+     * the next hidden or cut tab, press-and-hold keeps stepping. The partial option `overflow_step` wins.
+     */
+    public const TABS_OVERFLOW_STEPS = ['page', 'tab'];
+
     /** 2.31: the token `theme.dialog.height: size` prints on `:root` (1 = the size's height). */
     public const DIALOG_FILL_TOKEN = 'dialog-fill';
 
@@ -124,6 +131,7 @@ final readonly class Theme
      * @param bool                                                     $contextMenus           2.54: kebab / row-action menus also open as a context menu of their row or card (right-click, keyboard, long press)
      * @param string                                                   $formActionsOrder       2.66: `primary_first` (default since 2.66.1) or `cancel_first` ({@see self::FORM_ACTIONS_ORDERS})
      * @param string                                                   $tabsOverflow           2.80: `none` (default) or `scroll_buttons` ({@see self::TABS_OVERFLOWS})
+     * @param string                                                   $tabsOverflowStep       2.88: `page` (default) or `tab` ({@see self::TABS_OVERFLOW_STEPS})
      */
     public function __construct(
         private string $framework = 'bootstrap5',
@@ -143,6 +151,7 @@ final readonly class Theme
         private bool $contextMenus = false,
         private string $formActionsOrder = 'primary_first',
         private string $tabsOverflow = 'none',
+        private string $tabsOverflowStep = 'page',
     ) {
         if (null !== $menuSemantics && !\in_array($menuSemantics, self::MENU_SEMANTICS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme menu_semantics "%s": use null, "menu" or "disclosure".', $menuSemantics));
@@ -155,6 +164,9 @@ final readonly class Theme
         }
         if (!\in_array($tabsOverflow, self::TABS_OVERFLOWS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow "%s": use "none", "scroll_buttons" or "more".', $tabsOverflow));
+        }
+        if (!\in_array($tabsOverflowStep, self::TABS_OVERFLOW_STEPS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow_step "%s": use "page" or "tab".', $tabsOverflowStep));
         }
         $this->classes = $this->normalizeClasses($classes, 'classes');
         $this->pages = $this->normalizePages($pages, 'pages');
@@ -240,7 +252,7 @@ final readonly class Theme
         /** @var array<string, array<string, mixed>> $pages */
         $pages = $theme['pages'] ?? [];
 
-        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null), self::tabsOverflowOption($theme['tabs_overflow'] ?? null));
+        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null), self::tabsOverflowOption($theme['tabs_overflow'] ?? null), self::tabsOverflowStepOption($theme['tabs_overflow_step'] ?? null));
     }
 
     /**
@@ -280,6 +292,19 @@ final readonly class Theme
         }
 
         return $overflow;
+    }
+
+    /**
+     * `theme.tabs_overflow_step` from the processed config (2.88; missing = `page`).
+     */
+    private static function tabsOverflowStepOption(mixed $step): string
+    {
+        $step ??= 'page';
+        if (!\is_string($step) || !\in_array($step, self::TABS_OVERFLOW_STEPS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow_step "%s": use "page" or "tab".', \is_string($step) ? $step : get_debug_type($step)));
+        }
+
+        return $step;
     }
 
     /**
@@ -756,6 +781,15 @@ final readonly class Theme
     public function tabsOverflow(): string
     {
         return $this->tabsOverflow;
+    }
+
+    /**
+     * How the chevrons of a `scroll_buttons` row move it (`theme.tabs_overflow_step`, 2.88): `page` (default, by whole
+     * tabs, the 2.83 behaviour) or `tab` (one tab per click, press-and-hold repeats). The partial option `overflow_step` wins.
+     */
+    public function tabsOverflowStep(): string
+    {
+        return $this->tabsOverflowStep;
     }
 
     /**

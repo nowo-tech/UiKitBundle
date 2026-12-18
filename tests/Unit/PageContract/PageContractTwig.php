@@ -7,6 +7,7 @@ namespace Nowo\UiKitBundle\Tests\Unit\PageContract;
 use Nowo\UiKitBundle\Appearance\AppearanceView;
 use Nowo\UiKitBundle\Dialog\RemoteDialogHeaders;
 use Nowo\UiKitBundle\Theme\FontPreload;
+use Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface;
 use Nowo\UiKitBundle\Theme\Theme;
 use Nowo\UiKitBundle\Twig\ErrorPageExtension;
 use Nowo\UiKitBundle\Twig\ThemeExtension;
@@ -56,6 +57,7 @@ final class PageContractTwig
      * @param AppearanceView|null                                       $appearanceView       appearance seen by the kit templates (2.40; null = none)
      * @param ErrorIllustrationProviderInterface|null                   $illustrationProvider error page illustration provider (2.47)
      * @param LoggerInterface|null                                      $logger               logger of the error page extension (2.47)
+     * @param TabsOverflowResolverInterface|null                        $tabsOverflowResolver per-request overflow mode of the tabs partial (2.88)
      */
     public static function create(
         array $templates = [],
@@ -77,6 +79,7 @@ final class PageContractTwig
         ?ErrorIllustrationProviderInterface $illustrationProvider = null,
         ?LoggerInterface $logger = null,
         string $sidebarStyle = 'classic',
+        ?TabsOverflowResolverInterface $tabsOverflowResolver = null,
     ): Environment {
         $views = self::root().'/src/Resources/views';
         $fs = new FilesystemLoader();
@@ -118,6 +121,7 @@ final class PageContractTwig
             remoteDialogHeaders: $remoteDialogHeaders,
             appearanceView: $appearanceView ?? new AppearanceView(),
             sidebarStyle: $sidebarStyle,
+            tabsOverflowResolver: $tabsOverflowResolver,
         ));
         $twig->addExtension(new ErrorPageExtension($errorPages, $translator, $requestStack, $illustrationProvider, $logger));
         if (null !== $shell) {

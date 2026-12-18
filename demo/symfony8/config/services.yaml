@@ -7,3 +7,7 @@ services:
         resource: '../src/'
         exclude:
             - '../src/Kernel.php'
+
+    # UiKit 2.88: the per-request overflow mode of the tabs partial (optional host port; autowiring would alias the
+    # single implementation by itself, the alias is spelled out for the demo).
+    Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface: '@App\Tabs\DemoTabsOverflowResolver'

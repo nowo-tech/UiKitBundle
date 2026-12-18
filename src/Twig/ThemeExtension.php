@@ -22,6 +22,8 @@ use Nowo\UiKitBundle\Shell\SidebarLayoutResolver;
 use Nowo\UiKitBundle\Shell\SidebarStyle;
 use Nowo\UiKitBundle\Shell\SidebarStyleResolver;
 use Nowo\UiKitBundle\Theme\FontPreload;
+use Nowo\UiKitBundle\Theme\TabsOverflowMode;
+use Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface;
 use Nowo\UiKitBundle\Theme\Theme;
 use Nowo\UiKitBundle\Theme\ThemeSlots;
 use Nowo\UiKitBundle\View\Action;
@@ -118,7 +120,8 @@ use Twig\TwigFunction;
  * - globals `nowo_ui_layout` ({admin, guest}), `nowo_ui_theme` ({@see Theme}), `nowo_ui_breadcrumbs`,
  *   `nowo_ui_header` (2.27, the {@see HeaderPresentationResolver}: `resolve(option)`, `isCompact(option)`,
  *   `compactActions()` — partials read it with `|default(null)`, so a Twig environment without this extension still
- *   renders them in the standard presentation)
+ *   renders them in the standard presentation), `nowo_ui_tabs_overflow` (2.88, {@see TabsOverflowMode}: `current()`,
+ *   `hasResolver()`, `needsRuntime()`, `nextStripId()`)
  */
 final class ThemeExtension extends AbstractExtension implements GlobalsInterface
 {
@@ -130,18 +133,21 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
 
     private readonly SidebarStyleResolver $sidebarStyleResolver;
 
+    private readonly TabsOverflowMode $tabsOverflowMode;
+
     /** Public page-header contract (2.3): what the scaffolds render in `nowo_ui_page_header`. */
     public const PAGE_HEADER_TEMPLATE = '@NowoUiKitBundle/page/_page_header.html.twig';
 
     /**
      * @param array{admin: string, guest: string}                                  $layouts
-     * @param array{breadcrumb_kit: bool, collection: string|null, enabled?: bool} $breadcrumbs    `enabled` (2.3.1, default true): false = no breadcrumb trail in page headers
-     * @param FormFactoryInterface|null                                            $actionForms    standalone factory of the CSRF-only action forms (2.18; core types only, so no host type extension changes them); null = a new one per call
-     * @param FontPreload|null                                                     $fontPreload    font preload tags (2.21, `nowo_ui_kit.font_preload`); null = none
-     * @param array{presentation: string, compact_actions: string}                 $header         2.27 `nowo_ui_kit.header`: default presentation, where `header.actions` go in compact (`page` | `bar`)
-     * @param string                                                               $sidebarLayout  2.32 `nowo_ui_kit.shell.sidebar_layout`: `below-header` | `full-height`
-     * @param string                                                               $sidebarStyle   2.52 `nowo_ui_kit.shell.sidebar_style`: `classic` | `inset`
-     * @param bool                                                                 $baseStylesheet 2.51 `nowo_ui_kit.base_stylesheet`: the document layouts link css/nowo-ui-base.css (the opt-in default theme) before nowo-ui.css
+     * @param array{breadcrumb_kit: bool, collection: string|null, enabled?: bool} $breadcrumbs          `enabled` (2.3.1, default true): false = no breadcrumb trail in page headers
+     * @param FormFactoryInterface|null                                            $actionForms          standalone factory of the CSRF-only action forms (2.18; core types only, so no host type extension changes them); null = a new one per call
+     * @param FontPreload|null                                                     $fontPreload          font preload tags (2.21, `nowo_ui_kit.font_preload`); null = none
+     * @param array{presentation: string, compact_actions: string}                 $header               2.27 `nowo_ui_kit.header`: default presentation, where `header.actions` go in compact (`page` | `bar`)
+     * @param string                                                               $sidebarLayout        2.32 `nowo_ui_kit.shell.sidebar_layout`: `below-header` | `full-height`
+     * @param string                                                               $sidebarStyle         2.52 `nowo_ui_kit.shell.sidebar_style`: `classic` | `inset`
+     * @param bool                                                                 $baseStylesheet       2.51 `nowo_ui_kit.base_stylesheet`: the document layouts link css/nowo-ui-base.css (the opt-in default theme) before nowo-ui.css
+     * @param TabsOverflowResolverInterface|null                                   $tabsOverflowResolver 2.88: the host's per-request overflow mode of the `tabs` partial (global `nowo_ui_tabs_overflow`); null = `theme.tabs_overflow`
      */
     public function __construct(
         private readonly Theme $theme,
@@ -159,7 +165,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         private readonly bool $baseStylesheet = false,
         string $sidebarStyle = 'classic',
         private readonly ?RemoteDialogReopen $remoteDialogReopen = null,
+        ?TabsOverflowResolverInterface $tabsOverflowResolver = null,
     ) {
+        $this->tabsOverflowMode = new TabsOverflowMode($theme, $tabsOverflowResolver, $this->tabsStripId(...));
         $this->uiForms = new UiFormViews($actionForms);
         $this->presentationResolver = new HeaderPresentationResolver($requestStack, $header['presentation'], $header['compact_actions']);
         $this->sidebarLayoutResolver = new SidebarLayoutResolver($requestStack, $sidebarLayout);
@@ -259,6 +267,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
     /** Request attribute holding the shared confirm dialog ids already rendered (2.70). */
     public const CONFIRM_SHARED_ATTRIBUTE = '_nowo_ui_confirm_shared';
 
+    /** Main request attribute holding the number of generated tab strip ids of this request (2.88). */
+    public const TABS_STRIP_SEQUENCE_ATTRIBUTE = '_nowo_ui_tabs_strip_seq';
+
     /** Main request attribute holding the ids of the per-action confirm dialogs already rendered (ZKL-L-1). */
     public const CONFIRM_DIALOG_ATTRIBUTE = '_nowo_ui_confirm_dialog';
 
@@ -321,6 +332,26 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         $request->attributes->set(self::CONFIRM_SHARED_ATTRIBUTE, $rendered); // @igor-ignore — ids on the main Request object (dies with it), never on this service
 
         return true;
+    }
+
+    /**
+     * `nowo_ui_tabs_overflow.nextStripId()` (2.88): the id of the next `scroll_buttons` tab strip without a host id, which its
+     * chevrons name in `aria-controls`: `nowo-ui-tabs-1`, `-2`… in render order. The counter lives on the main request
+     * (worker safe: it dies with the request and starts at 1 for each one), so the same page renders the same ids
+     * (HTML snapshots, ETag / 304, Turbo morphs patch the row instead of replacing it). Without a request (a render
+     * outside HTTP) the id is random.
+     */
+    public function tabsStripId(): string
+    {
+        $request = $this->requestStack?->getMainRequest();
+        if (!$request instanceof Request) {
+            return 'nowo-ui-tabs-r'.bin2hex(random_bytes(4));
+        }
+        $sequence = $request->attributes->get(self::TABS_STRIP_SEQUENCE_ATTRIBUTE);
+        $sequence = (\is_int($sequence) ? $sequence : 0) + 1;
+        $request->attributes->set(self::TABS_STRIP_SEQUENCE_ATTRIBUTE, $sequence); // @igor-ignore — counter on the main Request object (dies with it), never on this service
+
+        return 'nowo-ui-tabs-'.$sequence;
     }
 
     /**
@@ -419,6 +450,8 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             'nowo_ui_theme' => $this->theme,
             'nowo_ui_breadcrumbs' => $this->breadcrumbs,
             'nowo_ui_header' => $this->presentationResolver,
+            // 2.88: the per-request overflow mode of the `tabs` partial (resolver answer, else theme.tabs_overflow).
+            'nowo_ui_tabs_overflow' => $this->tabsOverflowMode,
         ];
     }
 

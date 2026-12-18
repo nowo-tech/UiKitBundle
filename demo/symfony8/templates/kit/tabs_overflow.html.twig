@@ -1,11 +1,11 @@
 {#
-  UiKit 2.80 demo: tab overflow buttons (`tabs` partial `overflow: 'scroll_buttons'`, js/nowo-ui-tabs-overflow.js).
+  UiKit 2.80 demo: tab overflow buttons (2.88: tab-by-tab step and the per-request mode rows) (`tabs` partial `overflow: 'scroll_buttons'`, js/nowo-ui-tabs-overflow.js).
   Both levels with many tabs, the three tab styles (data-tab-style on a wrapper), right-to-left, and the default
   wrapping row for comparison. The opt-in runtime is merged into script_names below.
 #}
 {% extends 'kit/_showcase.html.twig' %}
 {% set nowo_ui_document_title = 'Tab overflow · UiKit 2.80' %}
-{% set showcase_intro = 'Long tab rows stay on one line: a chevron shows on each side that still hides tabs. Hover scrolls, click pages, focus scrolls a tab into view.' %}
+{% set showcase_intro = 'Long tab rows stay on one line: a chevron shows on each side that still hides tabs. Hover scrolls, click pages (or, tab by tab, reveals the next tab; hold to keep going), focus scrolls a tab into view.' %}
 
 {% block body %}
     <div id="main-content" data-testid="tabs-overflow-demo">
@@ -53,7 +53,29 @@
             {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (more, RTL)', level: 'secondary', overflow: 'more', more_label: 'More (RTL)'}) }}
         </div>
 
+        <h2>Tab by tab (2.88): overflow_step "tab"</h2>
+        {# Each chevron click reveals only the next hidden or cut tab, smoothly (a jump under reduced motion); press and hold keeps stepping. #}
+        <div data-testid="step-primary">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (tab by tab)', overflow: 'scroll_buttons', overflow_step: 'tab'}) }}
+        </div>
+        <div dir="rtl" data-testid="step-rtl">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (tab by tab, RTL)', level: 'secondary', overflow: 'scroll_buttons', overflow_step: 'tab'}) }}
+        </div>
+
+        <h2>Per-request overflow mode (2.88)</h2>
+        {# No `overflow` option: the host's TabsOverflowResolverInterface answers for this request (the demo reads ?tabs_mode=), else the theme default. #}
+        <p data-testid="per-request-switch">
+            Mode for this request:
+            <a href="{{ path('kit_tabs_overflow', {tabs_mode: 'scroll_buttons'}) }}">chevrons</a> ·
+            <a href="{{ path('kit_tabs_overflow', {tabs_mode: 'more'}) }}">More menu</a> ·
+            <a href="{{ path('kit_tabs_overflow') }}">theme default</a>
+        </p>
+        <div data-testid="per-request">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (per request)'}) }}
+        </div>
+
         <h2>Default (no overflow option): the row wraps</h2>
+        {# With ?tabs_mode= this row follows the per-request mode too: an include without `overflow` always does. #}
         <div data-testid="default">
             {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (wrapping)', level: 'secondary'}) }}
         </div>

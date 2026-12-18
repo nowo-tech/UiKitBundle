@@ -176,7 +176,7 @@ Twig globals (from config):
 | `partials/_row_actions.html.twig` | Edit / delete / view / copy cluster (`display`: `icon` \| `text` \| `icon_text`) |
 | `partials/_header_slot.html.twig` | 2.84: host header actions slot (providers tagged `nowo_ui_kit.header_actions_provider`) — see [HEADER_SLOT.md](HEADER_SLOT.md) |
 | `partials/_page_header.html.twig` | Title + intro + toolbar HTML |
-| `partials/_tabs.html.twig` | Tab **link** nav (no JS). In-page panels: `nowo-ui-tabs.js` / Stimulus `tabs` peer. 2.16: `icon` per item; the host's `data-tab-style` (`text`, `icon-text`, `icon`) on `<html>` picks what shows. 2.80: `overflow: 'scroll_buttons'` (or `theme.tabs_overflow`) keeps the tabs on one scrolling row with chevron buttons — see [Tab overflow buttons](#tab-overflow-buttons-280) |
+| `partials/_tabs.html.twig` | Tab **link** nav (no JS). In-page panels: `nowo-ui-tabs.js` / Stimulus `tabs` peer. 2.16: `icon` per item; the host's `data-tab-style` (`text`, `icon-text`, `icon`) on `<html>` picks what shows. 2.80: `overflow: 'scroll_buttons'` (or `theme.tabs_overflow`) keeps the tabs on one scrolling row with chevron buttons — see [Tab overflow buttons](#tab-overflow-buttons-280); 2.88: `overflow_step: 'tab'` (one tab per click, hold to repeat) and a per-request mode resolver |
 | `partials/_filters.html.twig` | Search + apply/clear + actions slot |
 | `partials/_filter_actions.html.twig` | Opt-in filter bar actions: optional pager row + Filter + Clear on one row. See [Filter bar and data table](#filter-bar-and-data-table-opt-in) |
 | `partials/_form_actions.html.twig` | Form actions row (2.66, theme partial `form_actions`): page forms follow `theme.form_actions_order` (default `primary_first` since 2.66.1, opt-in `cancel_first`); dialog rows keep Cancel first. See [Form actions order](#form-actions-order-266) |
@@ -4585,6 +4585,72 @@ wires it to its panel) and an empty `popover` `role="menu"` panel.
 
 Tokens: `--nowo-ui-tabs-more-button-border` / `-bg` / `-hover-bg` / `-text` / `-radius` ([THEMING](THEMING.md#tabs)). Tab hover is
 pointer-only (`(hover: hover)`) on every row; `--nowo-ui-tab-pointer-hover-text` / `-bg` override it (`transparent` background = text-only hover, pill rows included).
+
+### Tab by tab: `overflow_step` (2.88)
+
+By default a chevron pages by whole tabs. To reveal **one tab per click** instead:
+
+```yaml
+nowo_ui_kit:
+    theme:
+        tabs_overflow_step: tab   # default: page (the 2.83 paging)
+```
+
+```twig
+{# or one row only (the partial option wins over the config) #}
+{{ include(nowo_ui_partial('tabs'), {items: items, overflow: 'scroll_buttons', overflow_step: 'tab'}) }}
+```
+
+The wrapper gets `data-nowo-ui-tabs-overflow-step="tab"`; the same `tabs-overflow` runtime drives it. The option only
+applies to `scroll_buttons` rows (any other value counts as `page`).
+
+| What | Behaviour |
+| --- | --- |
+| Click / Enter / Space | Reveals only the next tab hidden or cut on that side, clear of the chevron; the row rests on a tab start (its snap points), so no half tab is left under the start chevron. Toward the start, the last tab hidden there starts right after the start chevron. A tab wider than the room between the chevrons shows its start |
+| Motion | The browser's native smooth scroll (`scrollTo` with `behavior: 'smooth'`); under `prefers-reduced-motion: reduce` (or `data-motion="reduce"`) it jumps |
+| Press and hold | Every press steps once at once, the same for a pointer (mouse, touch, pen), Enter and Space. Held, the chevron keeps stepping from 400 ms, every 250 ms, each step from where the previous one is going. It stops on release, cancel, focus loss, window blur, page hide, a Turbo snapshot or the end of the row (where the chevron hides). The click the release produces adds no extra step, and the key's own auto-repeat is ignored; a click with no press before it (assistive technology, `el.click()`) steps once |
+| Hover | No hover scroll on these rows (holding replaces it) |
+| RTL | Mirrored, like the paging mode |
+
+Both chevrons of a `scroll_buttons` row (either step) name the strip they scroll with `aria-controls`. The `<nav>` gets
+one id: `attr.id`, or an id set on the `tabs` / `tabs_secondary` slot, when not empty; else `nowo-ui-tabs-1`, `-2`…,
+numbered in render order for each request (`nowo_ui_tabs_overflow.nextStripId()`, a counter on the main request: worker safe, the
+same page renders the same ids, so snapshots, ETags and Turbo morphs stay stable).
+
+### Per-request overflow mode (2.88)
+
+To let each person choose between the chevrons and the More menu without passing `overflow` to every include,
+implement the optional host port and alias the interface to it (autowiring does it when the app has a single
+implementation):
+
+```php
+use Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface;
+
+final readonly class PreferenceTabsOverflowResolver implements TabsOverflowResolverInterface
+{
+    public function __construct(private CurrentPersonPreferences $preferences)
+    {
+    }
+
+    public function tabsOverflow(): ?string
+    {
+        // 'scroll_buttons', 'more', 'none', or null for theme.tabs_overflow
+        return $this->preferences->current()?->tabsOverflow();
+    }
+}
+```
+
+```yaml
+# config/services.yaml (only needed when the app has several implementations)
+services:
+    Nowo\UiKitBundle\Theme\TabsOverflowResolverInterface: '@App\Ui\PreferenceTabsOverflowResolver'
+```
+
+| What | Behaviour |
+| --- | --- |
+| Precedence | The include option `overflow` wins, then the resolver's answer, then `theme.tabs_overflow`. A null, unknown or stale answer falls back to the theme |
+| Runtime | With a resolver, the `scripts` partial loads `tabs-overflow` on every page (it drives both modes), whatever the theme default. A layout with its own script list merges it: `script_names: nowo_ui_script_names()|merge(['tabs-overflow'])` |
+| Worker safety | The resolver is asked on every rendered `tabs` include without `overflow`; it must read the person per call (no answer kept in a property). The kit caches nothing between requests: the Twig global `nowo_ui_tabs_overflow` is an object (`current()`, `hasResolver()`, `needsRuntime()`), never a value fixed at the first request |
 
 ## Overriding templates (REQ-TWIG-001)
 

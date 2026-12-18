@@ -957,4 +957,366 @@ describe('nowo-ui-tabs-overflow', () => {
       expect(start.hasAttribute('title')).toBe(false);
     });
   });
+
+  describe('2.88: tab-by-tab step and press-and-hold', () => {
+    const STEP_MARKUP = (current = 0, count = 8): string => MARKUP(current, count).replace('data-nowo-ui-tabs-overflow="scroll_buttons"', 'data-nowo-ui-tabs-overflow="scroll_buttons" data-nowo-ui-tabs-overflow-step="tab"');
+
+    /** A tab row in `tab` step mode; `moves: false` keeps the row still after scrollTo (a smooth scroll in flight). */
+    function mountStep(l: Layout = wide(), moves = true, count = 8): ReturnType<typeof mount> & { scrollTo: ReturnType<typeof vi.fn> } {
+      const mounted = mount(STEP_MARKUP(-1, count), l);
+      const scrollTo = vi.fn((opts: ScrollToOptions) => {
+        if (moves) {
+          mounted.strip.scrollLeft = opts.left ?? 0;
+        }
+      });
+      mounted.strip.scrollTo = scrollTo as unknown as typeof mounted.strip.scrollTo;
+      mod.adopt(mounted.root);
+
+      return { ...mounted, scrollTo };
+    }
+
+    const pointer = (el: Element, type: string, init: Partial<PointerEventInit> = {}): Event => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.entries({ button: 0, isPrimary: true, pointerId: 1, pointerType: 'mouse', ...init }).forEach(([key, value]) => Object.defineProperty(event, key, { value }));
+      el.dispatchEvent(event);
+
+      return event;
+    };
+    const key = (el: Element, type: 'keydown' | 'keyup', k: string, repeat = false): KeyboardEvent => {
+      const event = new KeyboardEvent(type, { key: k, repeat, bubbles: true, cancelable: true });
+      el.dispatchEvent(event);
+
+      return event;
+    };
+    const click = (el: Element, detail = 1): void => {
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      vi.spyOn(performance, 'now').mockReturnValue(1000);
+    });
+
+    afterEach(() => {
+      mod.stopAll();
+      vi.runOnlyPendingTimers();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('reads the step mode from the root', () => {
+      const { root } = mountStep();
+      expect(mod.stepMode(root)).toBe('tab');
+      root.setAttribute(mod.STEP_ATTR, 'slide');
+      expect(mod.stepMode(root)).toBe('page');
+      root.removeAttribute(mod.STEP_ATTR);
+      expect(mod.stepMode(root)).toBe('page');
+    });
+
+    it('each click reveals only the next cut tab, clear of the chevron, smoothly, resting on a tab start', () => {
+      const { root, strip, end, start, scrollTo, scrollBy } = mountStep();
+      // Tab 2 (200–300) is cut by the 40px end chevron (260): the row moves 60px, to tab 1 right after the start chevron.
+      click(end);
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 60, behavior: 'smooth' });
+      const tabs = [...root.querySelectorAll<HTMLElement>('nav a')];
+      expect(tabs[2].getBoundingClientRect().right).toBeLessThanOrEqual(260);
+      expect(tabs[1].getBoundingClientRect().left).toBe(40);
+      frames.run(16);
+      expect(start.hidden).toBe(false);
+      // One more tab per click (100px tabs), not a whole page.
+      click(end);
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 160, behavior: 'smooth' });
+      expect(tabs[3].getBoundingClientRect().right).toBeLessThanOrEqual(260);
+      // Back: the last tab cut under the start chevron (tab 1, -60 … 40) starts right after it.
+      click(start);
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 60, behavior: 'smooth' });
+      expect(tabs[1].getBoundingClientRect().left).toBe(40);
+      expect(scrollBy).not.toHaveBeenCalled();
+      expect(strip.scrollLeft).toBe(60);
+    });
+
+    it('clamps to the end of the row and does nothing there', () => {
+      const { root, strip, end, scrollTo } = mountStep(wide(460));
+      strip.scrollLeft = 460;
+      mod.sync(root);
+      // Tab 7 is cut: the next tab start that clears it is beyond the range, so the row stops at its end.
+      expect(mod.step(root, 'end')).toBe(40);
+      expect(strip.scrollLeft).toBe(500);
+      mod.sync(root);
+      expect(end.hidden).toBe(true);
+      scrollTo.mockClear();
+      expect(mod.step(root, 'end')).toBe(0);
+      expect(scrollTo).not.toHaveBeenCalled();
+      strip.scrollLeft = 0;
+      expect(mod.step(root, 'start')).toBe(0);
+    });
+
+    it('mirrors in right-to-left text', () => {
+      const { root, strip, end, start, scrollTo } = mountStep(wide(0, true));
+      click(end);
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: -60, behavior: 'smooth' });
+      expect(strip.scrollLeft).toBe(-60);
+      mod.sync(root);
+      click(start);
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' });
+      expect(strip.scrollLeft).toBe(0);
+    });
+
+    it('jumps under reduced motion', () => {
+      setMotion(true);
+      const { end, scrollTo } = mountStep();
+      click(end);
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 60, behavior: 'auto' });
+    });
+
+    it('steps from the destination of a smooth step still in flight', () => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      const { root, scrollTo } = mountStep(wide(), false);
+      mod.step(root, 'end');
+      mod.step(root, 'end');
+      expect(scrollTo.mock.calls.map(([o]) => (o as ScrollToOptions).left)).toEqual([60, 160]);
+      // A destination that was never reached is forgotten after a while: the row steps from where it is.
+      now.mockReturnValue(5000);
+      mod.step(root, 'end');
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 60, behavior: 'smooth' });
+      // ... and as soon as the row stops moving (scrollend); a scrollend elsewhere changes nothing.
+      now.mockReturnValue(5100);
+      document.body.dispatchEvent(new Event('scrollend', { bubbles: true }));
+      mod.step(root, 'end');
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 160, behavior: 'smooth' });
+      root.querySelector('nav')!.dispatchEvent(new Event('scrollend'));
+      mod.step(root, 'end');
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 60, behavior: 'smooth' });
+    });
+
+    it('nothing hidden on a side without chevrons or fades: no step', () => {
+      const { root, scrollTo } = mountStep({ ...wide(), buttonWidth: 0 });
+      expect(mod.step(root, 'start')).toBe(0);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('sets the position directly where scrollTo is missing', () => {
+      setMotion(true);
+      const { root, strip } = mountStep();
+      (strip as unknown as { scrollTo: unknown }).scrollTo = undefined;
+      expect(mod.step(root, 'end')).toBe(60);
+      expect(strip.scrollLeft).toBe(60);
+    });
+
+    it('pages when no tab can be measured or one tab is wider than the row', () => {
+      const wideTab = mount(STEP_MARKUP(0, 1), { ...wide(), items: [[0, 800]] });
+      mod.adopt(wideTab.root);
+      expect(mod.advance(wideTab.root, 'end')).toBe(255);
+      expect(wideTab.scrollBy).toHaveBeenLastCalledWith({ left: 255, behavior: 'smooth' });
+      const empty = mount(STEP_MARKUP(0, 0), { ...wide(), items: [] });
+      mod.adopt(empty.root);
+      expect(mod.step(empty.root, 'end')).toBe(255);
+      // A row with no strip does nothing.
+      empty.strip.remove();
+      expect(mod.step(empty.root, 'end')).toBe(0);
+    });
+
+    it('a wide cut tab shows its start', () => {
+      // Tab 1 (100–500) does not fit between the chevrons (300 - 80): the row moves so it starts after the start chevron.
+      const { root, scrollTo } = mountStep({ ...wide(), items: [[0, 100], [100, 400], [500, 100], [600, 100], [700, 100]] }, true, 5);
+      mod.step(root, 'end');
+      expect(scrollTo).toHaveBeenLastCalledWith({ left: 60, behavior: 'smooth' });
+    });
+
+    it('page rows keep paging', () => {
+      const { root, end, scrollBy } = mount();
+      mod.adopt(root);
+      expect(mod.stepMode(root)).toBe('page');
+      click(end);
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 160, behavior: 'smooth' });
+      expect(mod.startHold(end)).toBe(false);
+      // Their Enter auto-repeat stays native.
+      expect(key(end, 'keydown', 'Enter', true).defaultPrevented).toBe(false);
+    });
+
+    it('hover does not scroll tab rows (holding replaces it)', () => {
+      const { end } = mountStep();
+      expect(mod.startHover(end)).toBe(false);
+    });
+
+    it('a press steps at once, holding keeps stepping, and the release click is no extra step', () => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      const { end, strip, scrollTo } = mountStep();
+      pointer(end, 'pointerdown');
+      expect(mod.isHolding(end)).toBe(true);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(mod.HOLD_DELAY - 1);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(mod.HOLD_INTERVAL);
+      expect(scrollTo).toHaveBeenCalledTimes(3);
+      pointer(end, 'pointerup');
+      expect(mod.isHolding(end)).toBe(false);
+      click(end);
+      vi.advanceTimersByTime(mod.HOLD_INTERVAL * 4);
+      expect(scrollTo).toHaveBeenCalledTimes(3);
+      // The swallow is used once: a later click (no press before it, e.g. assistive technology) steps.
+      click(end);
+      expect(scrollTo).toHaveBeenCalledTimes(4);
+      // Back to the start of the row (and nothing in flight) for the next presses.
+      strip.scrollLeft = 0;
+      strip.dispatchEvent(new Event('scrollend', { bubbles: true }));
+      // A touch tap whose click comes a few tasks later is still swallowed; one past the window is not.
+      pointer(end, 'pointerdown', { pointerType: 'touch' });
+      pointer(end, 'pointerup', { pointerType: 'touch' });
+      now.mockReturnValue(1000 + mod.SWALLOW_WINDOW - 1);
+      click(end);
+      expect(scrollTo).toHaveBeenCalledTimes(5);
+      pointer(end, 'pointerdown');
+      pointer(end, 'pointerup');
+      now.mockReturnValue(5000);
+      click(end);
+      expect(scrollTo).toHaveBeenCalledTimes(7);
+    });
+
+    it('a quick press is exactly one step', () => {
+      const { end, scrollTo } = mountStep();
+      pointer(end, 'pointerdown');
+      vi.advanceTimersByTime(mod.HOLD_DELAY - 50);
+      pointer(end, 'pointerup');
+      click(end);
+      vi.advanceTimersByTime(1000);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('a hold stops at the end of the row', () => {
+      const { end, strip } = mountStep();
+      pointer(end, 'pointerdown');
+      vi.advanceTimersByTime(mod.HOLD_DELAY + mod.HOLD_INTERVAL * 10);
+      expect(strip.scrollLeft).toBe(500);
+      expect(mod.isHolding(end)).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('cancel, a lost capture, leaving, focus loss, blur and a hidden page all end a hold', () => {
+      const { root, end, scrollTo } = mountStep(wide(), false);
+      (['pointercancel', 'lostpointercapture', 'pointerleave'] as const).forEach((type) => {
+        pointer(end, 'pointerdown');
+        pointer(end, type);
+        expect(mod.isHolding(end)).toBe(false);
+      });
+      // The icon's own leave (pointer captured on the button) keeps the hold; the button's leave ends it (above).
+      const icon = document.createElement('span');
+      end.appendChild(icon);
+      pointer(end, 'pointerdown');
+      pointer(icon, 'pointerleave');
+      expect(mod.isHolding(end)).toBe(true);
+      pointer(icon, 'pointerup');
+      expect(mod.isHolding(end)).toBe(false);
+      pointer(end, 'pointerdown');
+      end.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      expect(mod.isHolding(end)).toBe(false);
+      pointer(end, 'pointerdown');
+      window.dispatchEvent(new Event('blur'));
+      expect(mod.isHolding(end)).toBe(false);
+      pointer(end, 'pointerdown');
+      mod.release(root);
+      expect(mod.isHolding(end)).toBe(true); // still connected: nothing to release
+      root.remove();
+      mod.release(root);
+      expect(mod.isHolding(end)).toBe(false);
+      // One step per press (the 7th finds the row at its end), none from a repeat.
+      const presses = scrollTo.mock.calls.length;
+      expect(presses).toBe(6);
+      vi.advanceTimersByTime(2000);
+      expect(scrollTo).toHaveBeenCalledTimes(presses);
+    });
+
+    it('a chevron that hides ends its hold', () => {
+      const { root, strip, start } = mountStep(wide(100), false);
+      strip.scrollLeft = 100;
+      mod.sync(root);
+      pointer(start, 'pointerdown');
+      expect(mod.isHolding(start)).toBe(true);
+      strip.scrollLeft = 0;
+      mod.sync(root);
+      expect(start.hidden).toBe(true);
+      expect(mod.isHolding(start)).toBe(false);
+    });
+
+    it('a held chevron removed or hidden stops at its next tick', () => {
+      const { root, end, scrollTo } = mountStep();
+      pointer(end, 'pointerdown');
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      end.hidden = true;
+      vi.advanceTimersByTime(mod.HOLD_DELAY);
+      expect(mod.isHolding(end)).toBe(false);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      // The release click of that press is swallowed once.
+      click(end);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(root.isConnected).toBe(true);
+    });
+
+    it('ignores secondary buttons, other pointers and presses outside the chevrons; arms once', () => {
+      const { root, end, scrollTo } = mountStep();
+      pointer(end, 'pointerdown', { button: 2 });
+      expect(mod.isHolding(end)).toBe(false);
+      pointer(end, 'pointerdown', { isPrimary: false });
+      expect(mod.isHolding(end)).toBe(false);
+      pointer(root.querySelector('nav a')!, 'pointerdown');
+      pointer(root.querySelector('nav a')!, 'pointerup');
+      expect(scrollTo).not.toHaveBeenCalled();
+      expect(mod.startHold(end)).toBe(true);
+      expect(mod.startHold(end)).toBe(false);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      mod.stopHold(end);
+      mod.stopHold(end);
+      const odd = document.createElement('button');
+      odd.setAttribute('data-nowo-ui-tabs-overflow-button', 'middle');
+      root.appendChild(odd);
+      expect(mod.startHold(odd)).toBe(false);
+      expect(mod.startHold(document.createElement('button'))).toBe(false);
+    });
+
+    it('captures the pointer, and survives a capture that throws', () => {
+      const { end } = mountStep();
+      const capture = vi.fn();
+      end.setPointerCapture = capture;
+      pointer(end, 'pointerdown', { pointerId: 7 });
+      expect(capture).toHaveBeenCalledWith(7);
+      mod.stopHold(end);
+      end.setPointerCapture = () => {
+        throw new DOMException('NotFoundError');
+      };
+      pointer(end, 'pointerdown');
+      expect(mod.isHolding(end)).toBe(true);
+    });
+
+    it('Enter and Space step on key down like a pointer press, repeat when held, and never fire twice', () => {
+      const { end, scrollTo } = mountStep();
+      // Enter: one step on key down; its native click is cancelled.
+      expect(key(end, 'keydown', 'Enter').defaultPrevented).toBe(true);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(key(end, 'keydown', 'Enter', true).defaultPrevented).toBe(true);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(mod.HOLD_DELAY);
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      key(end, 'keyup', 'Enter');
+      expect(mod.isHolding(end)).toBe(false);
+      // Space: one step on key down too; the click it fires on key up is swallowed.
+      key(end, 'keydown', ' ');
+      expect(scrollTo).toHaveBeenCalledTimes(3);
+      key(end, 'keyup', ' ');
+      click(end, 0);
+      expect(scrollTo).toHaveBeenCalledTimes(3);
+      // Held Space repeats like held Enter.
+      key(end, 'keydown', ' ');
+      vi.advanceTimersByTime(mod.HOLD_DELAY + mod.HOLD_INTERVAL);
+      key(end, 'keyup', ' ');
+      click(end, 0);
+      expect(scrollTo).toHaveBeenCalledTimes(6);
+      // Other keys do nothing.
+      expect(key(end, 'keydown', 'a').defaultPrevented).toBe(false);
+      key(end, 'keyup', 'a');
+      expect(mod.isHolding(end)).toBe(false);
+      expect(scrollTo).toHaveBeenCalledTimes(6);
+    });
+  });
 });
