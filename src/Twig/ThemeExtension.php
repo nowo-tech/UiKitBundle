@@ -15,6 +15,7 @@ use Nowo\UiKitBundle\Form\ImageCrop;
 use Nowo\UiKitBundle\Form\UiFormViews;
 use Nowo\UiKitBundle\Form\VisibleWhen;
 use Nowo\UiKitBundle\Shell\HeaderCrumbs;
+use Nowo\UiKitBundle\Shell\HeaderEndItems;
 use Nowo\UiKitBundle\Shell\HeaderPresentation;
 use Nowo\UiKitBundle\Shell\HeaderPresentationResolver;
 use Nowo\UiKitBundle\Shell\SafeHref;
@@ -32,6 +33,7 @@ use Nowo\UiKitBundle\View\DashboardPage;
 use Nowo\UiKitBundle\View\HeaderActions;
 use Nowo\UiKitBundle\View\Label;
 use Nowo\UiKitBundle\View\ListPage;
+use Nowo\UiKitBundle\View\MenuBadge;
 use Nowo\UiKitBundle\View\PageHeader;
 use Nowo\UiKitBundle\View\PageStatus;
 use Nowo\UiKitBundle\View\SafeAttributes;
@@ -82,6 +84,9 @@ use Twig\TwigFunction;
  *   `nowo_ui_kit.shell.sidebar_layout`)
  * - `nowo_ui_sidebar_style(style = null)` (2.52) — the app shell's sidebar style of the request (`classic` | `inset`: a
  *   valid option, else the request attribute `_nowo_ui_sidebar_style`, else `nowo_ui_kit.shell.sidebar_style`)
+ * - `nowo_ui_header_end_items(items, overflow_at = null)` (2.90) — the app shell's `header_end_items` checked and laid
+ *   out ({@see HeaderEndItems}: row, panel, whether the «more» toggle shows); a malformed item throws
+ * - `nowo_ui_menu_badge(badge)` (2.90) — the `menu` partial's `toggle_badge` resolved ({@see MenuBadge}) or null
  * - `nowo_ui_safe_image_src(src)` (2.32) — the image source when it is relative, http or https ({@see SafeHref::isSafeImage()}),
  *   else null
  * - `nowo_ui_appearance_or_null()` (2.40) — the appearance SPI's {@see Appearance} (its `logos`
@@ -207,6 +212,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('nowo_ui_tree_kind', TreeNodes::kind(...)),
             new TwigFunction('nowo_ui_tree_features', TreeNodes::features(...)),
             new TwigFunction('nowo_ui_tree_current_path', TreeNodes::currentPath(...)),
+            // 2.90: the header priority «more» menu and the menu toggle badge (pure, static).
+            new TwigFunction('nowo_ui_header_end_items', HeaderEndItems::layout(...)),
+            new TwigFunction('nowo_ui_menu_badge', MenuBadge::resolve(...)),
             new TwigFunction('nowo_ui_theme_tokens', $this->tokens(...), ['is_safe' => ['html']]),
             new TwigFunction('nowo_ui_theme_css', $this->theme->tokensCss(...)),
             new TwigFunction('nowo_ui_tokens', $this->allTokens(...), ['is_safe' => ['html'], 'needs_environment' => true]),

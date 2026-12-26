@@ -18,6 +18,13 @@
  * 2.52.2 (WCAG 2.4.3): a click on a menu item is recorded (capture phase, before a host handler forwards it to a
  * hidden dialog trigger) as the invoker of the dialog it opens, so closing that dialog focuses the item, else this
  * menu's toggle (nowo-ui-focus-return.ts).
+ * 2.90: `toggle_badge: 'auto'` menus (root `data-nowo-ui-menu-badge="auto"`): the CSS shows the dot while the menu holds
+ * a `[data-nowo-ui-badge]` other than "0" / ""; this runtime mirrors that state into the toggle's visually hidden label
+ * (`data-nowo-ui-menu-badge-label`, menu.has_updates). The app shell's header «more» menu: an item with
+ * `overflow: 'dynamic'` (`[data-nowo-ui-header-item][data-nowo-ui-overflow-dynamic]`) is moved when the host flips its
+ * `data-nowo-ui-overflow` ("1" = first in the panel, else last in the row, just before the toggle) — the same element,
+ * with `moveBefore()` where supported (state and focus kept), else `insertBefore()` (focus restored); an open panel
+ * left empty closes and the focus goes to the last row item. One MutationObserver, on those two attributes only.
  * Markup: `[data-nowo-ui-popover-menu]` root, `[data-nowo-ui-popover-trigger]` toggle, `[data-nowo-ui-popover-panel]`
  * panel. Ported from the symfony-beacon `popover_menu` Stimulus controller. No inline handlers (CSP).
  */
@@ -292,6 +299,256 @@ function onTriggerClick(event: MouseEvent): void {
   }
 }
 
+/** 2.90: menus whose toggle dot follows the badges inside them (`toggle_badge: 'auto'`). */
+export const BADGE_ROOT = '[data-nowo-ui-menu-badge="auto"]';
+/** A host badge that counts: `data-nowo-ui-badge` other than "0" or "". */
+export const BADGE_ACTIVE = '[data-nowo-ui-badge]:not([data-nowo-ui-badge="0"]):not([data-nowo-ui-badge=""])';
+export const HEADER_ITEM = '[data-nowo-ui-header-item]';
+export const DYNAMIC_ITEM = '[data-nowo-ui-header-item][data-nowo-ui-overflow-dynamic]';
+export const HEADER_MORE = '[data-nowo-ui-header-more]';
+export const HEADER_PANEL = '[data-nowo-ui-header-overflow]';
+export const OVERFLOW_ATTR = 'data-nowo-ui-overflow';
+export const BADGE_ATTR = 'data-nowo-ui-badge';
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Mirrors an `auto` menu's badge state into its toggle's hidden label (", New items" while a badge counts, else ""). */
+export function syncBadge(root: Element): void {
+  const label = root.querySelector<HTMLElement>(':scope > summary > [data-nowo-ui-menu-badge-label], :scope > [data-nowo-ui-popover-trigger] > [data-nowo-ui-menu-badge-label]');
+  if (!label) {
+    return;
+  }
+  const text = root.querySelector(BADGE_ACTIVE) ? `, ${label.getAttribute('data-nowo-ui-menu-badge-label') ?? ''}` : '';
+  if (label.textContent !== text) {
+    label.textContent = text;
+  }
+}
+
+/** Every `auto` badge menu of the page. */
+export function syncBadges(): void {
+  document.querySelectorAll(BADGE_ROOT).forEach(syncBadge);
+}
+
+type MoveBeforeParent = Node & { moveBefore?: (node: Node, child: Node | null) => void };
+
+/** `moveBefore()` (an atomic move: focus, animations and iframes kept) where supported, else `insertBefore()`. */
+export function moveNode(parent: Node, node: Node, before: Node | null): void {
+  const target = parent as MoveBeforeParent;
+  if (typeof target.moveBefore === 'function') {
+    try {
+      target.moveBefore(node, before);
+      return;
+    } catch {
+      // e.g. a HierarchyRequestError for a node that cannot move atomically: the plain move below
+    }
+  }
+  parent.insertBefore(node, before);
+}
+
+function panelShown(panel: HTMLElement): boolean {
+  if (isOpen(panel)) {
+    return true;
+  }
+  try {
+    return typeof panel.showPopover === 'function' && panel.matches(':popover-open');
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Puts a dynamic header item where its `data-nowo-ui-overflow` says: "1" = first in the «more» panel, anything else =
+ * last in the row, just before the toggle. Returns whether it moved.
+ */
+export function placeDynamicItem(item: HTMLElement): boolean {
+  const inPanel = item.parentElement?.closest<HTMLElement>(HEADER_PANEL) ?? null;
+  const more = inPanel ? inPanel.closest<HTMLElement>(HEADER_MORE) : (item.parentElement?.querySelector<HTMLElement>(`:scope > ${HEADER_MORE}`) ?? null);
+  const panel = more?.querySelector<HTMLElement>(`:scope > ${HEADER_PANEL}`) ?? null;
+  const row = more?.parentElement ?? null;
+  if (!more || !panel || !row) {
+    return false;
+  }
+  const wantPanel = item.getAttribute(OVERFLOW_ATTR) === '1';
+  if (wantPanel === (inPanel !== null)) {
+    return false;
+  }
+  const active = document.activeElement;
+  const focused = active instanceof HTMLElement && item.contains(active) ? active : null;
+  if (wantPanel) {
+    moveNode(panel, item, panel.firstChild);
+  } else {
+    moveNode(row, item, more);
+  }
+  if (focused && focused.isConnected && document.activeElement !== focused) {
+    focused.focus();
+  }
+  if (focused && wantPanel && !panelShown(panel) && !focusVisible(focused)) {
+    // ZQI-L1: the control went into a closed panel (below the breakpoint it is hidden), so focus() did nothing and the
+    // focus fell to <body>: the «more» toggle, which now holds the control, takes it.
+    more.querySelector<HTMLElement>(':scope > [popovertarget]')?.focus();
+  }
+  if (!wantPanel && panel.querySelector(HEADER_ITEM) === null && panelShown(panel)) {
+    closeEmptyPanel(panel, more, item);
+  }
+  return true;
+}
+
+/** Whether the element holds the focus and is rendered (`checkVisibility()` where supported). */
+function focusVisible(element: HTMLElement): boolean {
+  if (document.activeElement !== element) {
+    return false;
+  }
+  return typeof element.checkVisibility !== 'function' || element.checkVisibility();
+}
+
+/** Hides a panel now: through this runtime when it opened it, else the browser's own popover state. */
+function hidePanel(panel: HTMLElement, instant = false): void {
+  if (isOpen(panel)) {
+    closePopover(panel);
+    if (instant) {
+      finishClosing(panel);
+    }
+    return;
+  }
+  try {
+    panel.hidePopover?.();
+  } catch {
+    // already hidden
+  }
+}
+
+/** An open panel that lost its last item: close it; focus left in it, on the (now hidden) toggle or lost goes to the last row item. */
+function closeEmptyPanel(panel: HTMLElement, more: HTMLElement, item: HTMLElement): void {
+  const active = document.activeElement;
+  const lost = !(active instanceof HTMLElement) || active === document.body || panel.contains(active) || more.contains(active);
+  if (lost) {
+    // The moved item now is the last row item, right before the toggle.
+    item.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+  }
+  hidePanel(panel);
+}
+
+/** `header_overflow_at` preset => the width above which its items sit in the row (the CSS `@media (width > …)`). */
+export const HEADER_BREAKPOINTS: Readonly<Record<string, string>> = { phone: '40rem', narrow: '48rem', tablet: '64rem' };
+
+/**
+ * ZQI-N1: a «more» panel left open below its breakpoint would float in the top layer once the window widens past it
+ * (its items are back in the row): close it at once, keeping the focus on a control that was inside it.
+ */
+export function closeWidenedPanels(at: string): void {
+  document.querySelectorAll<HTMLElement>(`[data-nowo-ui-header-more="${at}"] > ${HEADER_PANEL}`).forEach((panel) => {
+    if (!panelShown(panel)) {
+      return;
+    }
+    const active = document.activeElement;
+    const inside = active instanceof HTMLElement && panel.contains(active) ? active : null;
+    hidePanel(panel, true);
+    if (inside && inside.isConnected && document.activeElement !== inside) {
+      inside.focus();
+    }
+  });
+}
+
+let mediaBound = false;
+
+function watchBreakpoints(): void {
+  if (mediaBound || typeof window.matchMedia !== 'function') {
+    return;
+  }
+  mediaBound = true;
+  Object.entries(HEADER_BREAKPOINTS).forEach(([at, width]) => {
+    window.matchMedia(`(width > ${width})`).addEventListener('change', (event) => {
+      if (event.matches) {
+        closeWidenedPanels(at);
+      }
+    });
+  });
+}
+
+/** Dynamic items whose attribute changed before this runtime ran, and the `auto` labels. */
+export function refreshMenuState(): void {
+  document.querySelectorAll<HTMLElement>(DYNAMIC_ITEM).forEach((item) => placeDynamicItem(item));
+  syncBadges();
+}
+
+/** The `auto` badge menus a childList record touches: the one around its target, or menus it inserted whole. */
+function badgeRootsOf(record: MutationRecord, roots: Set<Element>): void {
+  const target = record.target;
+  if (!(target instanceof Element) || target.closest('[data-nowo-ui-menu-badge-label]')) {
+    // The label's own text (written by syncBadge) never re-syncs: no loop.
+    return;
+  }
+  const around = target.closest(BADGE_ROOT);
+  if (around) {
+    roots.add(around);
+    return;
+  }
+  record.addedNodes.forEach((node) => {
+    if (node instanceof Element) {
+      if (node.matches(BADGE_ROOT)) {
+        roots.add(node);
+      }
+      node.querySelectorAll(BADGE_ROOT).forEach((root) => roots.add(root));
+    }
+  });
+}
+
+function onMutations(records: MutationRecord[]): void {
+  let badges = false;
+  const roots = new Set<Element>();
+  records.forEach((record) => {
+    const target = record.target;
+    if (record.type === 'childList') {
+      // ZQI-L2: badge nodes inserted, removed or replaced (a Turbo Stream, innerHTML) inside an `auto` menu.
+      badgeRootsOf(record, roots);
+      return;
+    }
+    if (!(target instanceof HTMLElement)) {
+      return;
+    }
+    if (record.attributeName === OVERFLOW_ATTR) {
+      if (target.matches(DYNAMIC_ITEM)) {
+        badges = placeDynamicItem(target) || badges;
+      }
+      return;
+    }
+    if (record.attributeName === BADGE_ATTR) {
+      badges = true;
+    }
+  });
+  if (badges) {
+    syncBadges();
+    return;
+  }
+  roots.forEach(syncBadge);
+}
+
+let observer: MutationObserver | null = null;
+
+/**
+ * Starts the one observer (`data-nowo-ui-overflow` and `data-nowo-ui-badge` attributes, plus child lists, which only
+ * `auto` badge menus act on) and the breakpoint watch, and settles the current state.
+ */
+export function observeMenuState(): void {
+  watchBreakpoints();
+  if (observer || typeof MutationObserver === 'undefined') {
+    return;
+  }
+  observer = new MutationObserver(onMutations);
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: [OVERFLOW_ATTR, BADGE_ATTR] });
+  refreshMenuState();
+}
+
+/** Whether the observer runs (tests). */
+export function isObserving(): boolean {
+  return observer !== null;
+}
+
+/** Test only: stops the observer so a test can start from a clean state (pages never need it). */
+export function disconnectMenuState(): void {
+  observer?.disconnect();
+  observer = null;
+}
+
 let bound = false;
 
 export function bindNowoUiPopover(): void {
@@ -306,6 +563,13 @@ export function bindNowoUiPopover(): void {
   document.addEventListener('keydown', onKeydown, true);
   document.addEventListener('click', onTriggerClick, true);
   document.addEventListener('click', onClick);
+  // 2.90: `auto` badges and dynamic header items; again after a Turbo visit swapped the body.
+  document.addEventListener('turbo:load', refreshMenuState);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', observeMenuState, { once: true });
+  } else {
+    observeMenuState();
+  }
 }
 
 bindNowoUiPopover();

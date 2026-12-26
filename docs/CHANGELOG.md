@@ -179,6 +179,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Planned as **2.90.0**.
+
+### Added
+
+- **Header priority «more» menu (2.90, Beacon H-01 / D-20261226-06).** `app_shell_open` (and `app_shell`) option
+  `header_end_items`: a list of `{key, html, overflow?, overflowed?, label?}` printed after `header_end` (unchanged) and
+  before the UiKit user menu. Items with `overflow: true` fold into a «more» disclosure below the breakpoint
+  (`header_overflow_at`: `phone` 40rem, the default; `narrow` 48rem; `tablet` 64rem; `never` = no folding, the 2.88
+  header). One DOM instance of every control: the panel is the popover itself and turns into `display: contents` above
+  the breakpoint, so Stimulus controllers, badges and nested popovers stay single-source. DOM order = visual order =
+  Tab order at every width (row items, toggle, panel). `label` is shown next to the control in the open panel. `key`
+  (`^[a-z0-9-]{1,40}$`, unique) becomes the `data-nowo-ui-header-item` hook; a malformed item throws. Twig
+  `nowo_ui_header_end_items()`.
+- **Dynamic header items.** `overflow: 'dynamic'` (+ `overflowed` for the initial state): the host flips
+  `data-nowo-ui-overflow="1|0"` on the item and `nowo-ui-popover.js` moves that same element between the row end and the
+  panel start (`moveBefore()` where supported, `insertBefore()` otherwise), restores focus (a focused control that goes
+  into a closed, hidden panel hands it to the «more» toggle), and closes an open panel left empty (focus on the moved
+  item). A panel left open below the breakpoint closes when the window widens past it. Without JavaScript the item
+  stays where the server put it.
+- **Menu toggle badge.** `menu` partial options `toggle_badge` (`true` dot, int count with `99+`, a short string, or
+  `'auto'`: a CSS `:has()` dot while the menu holds a `[data-nowo-ui-badge]` other than `0`) and `toggle_badge_label`
+  (visually hidden text appended to the toggle's name; default `menu.has_updates` "New items", new key in the 7 locales).
+  Text badges are cut to 4 graphemes with `ext-intl` (code points without it). An icon toggle with a badge drops its
+  `aria-label` and `title`, so its name is announced once. The `auto` label follows badge attributes and badge nodes
+  inserted, removed or replaced (Turbo Streams, `innerHTML`).
+  The header «more» toggle rolls up the badges of the folded items (below the breakpoint only). Tokens
+  `--nowo-ui-menu-badge-bg` / `-fg` / `-size`; forced colours use `Mark` / `CanvasText`. Twig `nowo_ui_menu_badge()`.
+- `menu` partial option `panel_attr` (extra panel attributes, class appended; `on*` throws; the kit's own `id`,
+  `popover`, `role`, `aria-labelledby`, `aria-controls` and `data-nowo-ui-popover-panel` are dropped).
+- **Edge tabs anchored to the header (H-01).** The shell header gets `anchor-name: --nowo-ui-app-header` (a host header
+  outside the shell: `data-nowo-ui-header-anchor`); edge tabs and their launcher sit under its real bottom edge with CSS
+  anchor positioning, never above the viewport. A host `--nowo-ui-edge-tab-top` still wins. Where anchor positioning is
+  missing, the opt-in `edge-tabs` runtime sets `--nowo-ui-header-block-end` from a `ResizeObserver` (after
+  `DOMContentLoaded` when loaded from `<head>`). With `shell.kit_styles: false` the header needs
+  `data-nowo-ui-header-anchor`, else the 2.89 formula applies.
+- Demo `/demo/header-more` (six controls, three folding, a dynamic timer, edge tabs) with Playwright and axe tests.
+
+### Fixed
+
+- **Popover menus with free `content` are disclosures (Q-UH-6).** Their toggle announced `aria-haspopup="menu"`
+  although the panel has no menu items; it now carries `aria-controls` and no `aria-haspopup` (root
+  `data-nowo-ui-menu-semantics="disclosure"`), whatever `menu_semantics` says. Item menus are unchanged.
+
 ## [2.89.0] - 2026-12-26
 
 ### Added

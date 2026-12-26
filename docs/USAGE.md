@@ -32,6 +32,7 @@
   - [Disclosure chevron](#disclosure-chevron)
   - [Back link](#back-link)
   - [Page-edge tab and route links](#page-edge-tab-and-route-links)
+  - [Edge tabs under the header (2.90)](#edge-tabs-under-the-header-290)
   - [Page-edge tabs on phones (2.41)](#page-edge-tabs-on-phones-241)
   - [Thin scrollbars](#thin-scrollbars)
   - [Morphicons (animated icons)](#morphicons-animated-icons)
@@ -106,6 +107,8 @@
   - [Testing on a real device](#testing-on-a-real-device)
 - [Overlays and the shell (2.28)](#overlays-and-the-shell-228)
 - [Menu semantics (2.28)](#menu-semantics-228)
+  - [Menu toggle badge (2.90)](#menu-toggle-badge-290)
+- [Header priority «more» menu (2.90)](#header-priority-more-menu-290)
 - [Compact header (2.27)](#compact-header-227)
   - [Page header variants (2.39)](#page-header-variants-239)
   - [Tabs and actions on one row (2.48)](#tabs-and-actions-on-one-row-248)
@@ -1240,6 +1243,18 @@ any route starting with `<key>_`; the longest key wins.
     {% include '@NowoUiKitBundle/partials/_edge_tab.html.twig' with {href: manual.url, testid: manual.testid} only %}
 {% endif %}
 ```
+
+### Edge tabs under the header (2.90)
+
+The shell header carries `anchor-name: --nowo-ui-app-header`; edge tabs and the launcher sit just under its real bottom
+edge (`max(0.75rem, anchor(--nowo-ui-app-header bottom) + 0.75rem)` plus their slot), so a header that wraps or grows
+never hides the avatar or other header controls behind them, and they never go above the viewport when the header
+scrolls away. A host `--nowo-ui-edge-tab-top` still wins. A host header outside the kit shell opts in with
+`data-nowo-ui-header-anchor`. The anchor name comes with the kit shell classes, so with `nowo_ui_kit.shell.kit_styles:
+false` put `data-nowo-ui-header-anchor` on your header (the `app_header` slot attributes); without it the tabs keep the
+fallback below. Where CSS anchor positioning is missing, the opt-in `edge-tabs` runtime sets
+`--nowo-ui-header-block-end` on `<html>` from a `ResizeObserver` on the header; without the runtime the 2.89 formula
+(`--nowo-ui-header-height` + 0.75rem) applies.
 
 ### Page-edge tabs on phones (2.41)
 
@@ -4434,7 +4449,8 @@ handle.release();                                                               
 ## Menu semantics (2.28)
 
 `menu_semantics` on the `menu` partial (or `nowo_ui_kit.theme.menu_semantics`) sets the ARIA of **popover** menus with
-items (`<details>` menus and free `content` panels are left alone):
+items (`<details>` menus are left alone; 2.90: a popover with free `content` is always `disclosure`, because free
+content has no menu items):
 
 | Value | Markup |
 | --- | --- |
@@ -4444,6 +4460,88 @@ items (`<details>` menus and free `content` panels are left alone):
 
 Use `menu` for action menus (`page_actions`, the split header's "more"), `disclosure` for navigation lists. UiKit 3.0
 will default to `disclosure`.
+
+### Menu toggle badge (2.90)
+
+A dot or a short badge on the toggle of the `menu` partial, with a text alternative:
+
+```twig
+{{ include(nowo_ui_partial('menu'), {label: 'Inbox', icon: 'more', display: 'icon', items: items,
+    toggle_badge: unread, toggle_badge_label: unread ~ ' unread'}) }}
+```
+
+| `toggle_badge` | Drawn |
+| --- | --- |
+| `true` | a dot |
+| int | the count, `99+` above 99; `0` or less draws nothing |
+| string | digits count as an int; anything else as is, cut to 4 user-perceived characters (graphemes with `ext-intl`, so an emoji or an accented letter is never split; code points without it); blank draws nothing |
+| `'auto'` | a dot shown by CSS while the menu holds a `[data-nowo-ui-badge]` other than `"0"` / `""` (counts the host updates live); the root gets `data-nowo-ui-menu-badge="auto"` and `nowo-ui-popover.js` mirrors the state into the hidden label |
+
+The badge is `<span class="nowo-ui-menu__badge" aria-hidden="true">`; the meaning goes to the toggle's accessible name as
+a visually hidden `, <toggle_badge_label>` (default `menu.has_updates`, "New items"), so it never rests on the colour alone
+(WCAG 1.3.3 / 1.4.1). With a badge an icon-only toggle drops its `aria-label` and its `title`: its name is the
+visually hidden label plus the badge label, announced once. Tokens `--nowo-ui-menu-badge-bg`, `--nowo-ui-menu-badge-fg`,
+`--nowo-ui-menu-badge-size`; forced colours use `Mark` / `CanvasText`. `panel_attr` adds attributes to the panel (no `on*`; the kit's own `id`, `popover`, `role`, `aria-labelledby`,
+`aria-controls` and `data-nowo-ui-popover-panel` are dropped).
+
+## Header priority «more» menu (2.90)
+
+A crowded header end row (search, theme, language, notifications, timer, user menu) folds its secondary controls into a
+«more» disclosure on narrow screens. List the controls in `header_end_items` of `app_shell_open` / `app_shell`
+(`header_end` stays, printed first and unchanged):
+
+```twig
+{{ include(nowo_ui_partial('app_shell_open'), {
+    brand_html: brand_html,
+    header_end_items: [
+        {key: 'search', html: search_html},                                 {# always visible #}
+        {key: 'theme', html: theme_html, overflow: true, label: 'Theme'},   {# folds below the breakpoint #}
+        {key: 'locale', html: locale_html, overflow: true, label: 'Language'},
+        {key: 'timer', html: timer_html, overflow: 'dynamic', overflowed: timer_running == false, label: 'Timer'},
+        {key: 'user', html: user_html},
+    ],
+    header_overflow_at: 'narrow',
+}) }}
+```
+
+| Option | Values |
+| --- | --- |
+| `header_end_items` | list of `{key, html, overflow?, overflowed?, label?}`. `key`: `^[a-z0-9-]{1,40}$`, unique, printed as `data-nowo-ui-header-item` (a malformed item throws). `html`: trusted pre-rendered HTML, printed raw like `header_end`. `overflow`: `false` (default) \| `true` \| `'dynamic'`. `overflowed`: initial state of a dynamic item (`true` = in the panel). `label`: escaped; shown next to the control in the open panel (`null` = none) |
+| `header_overflow_at` | `phone` (default, up to 40rem) \| `narrow` (up to 48rem) \| `tablet` (up to 64rem) \| `never` (no folding: the items' HTML in the given order, the 2.88 header). Fixed presets: custom properties cannot drive `@media`, and a free length would need inline CSS |
+
+**Order.** The row items (`overflow: false`, then the dynamic items that start in the row), the «more» toggle, then the
+panel (the dynamic items that start in it, then the `overflow: true` items), each group in the given order. DOM order is
+the visual order at every width, so the Tab order is too (WCAG 2.4.3); the folding items therefore sit at the end of the
+row on desktop as well. The kit user menu (`show_user_menu`) stays after them.
+
+**One instance of every control.** The panel is the popover (`<div popover data-nowo-ui-header-overflow>`) of a kit
+`menu` (popover, disclosure: `aria-expanded` + `aria-controls`, no `aria-haspopup`; Escape and light dismiss from the
+popover API; focus back on the toggle). Above the breakpoint the kit CSS gives the menu and its panel
+`display: contents` and hides the toggle, so the controls sit in the row as normal children; below it the toggle shows
+and the panel is a normal popover under it. Permissions, badges, Stimulus controllers and nested popovers (a language
+menu inside the panel) stay single-source. The toggle is printed only when an item may fold, and hidden while the
+panel holds no item. Each item is wrapped in `<div class="nowo-ui-header-item" data-nowo-ui-header-item="<key>">`; its
+`label` is `<span class="nowo-ui-header-overflow__label" aria-hidden="true">` after the HTML (visually hidden in the
+row), so give icon-only controls an accessible name that contains it.
+
+**Badge roll-up.** While a folded item contains a `[data-nowo-ui-badge]` other than `"0"` / `""`, the toggle shows a dot
+(and its hidden label says "New items"); only below the breakpoint, where the toggle shows.
+
+**Dynamic items.** For a control whose place depends on state (Beacon's running timer), use `overflow: 'dynamic'` and
+flip the item's attribute:
+
+```js
+document.querySelector('[data-nowo-ui-header-item="timer"]').setAttribute('data-nowo-ui-overflow', running ? '0' : '1');
+```
+
+`nowo-ui-popover.js` watches only `data-nowo-ui-overflow` on `[data-nowo-ui-header-item][data-nowo-ui-overflow-dynamic]`
+and moves that same element — no re-render, no clone — between the end of the row (just before the toggle, `0`) and the
+start of the panel (`1`), with `Element.moveBefore()` where supported (state and focus kept) and `insertBefore()`
+otherwise (focus restored). If the panel is open and becomes empty, it closes and the focus goes to the moved item.
+Without JavaScript the item stays where the server put it. Without `moveBefore()` a move disconnects and reconnects the
+Stimulus controllers inside: keep timer state in data attributes or a store, not in the controller instance.
+
+Demo: `/demo/header-more` (`?at=phone|narrow|tablet|never`).
 
 ## Compact header (2.27)
 

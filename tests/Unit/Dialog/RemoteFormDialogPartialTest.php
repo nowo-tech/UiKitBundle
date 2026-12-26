@@ -92,10 +92,12 @@ final class RemoteFormDialogPartialTest extends TestCase
         self::assertStringContainsString('aria-controls="acc-panel"', $disclosure);
         self::assertStringNotContainsString('role="menu"', $disclosure);
 
-        // Ignored for <details> menus, free content and unknown values.
+        // 2.90 (Q-UH-6): a popover with free content is always a disclosure, 'menu' included.
+        self::assertStringContainsString('data-nowo-ui-menu-semantics="disclosure"', $twig->render('@NowoUiKitBundle/partials/_menu.html.twig', ['content' => '<p>x</p>', 'id' => 'c', 'popover' => true, 'menu_semantics' => 'menu']));
+
+        // Ignored for <details> menus and unknown values.
         foreach ([
             ['items' => $items, 'id' => 'd', 'menu_semantics' => 'menu'],
-            ['content' => '<p>x</p>', 'id' => 'c', 'popover' => true, 'menu_semantics' => 'menu'],
             ['items' => $items, 'id' => 'u', 'popover' => true, 'menu_semantics' => 'bogus'],
         ] as $options) {
             self::assertStringNotContainsString('data-nowo-ui-menu-semantics', $twig->render('@NowoUiKitBundle/partials/_menu.html.twig', $options));

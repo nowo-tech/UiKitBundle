@@ -1,0 +1,42 @@
+{#
+  Header priority «more» menu (2.90, internal: `app_shell_open` includes it after `header_end` when `header_end_items` is
+  not empty). Options: header_end_items, header_overflow_at, bundle (see shell/_open.html.twig and HeaderEndItems).
+
+  DOM order = visual order at every width (Q-UH-2): the row items, then the kit `menu` (popover, disclosure) whose
+  toggle is the «more» button and whose panel ([data-nowo-ui-header-overflow]) holds the folding items. Every control is
+  rendered once (Q-UH-4): above the breakpoint the kit CSS gives the menu root and its panel `display: contents` and
+  hides the toggle, so the panel's items sit in the row. Each item is wrapped in
+  <div class="nowo-ui-header-item" data-nowo-ui-header-item="<key>">; a `label` follows the item's HTML as
+  <span class="nowo-ui-header-overflow__label" aria-hidden="true"> (visually hidden in the row, shown in the open
+  panel; the control keeps its own accessible name). `overflow: 'dynamic'` items carry data-nowo-ui-overflow-dynamic
+  and data-nowo-ui-overflow="0|1"; nowo-ui-popover.js moves them when the host flips the attribute. The toggle shows a
+  dot while an item in the panel holds a [data-nowo-ui-badge] other than "0" / "" (toggle_badge 'auto', Q-UH-9).
+  `never`: the items' HTML in the given order, nothing else (the 2.88 header).
+#}
+{% set _layout = nowo_ui_header_end_items(header_end_items ?? [], header_overflow_at ?? null) %}
+{% if _layout.at == 'never' %}
+{% for _item in _layout.row %}
+            {{ _item.html|raw }}
+{% endfor %}
+{% else %}
+{% for _item in _layout.row %}
+            <div class="nowo-ui-header-item" data-nowo-ui-header-item="{{ _item.key }}"{% if _item.dynamic %} data-nowo-ui-overflow-dynamic data-nowo-ui-overflow="0"{% endif %}>{{ _item.html|raw }}{% if _item.label is not null %}<span class="nowo-ui-header-overflow__label" aria-hidden="true">{{ _item.label|nowo_ui_trans }}</span>{% endif %}</div>
+{% endfor %}
+{% if _layout.more %}
+{% set _panel %}{% for _item in _layout.panel %}<div class="nowo-ui-header-item" data-nowo-ui-header-item="{{ _item.key }}"{% if _item.dynamic %} data-nowo-ui-overflow-dynamic data-nowo-ui-overflow="1"{% endif %}>{{ _item.html|raw }}{% if _item.label is not null %}<span class="nowo-ui-header-overflow__label" aria-hidden="true">{{ _item.label|nowo_ui_trans }}</span>{% endif %}</div>{% endfor %}{% endset %}
+            {{ include(nowo_ui_partial('menu', bundle|default(null)), {
+                id: 'nowo-ui-header-more',
+                icon: 'more',
+                display: 'icon',
+                square: true,
+                popover: true,
+                align: 'end',
+                content: _panel is empty ? ' ' : _panel,
+                toggle_badge: 'auto',
+                root_class: 'nowo-ui-header-more nowo-ui-header-more--' ~ _layout.at,
+                attr: {'data-nowo-ui-header-more': _layout.at},
+                panel_attr: {class: 'nowo-ui-header-overflow', 'data-nowo-ui-header-overflow': true},
+                bundle: bundle|default(null),
+            }, false) }}
+{% endif %}
+{% endif %}
