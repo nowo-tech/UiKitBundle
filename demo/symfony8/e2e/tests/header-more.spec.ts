@@ -135,6 +135,8 @@ test.describe('header «more» menu (2.90)', () => {
     await locale.click();
     await expect(page.locator('#demo-locale-panel')).toBeVisible();
     await expect(panel(page)).toBeVisible();
+    // The panel shows at once, its async `toggle` event (which the runtime tracks) follows: wait for it, as a person would.
+    await expect(locale).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
     await expect(page.locator('#demo-locale-panel')).toBeHidden();
     await expect(panel(page)).toBeVisible();
@@ -191,6 +193,39 @@ test.describe('header «more» menu (2.90)', () => {
     await page.evaluate(() => document.querySelector('[data-nowo-ui-header-item="timer"]')!.setAttribute('data-nowo-ui-overflow', '1'));
     await expect(panel(page).locator('[data-nowo-ui-header-item="timer"]')).toHaveCount(1);
     await expect(page.getByTestId('control-timer')).toBeFocused();
+  });
+
+  test('phone 390: a focused dynamic control folding into the closed panel hands the focus to the «more» toggle (ZQI-L1)', async ({ page }) => {
+    await open(page, 390);
+    await page.getByTestId('control-timer').focus();
+    await page.evaluate(() => document.querySelector('[data-nowo-ui-header-item="timer"]')!.setAttribute('data-nowo-ui-overflow', '1'));
+    await expect(panel(page).locator('[data-nowo-ui-header-item="timer"]')).toHaveCount(1);
+    await expect(toggle(page)).toBeFocused();
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+  });
+
+  test('a panel left open on a phone closes when the window widens past the breakpoint (ZQI-N1)', async ({ page }) => {
+    await open(page, 390);
+    await toggle(page).click();
+    expect(await panel(page).evaluate((el) => el.matches(':popover-open'))).toBe(true);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect.poll(() => panel(page).evaluate((el) => el.matches(':popover-open'))).toBe(false);
+    await expect(item(page, 'theme')).toBeVisible();
+  });
+
+  test('the «more» label follows a badge node replaced as a Turbo Stream would (ZQI-L2)', async ({ page }) => {
+    await open(page, 390);
+    const label = toggle(page).locator('[data-nowo-ui-menu-badge-label]');
+    await expect(label).toHaveText(', New items');
+    await page.evaluate(() => {
+      document.querySelectorAll('#nowo-ui-header-more-panel [data-nowo-ui-badge]').forEach((el) => {
+        const fresh = el.cloneNode(true) as HTMLElement;
+        fresh.setAttribute('data-nowo-ui-badge', '0');
+        el.replaceWith(fresh);
+      });
+    });
+    await expect(label).toHaveText('');
+    await expect(badge(page)).toBeHidden();
   });
 
   for (const width of [390, 1280]) {

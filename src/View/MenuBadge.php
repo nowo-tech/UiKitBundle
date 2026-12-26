@@ -11,7 +11,8 @@ namespace Nowo\UiKitBundle\View;
  *
  *  - `true`: a dot;
  *  - an int: a count, `99+` above 99; 0 or less draws nothing;
- *  - a string: digits only count as an int; anything else is drawn as is, at most 4 characters (longer is cut);
+ *  - a string: digits only count as an int; anything else is drawn as is, at most 4 characters (longer is cut by
+ *    grapheme with ext-intl, so an emoji sequence or a combining accent is never split; by code point without it);
  *    a blank string draws nothing;
  *  - `'auto'`: a dot the kit CSS shows while the menu holds a `[data-nowo-ui-badge]` other than `0` or empty (`:has()`),
  *    for counts the host updates live; nowo-ui-popover.js mirrors that state into the hidden label;
@@ -42,7 +43,7 @@ final class MenuBadge
                 return null;
             }
             if (!ctype_digit($badge)) {
-                return ['kind' => 'text', 'text' => mb_substr($badge, 0, self::MAX_TEXT)];
+                return ['kind' => 'text', 'text' => self::cut($badge)];
             }
             $badge = (int) $badge;
         }
@@ -51,5 +52,13 @@ final class MenuBadge
         }
 
         return ['kind' => 'count', 'text' => $badge > self::MAX_COUNT ? self::MAX_COUNT.'+' : (string) $badge];
+    }
+
+    /** The first MAX_TEXT graphemes (ext-intl), else code points; invalid UTF-8 for intl falls back to code points too. */
+    public static function cut(string $text, bool $graphemes = true): string
+    {
+        $cut = $graphemes && \function_exists('grapheme_substr') ? grapheme_substr($text, 0, self::MAX_TEXT) : false;
+
+        return \is_string($cut) ? $cut : mb_substr($text, 0, self::MAX_TEXT);
     }
 }

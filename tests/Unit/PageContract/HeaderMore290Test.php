@@ -68,7 +68,7 @@ final class HeaderMore290Test extends TestCase
         self::assertSame('false', $toggle->attr('aria-expanded'));
         self::assertNull($toggle->attr('aria-haspopup'));
         self::assertNull($toggle->attr('aria-label'));
-        self::assertSame('More actions', $toggle->attr('title'));
+        self::assertNull($toggle->attr('title'));
         self::assertStringContainsString('nowo-ui-menu__toggle--square', (string) $toggle->attr('class'));
         self::assertCount(1, $toggle->filter('.nowo-ui-menu__badge.nowo-ui-menu__badge--dot.nowo-ui-menu__badge--auto[aria-hidden="true"]'));
         self::assertSame('New items', $toggle->filter('[data-nowo-ui-menu-badge-label]')->attr('data-nowo-ui-menu-badge-label'));
@@ -245,16 +245,21 @@ final class HeaderMore290Test extends TestCase
         $toggle = (new Crawler($html))->filter('[data-nowo-ui-popover-trigger]');
         // With a badge the icon toggle's name comes from its content: the hidden label and the hidden badge label.
         self::assertNull($toggle->attr('aria-label'));
-        self::assertSame('Inbox', $toggle->attr('title'));
+        // ZQI-N2: no title either, so the name is not announced twice.
+        self::assertNull($toggle->attr('title'));
         self::assertStringContainsString('<span class="visually-hidden">Inbox</span><span class="nowo-ui-menu__badge" aria-hidden="true">3</span><span class="visually-hidden" data-nowo-ui-menu-badge-label>, 3 unread &lt;x&gt;</span>', $html);
 
         // Translated default in another locale.
         $es = PageContractTwig::create(['t' => "{{ include(nowo_ui_partial('menu'), {label: 'Bandeja', items: [], toggle_badge: true}, false) }}"], locale: 'es')->render('t');
         self::assertStringContainsString(', Elementos nuevos</span>', $es);
-        // <details> toggle: same badge, aria-label dropped on an icon summary too.
+        // <details> toggle: same badge, aria-label and title dropped on an icon summary too.
         $details = $this->render("{{ include(nowo_ui_partial('menu'), {label: 'Inbox', icon: 'more', display: 'icon', items: [], toggle_badge: 'auto'}, false) }}");
         self::assertStringContainsString('data-nowo-ui-menu data-nowo-ui-menu-badge="auto"', $details);
-        self::assertMatchesRegularExpression('#<summary class="[^"]*" title="Inbox"#', $details);
+        self::assertMatchesRegularExpression('#<summary class="[^"]*">#', $details);
+        self::assertStringNotContainsString('title="Inbox"', $details);
+        // Without a badge the icon toggle keeps both.
+        $plain = $this->render("{{ include(nowo_ui_partial('menu'), {label: 'Inbox', icon: 'more', display: 'icon', items: []}, false) }}");
+        self::assertStringContainsString('aria-label="Inbox" title="Inbox"', $plain);
         self::assertStringContainsString('<span class="visually-hidden" data-nowo-ui-menu-badge-label="New items"></span></summary>', $details);
     }
 
@@ -262,6 +267,10 @@ final class HeaderMore290Test extends TestCase
     {
         $html = $this->render("{{ include(nowo_ui_partial('menu'), {id: 'p', items: [{label: 'A', href: '/a'}], popover: true, panel_attr: {class: 'extra', 'data-x': 'y'}}, false) }}");
         self::assertStringContainsString('<ul class="nowo-ui-menu__panel extra" id="p-panel" popover data-nowo-ui-popover-panel data-x="y">', $html);
+
+        // ZQI-N3: the kit's own panel attributes cannot be overridden: they are dropped, in any case.
+        $reserved = $this->render("{{ include(nowo_ui_partial('menu'), {id: 'p', items: [{label: 'A', href: '/a'}], popover: true, menu_semantics: 'menu', panel_attr: {ID: 'x', popover: 'manual', role: 'dialog', 'aria-labelledby': 'x', 'Aria-Controls': 'x', 'data-nowo-ui-popover-panel': 'x', 'data-ok': '1'}}, false) }}");
+        self::assertStringContainsString('<ul class="nowo-ui-menu__panel" id="p-panel" popover data-nowo-ui-popover-panel role="menu" aria-labelledby="p-panel-toggle" data-ok="1">', $reserved);
 
         // Inline handlers fail, as for every attribute option.
         $this->expectException(RuntimeError::class);

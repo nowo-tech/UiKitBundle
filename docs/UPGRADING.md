@@ -214,9 +214,13 @@ menus with free `content` (below).
   disconnects and reconnects the Stimulus controllers inside: keep timer state in data attributes or a store, not in
   the controller instance.
 - **Edge tabs.** They follow the header's real bottom edge. A host `--nowo-ui-edge-tab-top` still wins; remove it if you
-  only set it to clear a taller header. A host header outside the kit shell needs `data-nowo-ui-header-anchor`.
+  only set it to clear a taller header. A host header outside the kit shell, or the kit shell with
+  `shell.kit_styles: false`, needs `data-nowo-ui-header-anchor` (else the 2.89 `--nowo-ui-header-height` formula applies).
 - **Badges on menu toggles.** `toggle_badge` / `toggle_badge_label` on the `menu` partial; mark live counts inside a
-  menu with `data-nowo-ui-badge="<n>"` and use `toggle_badge: 'auto'`.
+  menu with `data-nowo-ui-badge="<n>"` and use `toggle_badge: 'auto'` (attribute changes and Turbo Stream replacements
+  are both followed). An icon-only toggle with a badge has no `aria-label` and no `title`: its name is its visually
+  hidden label plus the badge label. `panel_attr` cannot override the kit's own panel attributes (`id`, `popover`,
+  `role`, `aria-labelledby`, `aria-controls`, `data-nowo-ui-popover-panel` are dropped).
 - New translation key `menu.has_updates` (7 locales): override it in your own catalogue if needed.
 - Rebuilding is not needed: `js/nowo-ui-popover.js`, `js/nowo-ui-edge-tabs.js` and the stylesheets ship the changes.
 

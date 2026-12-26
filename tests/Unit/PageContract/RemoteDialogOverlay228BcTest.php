@@ -55,14 +55,17 @@ final class RemoteDialogOverlay228BcTest extends TestCase
         if ('menu_content' !== $name) {
             return $html;
         }
-        $upgraded = str_replace(
-            ['data-nowo-ui-popover-menu id="free"', 'aria-haspopup="menu" aria-expanded="false" data-nowo-ui-popover-trigger'],
-            ['data-nowo-ui-popover-menu data-nowo-ui-menu-semantics="disclosure" id="free"', 'aria-expanded="false" aria-controls="free-panel" data-nowo-ui-popover-trigger'],
-            $html,
-        );
-        self::assertNotSame($html, $upgraded);
+        // Each replacement must apply exactly once (ZQI-N7), so a fixture drift cannot pass by a partial upgrade.
+        $pairs = [
+            'data-nowo-ui-popover-menu id="free"' => 'data-nowo-ui-popover-menu data-nowo-ui-menu-semantics="disclosure" id="free"',
+            'aria-haspopup="menu" aria-expanded="false" data-nowo-ui-popover-trigger' => 'aria-expanded="false" aria-controls="free-panel" data-nowo-ui-popover-trigger',
+        ];
+        foreach ($pairs as $from => $to) {
+            $html = str_replace($from, $to, $html, $count);
+            self::assertSame(1, $count, $from);
+        }
 
-        return $upgraded;
+        return $html;
     }
 
     /**

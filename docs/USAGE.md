@@ -1250,7 +1250,9 @@ The shell header carries `anchor-name: --nowo-ui-app-header`; edge tabs and the 
 edge (`max(0.75rem, anchor(--nowo-ui-app-header bottom) + 0.75rem)` plus their slot), so a header that wraps or grows
 never hides the avatar or other header controls behind them, and they never go above the viewport when the header
 scrolls away. A host `--nowo-ui-edge-tab-top` still wins. A host header outside the kit shell opts in with
-`data-nowo-ui-header-anchor`. Where CSS anchor positioning is missing, the opt-in `edge-tabs` runtime sets
+`data-nowo-ui-header-anchor`. The anchor name comes with the kit shell classes, so with `nowo_ui_kit.shell.kit_styles:
+false` put `data-nowo-ui-header-anchor` on your header (the `app_header` slot attributes); without it the tabs keep the
+fallback below. Where CSS anchor positioning is missing, the opt-in `edge-tabs` runtime sets
 `--nowo-ui-header-block-end` on `<html>` from a `ResizeObserver` on the header; without the runtime the 2.89 formula
 (`--nowo-ui-header-height` + 0.75rem) applies.
 
@@ -4472,14 +4474,15 @@ A dot or a short badge on the toggle of the `menu` partial, with a text alternat
 | --- | --- |
 | `true` | a dot |
 | int | the count, `99+` above 99; `0` or less draws nothing |
-| string | digits count as an int; anything else as is, cut to 4 characters; blank draws nothing |
+| string | digits count as an int; anything else as is, cut to 4 user-perceived characters (graphemes with `ext-intl`, so an emoji or an accented letter is never split; code points without it); blank draws nothing |
 | `'auto'` | a dot shown by CSS while the menu holds a `[data-nowo-ui-badge]` other than `"0"` / `""` (counts the host updates live); the root gets `data-nowo-ui-menu-badge="auto"` and `nowo-ui-popover.js` mirrors the state into the hidden label |
 
 The badge is `<span class="nowo-ui-menu__badge" aria-hidden="true">`; the meaning goes to the toggle's accessible name as
 a visually hidden `, <toggle_badge_label>` (default `menu.has_updates`, "New items"), so it never rests on the colour alone
-(WCAG 1.3.3 / 1.4.1). With a badge an icon-only toggle drops its `aria-label` (it keeps `title`): its name is the
-visually hidden label plus the badge label. Tokens `--nowo-ui-menu-badge-bg`, `--nowo-ui-menu-badge-fg`,
-`--nowo-ui-menu-badge-size`; forced colours use `Mark` / `CanvasText`. `panel_attr` adds attributes to the panel.
+(WCAG 1.3.3 / 1.4.1). With a badge an icon-only toggle drops its `aria-label` and its `title`: its name is the
+visually hidden label plus the badge label, announced once. Tokens `--nowo-ui-menu-badge-bg`, `--nowo-ui-menu-badge-fg`,
+`--nowo-ui-menu-badge-size`; forced colours use `Mark` / `CanvasText`. `panel_attr` adds attributes to the panel (no `on*`; the kit's own `id`, `popover`, `role`, `aria-labelledby`,
+`aria-controls` and `data-nowo-ui-popover-panel` are dropped).
 
 ## Header priority «more» menu (2.90)
 

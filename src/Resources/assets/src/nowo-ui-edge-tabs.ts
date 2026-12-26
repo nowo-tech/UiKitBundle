@@ -374,8 +374,13 @@ export function bindNowoUiEdgeTabs(): void {
   if (typeof MutationObserver !== 'undefined') {
     new MutationObserver(onMutations).observe(root(), { subtree: true, attributes: true, attributeFilter: ['aria-expanded', PINNED] });
   }
-  // 2.90: the header fallback, again after a Turbo visit swapped the header.
-  trackHeader();
+  // 2.90: the header fallback, again after a Turbo visit swapped the header. A script in <head> waits for the header
+  // (ZQI-N5).
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => trackHeader(), { once: true });
+  } else {
+    trackHeader();
+  }
   listen(document, 'turbo:load', trackHeader);
   root().setAttribute(READY, '');
 }

@@ -194,18 +194,26 @@ Planned as **2.90.0**.
   `nowo_ui_header_end_items()`.
 - **Dynamic header items.** `overflow: 'dynamic'` (+ `overflowed` for the initial state): the host flips
   `data-nowo-ui-overflow="1|0"` on the item and `nowo-ui-popover.js` moves that same element between the row end and the
-  panel start (`moveBefore()` where supported, `insertBefore()` otherwise), restores focus, and closes an open panel left
-  empty (focus on the moved item). Without JavaScript the item stays where the server put it.
+  panel start (`moveBefore()` where supported, `insertBefore()` otherwise), restores focus (a focused control that goes
+  into a closed, hidden panel hands it to the «more» toggle), and closes an open panel left empty (focus on the moved
+  item). A panel left open below the breakpoint closes when the window widens past it. Without JavaScript the item
+  stays where the server put it.
 - **Menu toggle badge.** `menu` partial options `toggle_badge` (`true` dot, int count with `99+`, a short string, or
   `'auto'`: a CSS `:has()` dot while the menu holds a `[data-nowo-ui-badge]` other than `0`) and `toggle_badge_label`
   (visually hidden text appended to the toggle's name; default `menu.has_updates` "New items", new key in the 7 locales).
+  Text badges are cut to 4 graphemes with `ext-intl` (code points without it). An icon toggle with a badge drops its
+  `aria-label` and `title`, so its name is announced once. The `auto` label follows badge attributes and badge nodes
+  inserted, removed or replaced (Turbo Streams, `innerHTML`).
   The header «more» toggle rolls up the badges of the folded items (below the breakpoint only). Tokens
   `--nowo-ui-menu-badge-bg` / `-fg` / `-size`; forced colours use `Mark` / `CanvasText`. Twig `nowo_ui_menu_badge()`.
-- `menu` partial option `panel_attr` (extra panel attributes, class appended).
+- `menu` partial option `panel_attr` (extra panel attributes, class appended; `on*` throws; the kit's own `id`,
+  `popover`, `role`, `aria-labelledby`, `aria-controls` and `data-nowo-ui-popover-panel` are dropped).
 - **Edge tabs anchored to the header (H-01).** The shell header gets `anchor-name: --nowo-ui-app-header` (a host header
   outside the shell: `data-nowo-ui-header-anchor`); edge tabs and their launcher sit under its real bottom edge with CSS
   anchor positioning, never above the viewport. A host `--nowo-ui-edge-tab-top` still wins. Where anchor positioning is
-  missing, the opt-in `edge-tabs` runtime sets `--nowo-ui-header-block-end` from a `ResizeObserver`.
+  missing, the opt-in `edge-tabs` runtime sets `--nowo-ui-header-block-end` from a `ResizeObserver` (after
+  `DOMContentLoaded` when loaded from `<head>`). With `shell.kit_styles: false` the header needs
+  `data-nowo-ui-header-anchor`, else the 2.89 formula applies.
 - Demo `/demo/header-more` (six controls, three folding, a dynamic timer, edge tabs) with Playwright and axe tests.
 
 ### Fixed

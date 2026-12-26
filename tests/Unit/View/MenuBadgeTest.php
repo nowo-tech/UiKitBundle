@@ -46,4 +46,20 @@ final class MenuBadgeTest extends TestCase
     {
         self::assertSame($expected, MenuBadge::resolve($badge));
     }
+
+    /** ZQI-N4: text badges are cut by grapheme with ext-intl, so a combining accent or an emoji sequence is never split. */
+    public function testCutByGraphemes(): void
+    {
+        $text = "Ne\u{301}e\u{301}w"; // N, e + combining acute, e + combining acute, w: 4 graphemes, 6 code points
+        $family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}abc"; // one family emoji (5 code points) + "abc": 4 graphemes
+        if (\function_exists('grapheme_substr')) {
+            self::assertSame($text, MenuBadge::cut($text.'!'));
+            self::assertSame($family, MenuBadge::cut($family.'d'));
+            self::assertSame(['kind' => 'text', 'text' => $text], MenuBadge::resolve($text.'xyz'));
+        }
+        // Without intl (or for invalid UTF-8, which intl refuses): code points.
+        self::assertSame("Ne\u{301}e", MenuBadge::cut($text, false));
+        self::assertSame(mb_substr("ab\xFFcd", 0, 4), MenuBadge::cut("ab\xFFcd", false));
+        self::assertSame(mb_substr("ab\xFFcdef", 0, 4), MenuBadge::cut("ab\xFFcdef"));
+    }
 }

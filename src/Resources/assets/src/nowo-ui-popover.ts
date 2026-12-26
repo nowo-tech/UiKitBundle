@@ -381,10 +381,39 @@ export function placeDynamicItem(item: HTMLElement): boolean {
   if (focused && focused.isConnected && document.activeElement !== focused) {
     focused.focus();
   }
+  if (focused && wantPanel && !panelShown(panel) && !focusVisible(focused)) {
+    // ZQI-L1: the control went into a closed panel (below the breakpoint it is hidden), so focus() did nothing and the
+    // focus fell to <body>: the «more» toggle, which now holds the control, takes it.
+    more.querySelector<HTMLElement>(':scope > [popovertarget]')?.focus();
+  }
   if (!wantPanel && panel.querySelector(HEADER_ITEM) === null && panelShown(panel)) {
     closeEmptyPanel(panel, more, item);
   }
   return true;
+}
+
+/** Whether the element holds the focus and is rendered (`checkVisibility()` where supported). */
+function focusVisible(element: HTMLElement): boolean {
+  if (document.activeElement !== element) {
+    return false;
+  }
+  return typeof element.checkVisibility !== 'function' || element.checkVisibility();
+}
+
+/** Hides a panel now: through this runtime when it opened it, else the browser's own popover state. */
+function hidePanel(panel: HTMLElement, instant = false): void {
+  if (isOpen(panel)) {
+    closePopover(panel);
+    if (instant) {
+      finishClosing(panel);
+    }
+    return;
+  }
+  try {
+    panel.hidePopover?.();
+  } catch {
+    // already hidden
+  }
 }
 
 /** An open panel that lost its last item: close it; focus left in it, on the (now hidden) toggle or lost goes to the last row item. */
@@ -395,15 +424,44 @@ function closeEmptyPanel(panel: HTMLElement, more: HTMLElement, item: HTMLElemen
     // The moved item now is the last row item, right before the toggle.
     item.querySelector<HTMLElement>(FOCUSABLE)?.focus();
   }
-  if (isOpen(panel)) {
-    closePopover(panel);
-  } else {
-    try {
-      panel.hidePopover?.();
-    } catch {
-      // already hidden
+  hidePanel(panel);
+}
+
+/** `header_overflow_at` preset => the width above which its items sit in the row (the CSS `@media (width > …)`). */
+export const HEADER_BREAKPOINTS: Readonly<Record<string, string>> = { phone: '40rem', narrow: '48rem', tablet: '64rem' };
+
+/**
+ * ZQI-N1: a «more» panel left open below its breakpoint would float in the top layer once the window widens past it
+ * (its items are back in the row): close it at once, keeping the focus on a control that was inside it.
+ */
+export function closeWidenedPanels(at: string): void {
+  document.querySelectorAll<HTMLElement>(`[data-nowo-ui-header-more="${at}"] > ${HEADER_PANEL}`).forEach((panel) => {
+    if (!panelShown(panel)) {
+      return;
     }
+    const active = document.activeElement;
+    const inside = active instanceof HTMLElement && panel.contains(active) ? active : null;
+    hidePanel(panel, true);
+    if (inside && inside.isConnected && document.activeElement !== inside) {
+      inside.focus();
+    }
+  });
+}
+
+let mediaBound = false;
+
+function watchBreakpoints(): void {
+  if (mediaBound || typeof window.matchMedia !== 'function') {
+    return;
   }
+  mediaBound = true;
+  Object.entries(HEADER_BREAKPOINTS).forEach(([at, width]) => {
+    window.matchMedia(`(width > ${width})`).addEventListener('change', (event) => {
+      if (event.matches) {
+        closeWidenedPanels(at);
+      }
+    });
+  });
 }
 
 /** Dynamic items whose attribute changed before this runtime ran, and the `auto` labels. */
@@ -412,10 +470,38 @@ export function refreshMenuState(): void {
   syncBadges();
 }
 
+/** The `auto` badge menus a childList record touches: the one around its target, or menus it inserted whole. */
+function badgeRootsOf(record: MutationRecord, roots: Set<Element>): void {
+  const target = record.target;
+  if (!(target instanceof Element) || target.closest('[data-nowo-ui-menu-badge-label]')) {
+    // The label's own text (written by syncBadge) never re-syncs: no loop.
+    return;
+  }
+  const around = target.closest(BADGE_ROOT);
+  if (around) {
+    roots.add(around);
+    return;
+  }
+  record.addedNodes.forEach((node) => {
+    if (node instanceof Element) {
+      if (node.matches(BADGE_ROOT)) {
+        roots.add(node);
+      }
+      node.querySelectorAll(BADGE_ROOT).forEach((root) => roots.add(root));
+    }
+  });
+}
+
 function onMutations(records: MutationRecord[]): void {
   let badges = false;
+  const roots = new Set<Element>();
   records.forEach((record) => {
     const target = record.target;
+    if (record.type === 'childList') {
+      // ZQI-L2: badge nodes inserted, removed or replaced (a Turbo Stream, innerHTML) inside an `auto` menu.
+      badgeRootsOf(record, roots);
+      return;
+    }
     if (!(target instanceof HTMLElement)) {
       return;
     }
@@ -431,18 +517,24 @@ function onMutations(records: MutationRecord[]): void {
   });
   if (badges) {
     syncBadges();
+    return;
   }
+  roots.forEach(syncBadge);
 }
 
 let observer: MutationObserver | null = null;
 
-/** Starts the one observer (`data-nowo-ui-overflow` and `data-nowo-ui-badge` only) and settles the current state. */
+/**
+ * Starts the one observer (`data-nowo-ui-overflow` and `data-nowo-ui-badge` attributes, plus child lists, which only
+ * `auto` badge menus act on) and the breakpoint watch, and settles the current state.
+ */
 export function observeMenuState(): void {
+  watchBreakpoints();
   if (observer || typeof MutationObserver === 'undefined') {
     return;
   }
   observer = new MutationObserver(onMutations);
-  observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: [OVERFLOW_ATTR, BADGE_ATTR] });
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: [OVERFLOW_ATTR, BADGE_ATTR] });
   refreshMenuState();
 }
 
@@ -451,7 +543,7 @@ export function isObserving(): boolean {
   return observer !== null;
 }
 
-/** Stops the observer (a host tearing the page down, tests). */
+/** Test only: stops the observer so a test can start from a clean state (pages never need it). */
 export function disconnectMenuState(): void {
   observer?.disconnect();
   observer = null;

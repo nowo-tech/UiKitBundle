@@ -268,6 +268,7 @@ describe('nowo-ui-popover 2.90', () => {
   it('skips attribute records of non-HTML elements', async () => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     document.getElementById('theme')!.after(svg);
+    await flush();
     const label = document.getElementById('label')!;
     label.textContent = 'stale';
     svg.setAttribute('data-nowo-ui-badge', '4');
@@ -283,6 +284,166 @@ describe('nowo-ui-popover 2.90', () => {
     expect(fresh.isObserving()).toBe(false);
     document.dispatchEvent(new Event('DOMContentLoaded'));
     expect(fresh.isObserving()).toBe(true);
+    fresh.disconnectMenuState();
+  });
+
+  it('ZQI-L1: a focused control that moves into a closed (hidden) panel hands the focus to the «more» toggle', async () => {
+    const button = document.getElementById('timer')!;
+    button.focus();
+    // Below the breakpoint the closed panel is not rendered: the browser blurs the control.
+    button.checkVisibility = () => false;
+    timer.setAttribute('data-nowo-ui-overflow', '1');
+    await flush();
+    expect(timer.parentElement).toBe(panel);
+    expect(document.activeElement).toBe(document.getElementById('toggle'));
+  });
+
+  it('ZQI-L1: the focus stays on the control when the closed panel is rendered inline (above the breakpoint)', async () => {
+    const button = document.getElementById('timer')!;
+    button.focus();
+    button.checkVisibility = () => true;
+    timer.setAttribute('data-nowo-ui-overflow', '1');
+    await flush();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('ZQI-L1: without checkVisibility(), a focus lost to <body> goes to the toggle', async () => {
+    const button = document.getElementById('timer')!;
+    button.focus();
+    (button as unknown as { checkVisibility?: unknown }).checkVisibility = undefined;
+    vi.spyOn(button, 'focus').mockImplementation(() => undefined);
+    vi.spyOn(panel, 'insertBefore').mockImplementation(function (this: HTMLElement, node, ref) {
+      (document.activeElement as HTMLElement | null)?.blur();
+      return Node.prototype.insertBefore.call(this, node, ref) as never;
+    });
+    timer.setAttribute('data-nowo-ui-overflow', '1');
+    await flush();
+    expect(document.activeElement).toBe(document.getElementById('toggle'));
+  });
+
+  it('ZQI-L1: an open panel keeps the focus on the moved control', async () => {
+    toggle(panel, 'open');
+    const button = document.getElementById('timer')!;
+    button.focus();
+    button.checkVisibility = () => false;
+    timer.setAttribute('data-nowo-ui-overflow', '1');
+    await flush();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('ZQI-L2: re-syncs the hidden label when badge nodes are replaced, inserted or removed', async () => {
+    const label = document.getElementById('label')!;
+    // A Turbo Stream `replace` of the badge.
+    const fresh = document.createElement('span');
+    fresh.id = 'bell';
+    fresh.setAttribute('data-nowo-ui-badge', '5');
+    document.getElementById('bell')!.replaceWith(fresh);
+    await flush();
+    expect(label.textContent).toBe(', New items');
+
+    // innerHTML of an item: the badge goes away.
+    document.querySelector('[data-nowo-ui-header-item="theme"]')!.innerHTML = '<button type="button" id="theme">Th</button>';
+    await flush();
+    expect(label.textContent).toBe('');
+
+    // A badge appended into a nested element of the menu.
+    document.querySelector('[data-nowo-ui-header-item="theme"]')!.insertAdjacentHTML('beforeend', '<span><i data-nowo-ui-badge="1"></i></span>');
+    await flush();
+    expect(label.textContent).toBe(', New items');
+  });
+
+  it('ZQI-L2: syncs an auto menu inserted whole (Turbo Stream replace of the menu) and ignores other child lists', async () => {
+    const label = document.getElementById('label')!;
+    label.textContent = 'stale';
+    const outside = document.createElement('div');
+    outside.innerHTML = '<p data-nowo-ui-badge="3">elsewhere</p>';
+    document.body.append(outside);
+    await flush();
+    // Not inside an auto menu: the stale text stays.
+    expect(label.textContent).toBe('stale');
+
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = '<div data-nowo-ui-menu data-nowo-ui-menu-badge="auto" id="m2"><button data-nowo-ui-popover-trigger>M<span id="l2" data-nowo-ui-menu-badge-label="New"></span></button><div><i data-nowo-ui-badge="2"></i></div></div>';
+    document.body.append(wrapper);
+    const direct = document.createElement('div');
+    direct.setAttribute('data-nowo-ui-menu-badge', 'auto');
+    direct.innerHTML = '<button data-nowo-ui-popover-trigger>D<span id="l3" data-nowo-ui-menu-badge-label="New"></span></button><i data-nowo-ui-badge="1"></i>';
+    document.body.append(direct);
+    document.body.append(document.createTextNode('text node'));
+    await flush();
+    expect(document.getElementById('l2')!.textContent).toBe(', New');
+    expect(document.getElementById('l3')!.textContent).toBe(', New');
+    expect(label.textContent).toBe('stale');
+  });
+
+  it('ZQI-L2: a text change inside a non-element target is ignored', async () => {
+    const label = document.getElementById('label')!;
+    label.textContent = 'stale';
+    const text = document.createTextNode('a');
+    document.getElementById('theme')!.append(text);
+    await flush();
+    label.textContent = 'stale';
+    text.data = 'b';
+    await flush();
+    expect(label.textContent).toBe('stale');
+  });
+
+  it('ZQI-N1: closes a «more» panel left open when the window widens past its breakpoint, keeping the focus', () => {
+    toggle(panel, 'open');
+    const theme = document.getElementById('theme')!;
+    theme.focus();
+    vi.spyOn(theme, 'focus');
+    panel.showPopover = vi.fn();
+    (panel.hidePopover as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      document.getElementById('toggle')!.focus();
+    });
+    // Another preset never closes this one.
+    mod.closeWidenedPanels('tablet');
+    expect(mod.isOpen(panel)).toBe(true);
+
+    mod.closeWidenedPanels('phone');
+    expect(mod.isOpen(panel)).toBe(false);
+    expect(panel.hidePopover).toHaveBeenCalled();
+    expect(document.activeElement).toBe(theme);
+  });
+
+  it('ZQI-N1: hides a panel the browser shows on its own and leaves a closed one alone', () => {
+    panel.showPopover = vi.fn();
+    const matches = panel.matches.bind(panel);
+    let shown = true;
+    panel.matches = ((selector: string) => (selector === ':popover-open' ? shown : matches(selector))) as typeof panel.matches;
+    document.getElementById('search')!.focus();
+    mod.closeWidenedPanels('phone');
+    expect(panel.hidePopover).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.getElementById('search'));
+    shown = false;
+    mod.closeWidenedPanels('phone');
+    expect(panel.hidePopover).toHaveBeenCalledTimes(1);
+  });
+
+  it('ZQI-N1: watches one media query per preset and closes on a match only', async () => {
+    vi.resetModules();
+    const listeners = new Map<string, (event: { matches: boolean }) => void>();
+    vi.stubGlobal('matchMedia', (query: string) => ({ addEventListener: (_type: string, cb: (event: { matches: boolean }) => void) => listeners.set(query, cb) }));
+    const fresh = await import('./nowo-ui-popover');
+    fresh.disconnectMenuState();
+    fresh.observeMenuState();
+    expect([...listeners.keys()]).toEqual(['(width > 40rem)', '(width > 48rem)', '(width > 64rem)']);
+    panel.showPopover = vi.fn();
+    const matches = panel.matches.bind(panel);
+    panel.matches = ((selector: string) => (selector === ':popover-open' ? true : matches(selector))) as typeof panel.matches;
+    listeners.get('(width > 40rem)')!({ matches: false });
+    expect(panel.hidePopover).not.toHaveBeenCalled();
+    listeners.get('(width > 40rem)')!({ matches: true });
+    expect(panel.hidePopover).toHaveBeenCalledTimes(1);
+    fresh.disconnectMenuState();
+  });
+
+  it('does not watch breakpoints without matchMedia', async () => {
+    vi.resetModules();
+    vi.stubGlobal('matchMedia', undefined);
+    const fresh = await import('./nowo-ui-popover');
+    expect(() => fresh.observeMenuState()).not.toThrow();
     fresh.disconnectMenuState();
   });
 

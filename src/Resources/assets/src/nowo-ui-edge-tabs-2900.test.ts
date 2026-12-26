@@ -95,4 +95,16 @@ describe('nowo-ui-edge-tabs header fallback (2.90)', () => {
     document.dispatchEvent(new Event('turbo:load'));
     expect(value()).toBe('64px');
   });
+
+  it('waits for DOMContentLoaded to track the header when it loads from <head> (ZQI-N5)', async () => {
+    vi.resetModules();
+    delete (window as unknown as Record<symbol, unknown>)[Symbol.for('nowo-ui.edge-tabs.bound')];
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
+    const fresh = await import('./nowo-ui-edge-tabs');
+    delete (document as unknown as { readyState?: string }).readyState;
+    expect(value()).toBe('');
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    expect(value()).toBe('56px');
+    fresh.untrackHeader();
+  });
 });
