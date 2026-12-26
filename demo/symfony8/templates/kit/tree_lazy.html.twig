@@ -1,0 +1,25 @@
+{#
+  UiKit 2.89 demo: the tree's lazy children, per-node drag and drop rules and the load error row (partial tree with
+  lazy_actions, js/nowo-ui-tree.js). Spaces load their folders and boards on expand; boards drop into folders or
+  spaces (pointer or Alt+arrows), never between spaces; "Archive" and "Imports" fail to load and show the Retry row.
+  The page only listens: the host would move the node and re-render.
+#}
+{% extends 'kit/_showcase.html.twig' %}
+{% set nowo_ui_document_title = 'Tree: lazy children and drop rules · UiKit 2.89' %}
+
+{% block body %}
+    <div id="main-content" data-testid="tree-lazy-demo">
+        <nav aria-label="Tasks">
+            {{ include(nowo_ui_partial('tree', 'DemoPlatformCatalogue'), {
+                label: 'Spaces',
+                attr: {id: 'demo-lazy-tree', 'data-testid': 'lazy-tree'},
+                lazy_actions: {default: 'kit/_tree_lazy_actions.html.twig', folder: 'kit/_tree_lazy_folder_actions.html.twig'},
+                nodes: nodes,
+            }) }}
+        </nav>
+    </div>
+{% endblock %}
+
+{% block nowo_ui_scripts %}
+    {{ include(nowo_ui_partial('scripts', 'DemoPlatformCatalogue'), {script_names: nowo_ui_script_names()|merge(['tree'])}) }}
+{% endblock %}

@@ -7431,6 +7431,31 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   outline: 2px dashed var(--nowo-ui-primary);
   outline-offset: -2px;
 }
+/* 2.89: the drop markers stay visible in forced colours; a busy node (setTreeNodeBusy) fades; the load error row */
+@media (forced-colors: active) {
+  .nowo-ui-tree__row[data-nowo-ui-tree-drop='before'] {
+    box-shadow: inset 0 0.125rem 0 Highlight;
+  }
+  .nowo-ui-tree__row[data-nowo-ui-tree-drop='after'] {
+    box-shadow: inset 0 -0.125rem 0 Highlight;
+  }
+  .nowo-ui-tree__row[data-nowo-ui-tree-drop='inside'] {
+    outline-color: Highlight;
+  }
+}
+[data-nowo-ui-tree-busy] > .nowo-ui-tree__row {
+  opacity: 0.6;
+}
+.nowo-ui-tree__retry {
+  color: var(--nowo-ui-text);
+  cursor: pointer;
+}
+.nowo-ui-tree__error-text {
+  color: var(--nowo-ui-danger-text, var(--nowo-ui-text));
+}
+.nowo-ui-tree__retry-label {
+  text-decoration: underline;
+}
 @media (prefers-reduced-motion: reduce) {
   .nowo-ui-tree__toggle::before {
     transition: none;

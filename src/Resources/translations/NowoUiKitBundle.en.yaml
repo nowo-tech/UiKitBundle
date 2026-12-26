@@ -367,3 +367,7 @@ demo_platform.flash_info: "Information"
 demo_platform.flash_warning: "Warning"
 demo_platform.flash_error: "Error"
 demo_platform.dismiss: "Dismiss"
+# 2.89: tree load error row (with action.retry) and refused moves
+tree.load_error: "Couldn’t load"
+tree.load_error_announce: "Couldn’t load the items of %label%."
+tree.move_unavailable: "Can’t move here."

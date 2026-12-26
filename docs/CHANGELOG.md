@@ -178,6 +178,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Tree: lazy node parity (2.89, Beacon spec 326).** JSON children of the `tree` partial accept the server node keys:
+  `icon`, `current`, `badge` + `badge_label` (text alternative), `item_attr` / `link_attr` (allow-list), `actions`
+  (a `lazy_actions` template key or `false`), `draggable`, `drop`, `drag_kind`; snake_case or camelCase keys
+  (camelCase wins); at most 500 rows; repeated ids are dropped. Labels stay text. See docs/USAGE.md "Tree: lazy
+  children, drop rules and load errors".
+- **Tree: per-node drag and drop rules.** `draggable` (default: the tree's `movable`), `drag_kind` and `drop`
+  (`inside`, `between`, `none`, a list, or a map keyed by the dragged node's kind) on server and lazy nodes; Twig
+  `nowo_ui_tree_drop()` / `nowo_ui_tree_drop_rules()` give the script's defaults. Pointer drops fall back to the nearest
+  allowed zone, auto-expand only where `inside` is allowed, and Alt+arrows follow the same rules (WCAG 2.5.7); a refused
+  keyboard move announces "Can't move here." `nowo-ui:tree:move` and `nowo-ui:tree:drop` gain `targetId`, `position`,
+  `parentId`, `index`, `kind` and `via` (BC supersets). The script never moves the DOM.
+- **Tree: load errors.** A failed children request (`http`, `network`, `timeout` after 15 s, `invalid`) emits the
+  cancellable `nowo-ui:tree:load-error` {id, url, status, reason, attempt} and, unless cancelled, adds a "Couldn't load ·
+  Retry" treeitem, announced politely without moving focus. Enter, Space, a click, or collapsing and expanding retries.
+  One request per group at a time.
+- **Tree: actions of lazy nodes.** Partial option `lazy_actions`: rendered once as `<template data-nowo-ui-tree-actions>`
+  and cloned per lazy node with `{id}`, `{href}`, `{label}` filled as text. Shift+F10 / ContextMenu move focus from a
+  treeitem into its actions and Escape back (`aria-keyshortcuts="Shift+F10"` on treeitems with actions); type-ahead is
+  suspended there. `actions: false` leaves a node's actions out (server nodes too).
+- **Tree: helpers** `setTreeNodeBusy()`, `reloadTreeChildren()`, `focusTreeNode()`, `setTreeFetcher(null)` (restores the
+  built-in loader), and exported `TreeLoadError`.
+- Translations `tree.load_error`, `tree.load_error_announce`, `tree.move_unavailable` in the 7 locales (`action.retry`
+  reused); the root of trees with lazy nodes or 2.89 drag keys prints them for the script.
+- Demo `/demo/tree-lazy` with Playwright and axe tests.
+
+### Changed
+
+- Lazy group ids get the tree id prefix, and group ids use an injective encoding of the node id (letters, digits and `-`
+  unchanged; any other byte `_XX`), the same on the server and in the script: `fav:board:1` and `fav-board-1` no longer
+  share an id. Ids with other characters (`_`, `:`, spaces…) get new group ids.
+- A lazy response that is not a JSON array is a load error (it was an empty success).
+- A failed load shows the Retry row (it failed silently).
+- In a tree that drags, links that do not drag get `draggable="false"`.
+- Only the first node carrying `current` gets `aria-current` and the tab stop.
+- Type-ahead matches the label only, not the badge.
+
+### Fixed
+
+- Lazy tree links and children URLs are limited to the page origin; other values become `#` (links) or are not
+  requested (children).
+- Two quick expands of a lazy node no longer add its children twice.
+
 ## [2.88.1] - 2026-12-18
 
 ### Fixed

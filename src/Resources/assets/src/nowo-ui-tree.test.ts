@@ -137,8 +137,9 @@ describe('nowo-ui-tree', () => {
     key(item('a1'), 'ArrowRight', { altKey: true });
     key(item('a1'), 'x', { altKey: true });
     expect(events.filter((e) => e.type === 'nowo-ui:tree:move').map((e) => e.detail)).toEqual([
-      { id: 'a1', direction: 'down' },
-      { id: 'a1', direction: 'in' },
+      // 2.89: BC superset — the target and the new place; a 2.24 movable tree still emits edge moves (null target).
+      { id: 'a1', direction: 'down', targetId: 'a2', position: 'after', parentId: 'a', index: 1, kind: null, via: 'keyboard' },
+      { id: 'a1', direction: 'in', targetId: null, position: null, parentId: null, index: null, kind: null, via: 'keyboard' },
     ]);
     tree.removeAttribute('data-nowo-ui-tree-movable');
     key(item('a1'), 'ArrowUp', { altKey: true });
@@ -169,7 +170,7 @@ describe('nowo-ui-tree', () => {
     drag('dragover', rowB, 38);
     expect(rowB.getAttribute('data-nowo-ui-tree-drop')).toBe('after');
     drag('drop', rowB, 38);
-    expect(events.find((e) => e.type === 'nowo-ui:tree:drop')?.detail).toEqual({ id: 'c', targetId: 'b', position: 'after' });
+    expect(events.find((e) => e.type === 'nowo-ui:tree:drop')?.detail).toEqual({ id: 'c', targetId: 'b', position: 'after', parentId: null, index: 2, kind: null, via: 'pointer' });
     expect(rowB.hasAttribute('data-nowo-ui-tree-drop')).toBe(false);
     // Onto its own child: refused.
     drag('dragstart', item('a'));

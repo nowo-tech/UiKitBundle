@@ -29,7 +29,7 @@ final class TreePartialTest extends TestCase
             ['id' => 'b', 'label' => 'Beta', 'href' => '/b'],
         ], ['movable' => true, 'attr' => ['id' => 'pages', 'data-testid' => 'pages']]);
 
-        self::assertStringContainsString('<ul class="nowo-ui-tree" id="pages" role="tree" aria-label="Pages" data-nowo-ui-tree data-nowo-ui-tree-movable data-testid="pages">', $html);
+        self::assertStringContainsString('<ul class="nowo-ui-tree" id="pages" role="tree" aria-label="Pages" data-nowo-ui-tree data-nowo-ui-tree-movable data-nowo-ui-tree-label-load-error="tree.load_error" data-nowo-ui-tree-label-load-error-announce="tree.load_error_announce" data-nowo-ui-tree-label-move-unavailable="tree.move_unavailable" data-nowo-ui-tree-label-retry="action.retry" data-testid="pages">', $html);
         self::assertStringContainsString('<li class="nowo-ui-tree__item" role="none" data-nowo-ui-tree-node="a">', $html);
         self::assertStringContainsString('href="/a" role="treeitem" data-nowo-ui-tree-item tabindex="-1" aria-level="1" aria-setsize="2" aria-posinset="1" aria-expanded="true" aria-owns="pages-a-group" draggable="true"', $html);
         self::assertStringContainsString('Alpha &lt;b&gt;', $html);
@@ -58,9 +58,10 @@ final class TreePartialTest extends TestCase
         $nodes = [['id' => 'a b/<c>', 'label' => 'A', 'href' => '/a', 'children' => [['id' => 'x', 'label' => 'X', 'href' => '/x']]]];
         $one = $this->render($nodes, ['attr' => ['id' => 'left']]);
         $two = $this->render($nodes, ['attr' => ['id' => 'right']]);
-        self::assertStringContainsString('aria-owns="left-a_b__c_-group"', $one);
-        self::assertStringContainsString('id="left-a_b__c_-group"', $one);
-        self::assertStringContainsString('aria-owns="right-a_b__c_-group"', $two);
+        // 2.89: injective encoding (TreeNodes::domKey(), the same as the script): every byte outside [A-Za-z0-9-] is _XX.
+        self::assertStringContainsString('aria-owns="left-a_20b_2F_3Cc_3E-group"', $one);
+        self::assertStringContainsString('id="left-a_20b_2F_3Cc_3E-group"', $one);
+        self::assertStringContainsString('aria-owns="right-a_20b_2F_3Cc_3E-group"', $two);
         // Without an id each tree gets a generated one.
         preg_match('/<ul class="nowo-ui-tree" id="([^"]+)"/', $this->render($nodes), $a);
         preg_match('/<ul class="nowo-ui-tree" id="([^"]+)"/', $this->render($nodes), $b);
@@ -92,6 +93,7 @@ final class TreePartialTest extends TestCase
         self::assertFalse(ThemeExtension::treeHasCurrent(['junk', ['children' => [['current' => false]]]]));
         self::assertTrue(ThemeExtension::treeHasCurrent([['children' => [['children' => [['current' => true]]]]]]));
         self::assertSame('t-1-group', ThemeExtension::treeGroupId('t', 1));
+        self::assertSame('t-fav_3Aboard_3A1-group', ThemeExtension::treeGroupId('t', 'fav:board:1'));
     }
 
     /**

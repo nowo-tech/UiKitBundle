@@ -20,13 +20,30 @@
     - leading_template (2.34): template included inside the link before the label with {node} (e.g. a check icon: node.icon
       is plain text). It is inside the link: no interactive content
     - attr: root attributes (no on*; attr.id is the tree id that prefixes the group ids), bundle
-  The current node's ancestors are always expanded (2.24), so the current item is visible and is the tab stop.
-  Lazy children (children_url) are built by the script from JSON: link_attr, item_attr and leading_template apply to
-  server-rendered nodes only.
+    - lazy_actions (2.89): template (or map key => template) of the actions of lazy (JSON) nodes. Rendered once into
+      <template data-nowo-ui-tree-actions="key"> (a string is the key `default`) with node = {id: '{id}', href: '{href}',
+      label: '{label}', lazy: true}; the script clones it per lazy node and fills the placeholders as text (encoded and
+      origin-checked in URL attributes). Use only node.id, node.href, node.label and node.lazy in it.
+  2.89 node keys (server and JSON nodes): draggable (bool, default: movable), drag_kind (letters, digits, _ and -),
+    drop (inside|between|none, a list of them, or a map keyed by the dragged node's drag_kind, `*` any kind; see
+    nowo_ui_tree_drop()), badge_label (text alternative of the badge), actions (false: no actions for this node).
+  The current node's ancestors are always expanded (2.24), so the current item is visible and is the tab stop. 2.89:
+  only the first node (document order) that carries `current` is the current page; send it on the canonical node only.
+  Lazy children (children_url) are built by the script from JSON (docs/USAGE.md "Tree: lazy children"): leading_template
+  applies to server-rendered nodes only. Trees with lazy or 2.89 drag nodes print the script's labels on the root.
 #}
 {% set _b = bundle|default(null) %}
 {# 2.24: every group id is prefixed with the tree id (attr.id, or a generated one) — unique across trees on a page #}
 {% set _tree_id = (attr|default({})).id ?? ('nowo-ui-tree-' ~ random(100000000, 999999999)) %}
-<ul class="{{ nowo_ui_class('tree', _b) }}{{ (attr.class ?? false) ? ' ' ~ attr.class }}" id="{{ _tree_id }}" role="tree" aria-label="{{ label|nowo_ui_trans }}" data-nowo-ui-tree{% if movable|default(false) %} data-nowo-ui-tree-movable{% endif %}{{ nowo_ui_attrs('tree', _b) }}{{ nowo_ui_html_attrs((attr|default({}))|filter((v, k) => k not in ['id', 'class'])) }}>
-    {{ include('@NowoUiKitBundle/partials/_tree_items.html.twig', {tree_id: _tree_id, nodes: nodes, level: 1, tab_first: not nowo_ui_tree_has_current(nodes), actions_template: actions_template|default(null), leading_template: leading_template|default(null), movable: movable|default(false), bundle: _b}, false) }}
+{# 2.89: one pass over the nodes (lazy children, drag keys, current count) and the canonical current node #}
+{% set _features = nowo_ui_tree_features(nodes) %}
+{% set _current_path = nowo_ui_tree_current_path(nodes) %}
+{% set _lazy_actions = lazy_actions|default(null) %}
+{% set _lazy_actions = _lazy_actions is iterable ? _lazy_actions : (_lazy_actions ? {default: _lazy_actions} : {}) %}
+{% set _dnd = movable|default(false) or _features.draggable %}
+{% set _labels = _features.lazy or _features.dnd_keys or _lazy_actions is not empty %}
+{% set _debug = app is defined and app.debug|default(false) and (_labels or _features.currents > 1) %}
+<ul class="{{ nowo_ui_class('tree', _b) }}{{ (attr.class ?? false) ? ' ' ~ attr.class }}" id="{{ _tree_id }}" role="tree" aria-label="{{ label|nowo_ui_trans }}" data-nowo-ui-tree{% if movable|default(false) %} data-nowo-ui-tree-movable{% endif %}{% if _labels %} data-nowo-ui-tree-label-load-error="{{ 'tree.load_error'|trans({}, 'NowoUiKitBundle') }}" data-nowo-ui-tree-label-load-error-announce="{{ 'tree.load_error_announce'|trans({}, 'NowoUiKitBundle') }}" data-nowo-ui-tree-label-move-unavailable="{{ 'tree.move_unavailable'|trans({}, 'NowoUiKitBundle') }}" data-nowo-ui-tree-label-retry="{{ 'action.retry'|trans({}, 'NowoUiKitBundle') }}"{% endif %}{% if _debug %} data-nowo-ui-tree-debug{% endif %}{{ nowo_ui_attrs('tree', _b) }}{{ nowo_ui_html_attrs((attr|default({}))|filter((v, k) => k not in ['id', 'class'])) }}>
+    {{ include('@NowoUiKitBundle/partials/_tree_items.html.twig', {tree_id: _tree_id, nodes: nodes, level: 1, tab_first: _current_path is null, actions_template: actions_template|default(null), leading_template: leading_template|default(null), movable: movable|default(false), bundle: _b, path_prefix: '', current_path: _current_path, dnd: _dnd, debug: _debug}, false) }}
+{% for _key, _template in _lazy_actions %}<template data-nowo-ui-tree-actions="{{ _key }}">{{ include(_template, {node: {id: '{id}', href: '{href}', label: '{label}', lazy: true}}, false) }}</template>{% endfor %}
 </ul>

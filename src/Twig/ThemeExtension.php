@@ -35,6 +35,7 @@ use Nowo\UiKitBundle\View\ListPage;
 use Nowo\UiKitBundle\View\PageHeader;
 use Nowo\UiKitBundle\View\PageStatus;
 use Nowo\UiKitBundle\View\SafeAttributes;
+use Nowo\UiKitBundle\View\TreeNodes;
 use Nowo\UiKitBundle\View\ViewList;
 use Stringable;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -199,6 +200,13 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('nowo_ui_progress_amount', self::progressAmount(...)),
             new TwigFunction('nowo_ui_tree_has_current', self::treeHasCurrent(...)),
             new TwigFunction('nowo_ui_tree_group_id', self::treeGroupId(...)),
+            // 2.89: the tree's lazy children, per-node drag and drop and the canonical current node (pure, static).
+            new TwigFunction('nowo_ui_tree_dom_id', TreeNodes::domId(...)),
+            new TwigFunction('nowo_ui_tree_drop', TreeNodes::drop(...)),
+            new TwigFunction('nowo_ui_tree_drop_rules', TreeNodes::dropRules(...)),
+            new TwigFunction('nowo_ui_tree_kind', TreeNodes::kind(...)),
+            new TwigFunction('nowo_ui_tree_features', TreeNodes::features(...)),
+            new TwigFunction('nowo_ui_tree_current_path', TreeNodes::currentPath(...)),
             new TwigFunction('nowo_ui_theme_tokens', $this->tokens(...), ['is_safe' => ['html']]),
             new TwigFunction('nowo_ui_theme_css', $this->theme->tokensCss(...)),
             new TwigFunction('nowo_ui_tokens', $this->allTokens(...), ['is_safe' => ['html'], 'needs_environment' => true]),
@@ -490,11 +498,13 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
 
     /**
      * Id of a node's child group in a `tree` (2.24): unique per tree (the tree id prefixes it, so two trees with the same
-     * node ids on one page never share an aria-owns target), with anything outside `[A-Za-z0-9_-]` replaced.
+     * node ids on one page never share an aria-owns target). 2.89: the node id is encoded injectively
+     * ({@see TreeNodes::domKey()}, the same encoding as the script), so `a:b` and `a-b` no longer share a group id; ids
+     * made of letters, digits and `-` keep their 2.88 group id.
      */
     public static function treeGroupId(string $treeId, string|int $nodeId): string
     {
-        return $treeId.'-'.preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $nodeId).'-group';
+        return TreeNodes::domId($treeId, $nodeId, 'group');
     }
 
     /**
