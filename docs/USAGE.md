@@ -3560,6 +3560,11 @@ Template rules:
 - The template is parsed by the browser before the script fills it: an `<img src="/x/{id}.png">` in it requests
   `/x/{id}.png` once, unfilled. Put images in CSS or use a placeholder-free `src`.
 
+**Known limitation (axe `aria-required-children`):** row actions (`actions_template` since 2.33, `lazy_actions` since
+2.89) sit in the row next to the treeitem, not inside it, so axe's `aria-required-children` rule reports any tree that
+has row actions (static or lazy). Keyboard access works: Shift+F10 or the ContextMenu key on a treeitem enters its
+actions and Escape returns, and the controls stay out of the Tab order. A structural fix is planned for a later minor.
+
 
 ### DOM ids and repeated nodes
 
