@@ -367,3 +367,7 @@ demo_platform.flash_info: "Information"
 demo_platform.flash_warning: "Avertissement"
 demo_platform.flash_error: "Erreur"
 demo_platform.dismiss: "Fermer"
+# 2.89: tree load error row (with action.retry) and refused moves
+tree.load_error: "Échec du chargement"
+tree.load_error_announce: "Impossible de charger les éléments de %label%."
+tree.move_unavailable: "Impossible de déplacer ici."

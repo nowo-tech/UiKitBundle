@@ -367,3 +367,7 @@ demo_platform.flash_info: "Informatie"
 demo_platform.flash_warning: "Waarschuwing"
 demo_platform.flash_error: "Fout"
 demo_platform.dismiss: "Sluiten"
+# 2.89: tree load error row (with action.retry) and refused moves
+tree.load_error: "Laden mislukt"
+tree.load_error_announce: "De items van %label% konden niet worden geladen."
+tree.move_unavailable: "Kan hier niet worden verplaatst."

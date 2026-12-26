@@ -18,7 +18,9 @@ use PHPUnit\Framework\TestCase;
  * whitespace normalisation. The `inherited` scenarios include a partial with the parent context, the way a host page
  * does without `only`: a lone `value` in scope (a form block) must not turn an indeterminate meter determinate. The
  * `*_schemes` scenarios hold the 2.34 href checks of `tree` and `back_link` to values that do not run script: every
- * scheme a host could link to prints exactly as in 2.33.1.
+ * scheme a host could link to prints exactly as in 2.33.1. 2.89 (Q-UT-3, owner-approved): the two tree fixtures hold a
+ * lazy node, so their root gained the four label attributes of the script (load error, announcement, refused move,
+ * retry); nothing else changed. Tree289BcTest holds a `movable` tree without lazy nodes to its 2.88 bytes.
  */
 final class SmallOptions234BcTest extends TestCase
 {

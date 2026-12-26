@@ -74,6 +74,7 @@
   - [Owning page parameters: map, defaults, resolver (2.74)](#owning-page-parameters-map-defaults-resolver-274)
   - [Owning page chosen by record: `pages` (2.82)](#owning-page-chosen-by-record-pages-282)
 - [Small element options (2.34)](#small-element-options-234)
+- [Tree: lazy children, drop rules and load errors (2.89)](#tree-lazy-children-drop-rules-and-load-errors-289)
 - [Focusable scroll regions (2.28)](#focusable-scroll-regions-228)
 - [Dialog back button](#dialog-back-button)
 - [Emoji picker](#emoji-picker)
@@ -3427,8 +3428,9 @@ as one block under the cards.
 
 **Tree nodes.** `node.link_attr` and `node.item_attr` reach the link and the `li`; the treeview's own attributes (`href`,
 `role`, `tabindex`, `aria-level`…) stay. `leading_template` is included inside the link, before the label, with `{node}`:
-markup such as a check icon, nothing interactive. Lazy children (`children_url`) are built by the script from JSON, so
-these three apply to server-rendered nodes only.
+markup such as a check icon, nothing interactive. Lazy children (`children_url`) are built by the script from JSON:
+`leading_template` applies to server-rendered nodes only; 2.89 lazy nodes take `link_attr` / `item_attr` through a
+stricter allow-list ([Tree: lazy children](#tree-lazy-children-drop-rules-and-load-errors-289)).
 
 **Dialog.** `header_attr`, `footer_attr`, and `back_href` + `back_label` (default `action.back`): an arrow before the title,
 slot `dialog_back`. It is a link to a URL and leaves the dialog: it does not load an earlier step of a remote form dialog
@@ -3439,6 +3441,138 @@ height at that edge, the whole screen on a phone. It does not forward the other 
 **Progress.** `value` + `max` next to `percent` (`percent` wins); `max` <= 0 or a missing one stays indeterminate. The text
 shows the rounded percentage: pass `show_value: false` if a script updates the meter, because the text does not follow it.
 `label_visible: false` hides the label visually and keeps it as the accessible name. `meter_attr` reaches the `<progress>`.
+
+## Tree: lazy children, drop rules and load errors (2.89)
+
+The `tree` partial and `js/nowo-ui-tree.js` (an opt-in runtime: add `tree` to `script_names`). Lazy nodes now have the
+same keys as server-rendered ones, each node says whether it drags and what may be dropped on it, and a failed load
+shows a Retry row. The script never moves the DOM: the host moves the node on the server and re-renders (or reloads
+the group with `reloadTreeChildren()`).
+
+### Lazy children
+
+A node with `has_children: true`, no `children` and a `children_url` is filled on its first expand: one `GET` with
+`Accept: application/json`, same-origin credentials and a 15 s timeout. The body is a JSON **array** of at most 500
+rows (the rest is ignored). Keys are accepted in snake_case or camelCase; camelCase wins when both are present.
+
+| Key | Required | Notes |
+| --- | --- | --- |
+| `id` | yes | 1–200 characters (a number is read as text). A row whose id is already in the tree is dropped. |
+| `label` | yes | 1–500 characters, rendered as text (`textContent`): markup is shown, never parsed. |
+| `href` | yes | Same-origin or relative; anything else (another origin, `javascript:`, `data:`, `mailto:`…) becomes `#`. |
+| `has_children`, `children_url` | | `children_url` must be same-origin, else the node has no loader. One level per request (no nested `children`). |
+| `icon`, `current` | | `icon` is text (an emoji). Only the first node of the tree that carries `current` gets `aria-current`. |
+| `badge`, `badge_label` | | `badge_label` is the text alternative read instead of the badge (e.g. "3 open tasks"). |
+| `item_attr`, `link_attr` | | Allow-list below. |
+| `actions` | | A `lazy_actions` template key, or `false` for none; absent uses `default`. |
+| `draggable`, `drop`, `drag_kind` | | [Drag and drop](#drag-and-drop-rules). |
+
+**Attribute allow-list** (`item_attr` on the `li`, `link_attr` on the treeitem link): `class` (word tokens),
+`lang`, `dir`, `translate`, and `data-*` attributes; on the link also `title`, `aria-description`, `hreflang`, `target`
+(`_blank` adds `rel="noopener"`) and `aria-label` — start it with the visible label (WCAG 2.5.3). Refused: `on*`,
+`style`, `id`, `href`, `src`, `role`, `tabindex`, the `aria-*` the tree owns, `data-nowo-ui-*`, Stimulus, Turbo, htmx
+and Bootstrap `data-*`, and `data-*` names that hold a URL (`…url`, `…href`, `…src`, `…path`…).
+
+An empty array keeps the node a parent with an empty group. There is no success event: listen to
+`nowo-ui:tree:toggle` if you need to know a group opened. While a request runs the group has `aria-busy="true"`; a
+second expand of the same group waits for the request already running.
+
+**The host authorises every `children_url`:** check the user may see the parent and every child, as for the page.
+
+### Load errors
+
+A failure emits the cancellable `nowo-ui:tree:load-error` on the tree root, with `detail` `{id, url, status, reason,
+attempt}`: `reason` is `http` (`status` is the HTTP status, a 404 included), `network`, `timeout` (15 s) or `invalid`
+(the body is not JSON or not an array, or the URL is not same-origin). Unless the event is cancelled, the group gets a
+"Couldn't load · Retry" row — a treeitem, reached with the arrows — and the failure is announced in the tree's polite
+live region; focus does not move. Enter, Space or a click on the row retries, and so does collapsing and expanding the
+node. There is no automatic retry.
+
+The texts come from `tree.load_error`, `tree.load_error_announce` (`%label%` is the node's label) and `action.retry`;
+the partial prints them on the root of trees that have lazy nodes or use the 2.89 drag keys.
+
+### Drag and drop rules
+
+- `draggable` (bool): whether the node can be picked up; the default is the tree's `movable`. A tree that drags prints
+  `draggable="true"` or `"false"` on every link (a link drags natively otherwise).
+- `drag_kind`: the node's kind (letters, digits, `_`, `-`), matched by the drop rules of other nodes.
+- `drop`: what may be dropped relative to this node — `inside` (becomes its last child), `between` (before or after it),
+  `none`, a list of them, or a map keyed by the dragged node's `drag_kind` (`*`: any kind, and nodes without one). A
+  kind missing from the map is refused. Absent: every zone (the 2.24 behaviour).
+
+```twig
+{{ include(nowo_ui_partial('tree'), {
+    label: 'Spaces',
+    attr: {id: 'task-tree'},
+    nodes: [
+        {id: 'space-1', label: 'Marketing', href: path('space', {id: 1}), drag_kind: 'space', draggable: false,
+         drop: {board: 'inside', folder: 'inside'}, has_children: true, children_url: path('tree_children', {id: 1})},
+    ],
+    lazy_actions: {default: 'tasks/_tree_board_actions.html.twig', folder: 'tasks/_tree_folder_actions.html.twig'},
+}) }}
+```
+
+With these rules a board drops into a folder or a space and between boards, never between spaces. A pointer drag
+shows the zone under the pointer; a zone the target refuses falls back to the nearest allowed one (or to no drop),
+and a collapsed parent opens after 600 ms only where `inside` is allowed. `nowo_ui_tree_drop(value)` gives the
+normalised rules (kind => zones) the script uses.
+
+**Keyboard (WCAG 2.5.7):** on a draggable treeitem, Alt+Up / Alt+Down move before the previous / after the next
+sibling, Alt+Right inside the previous sibling, Alt+Left after the parent — resolved against the same rules. An
+allowed move emits the cancellable `nowo-ui:tree:move`; a refused one emits nothing and announces "Can't move here."
+(`tree.move_unavailable`).
+
+| Event | `detail` |
+| --- | --- |
+| `nowo-ui:tree:move` (cancellable) | `{id, direction: up\|down\|in\|out, targetId, position: before\|after\|inside, parentId, index, kind, via: 'keyboard'}` |
+| `nowo-ui:tree:drop` | `{id, targetId, position, parentId, index, kind, via: 'pointer'}` |
+
+`parentId` is the new parent (`null` at the top level) and `index` the new position among its children, the moved node
+not counted (`null` when the target's children are not loaded yet). Both are BC supersets of the 2.24 details. A 2.24
+`movable` tree that uses none of these keys keeps its markup and behaviour: an Alt+arrow with no sibling or parent still
+emits `nowo-ui:tree:move`, with `targetId: null`. As soon as one node of the tree uses a 2.89 drag key — a lazy row with
+`draggable: false` is enough — the whole tree follows the 2.89 rules: such edge moves are refused and announced.
+
+Helpers exported by the script module: `setTreeNodeBusy(tree, id, busy)` (`aria-busy` while the host saves),
+`reloadTreeChildren(tree, id)` (empty a lazy group and load it again), `focusTreeNode(tree, id)` (focus a node after a
+re-render, expanding its ancestors), `announceTree(tree, text)`.
+
+### Actions of lazy nodes
+
+`lazy_actions` (a template, or a map key => template) is rendered once into `<template data-nowo-ui-tree-actions>`
+inside the tree, with `node = {id: '{id}', href: '{href}', label: '{label}', lazy: true}`; use only those keys. The
+script clones it for each lazy node (filtered like a server fragment: no scripts, no `on*`) and fills the placeholders
+as text. In URL attributes they are URL-encoded (a leading `{href}` is the node's checked URL) and the result must be
+same-origin, else it is dropped (`href` becomes `#`). In `id` and id-reference attributes (`aria-controls`,
+`popovertarget`…) `{id}` becomes the tree id plus the encoded node id, so ids stay unique; an `id` without `{id}` is
+removed. Controls keep `tabindex="-1"`: the tree keeps one tab stop. Shift+F10 or the ContextMenu key on a treeitem
+moves focus into its actions (the treeitem gets `aria-keyshortcuts="Shift+F10"`), Escape brings focus back, and
+type-ahead is suspended while focus is in the actions. Server-rendered nodes keep `actions_template`; `actions: false`
+on a node leaves its actions out.
+
+Template rules:
+
+- Use only `{id}` in `id`, `name` and id-reference attributes (`for`, `aria-controls`, `aria-labelledby`, `popovertarget`…):
+  `{label}` and `{href}` are text and would give ids with spaces or repeated values.
+- In URL attributes (`href`, `src`, `action`, `formaction`, URL-like `data-*`, htmx `hx-get` / `hx-post`…, also with a
+  `data-` prefix) a placeholder that fills in as a dot segment (`.`, `..`, `%2e`) makes the attribute unsafe: `href`
+  becomes `#`, any other URL attribute is removed. Do not build URLs from labels; use `{id}`.
+- The template is parsed by the browser before the script fills it: an `<img src="/x/{id}.png">` in it requests
+  `/x/{id}.png` once, unfilled. Put images in CSS or use a placeholder-free `src`.
+
+**Known limitation (axe `aria-required-children`):** row actions (`actions_template` since 2.33, `lazy_actions` since
+2.89) sit in the row next to the treeitem, not inside it, so axe's `aria-required-children` rule reports any tree that
+has row actions (static or lazy). Keyboard access works: Shift+F10 or the ContextMenu key on a treeitem enters its
+actions and Escape returns, and the controls stay out of the Tab order. A structural fix is planned for a later minor.
+
+
+### DOM ids and repeated nodes
+
+Group (and lazy label) ids are the tree id plus an injective encoding of the node id: letters, digits and `-` stay,
+every other byte becomes `_` and two hex digits. `fav:board:1`, `fav-board-1` and `fav_board_1` never collide, so a
+Favourites section may repeat a board under its own id. Send `current` on the canonical node only: when several nodes
+carry it, the first in document order is the current page and the rest are ignored (with a console warning when the
+host runs in debug mode).
 
 ## Focusable scroll regions (2.28)
 

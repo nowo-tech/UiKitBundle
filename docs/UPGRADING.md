@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.89.0](#to-2890)
 - [To 2.88.0](#to-2880)
 - [To 2.87.1](#to-2871)
 - [To 2.87.0](#to-2870)
@@ -194,6 +195,30 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.89.0
+
+From **2.88.1**. Minor; trees without lazy nodes and without the new keys render as before (a `movable` tree included).
+
+- **Lazy children.** Check what your `children_url` endpoints return: a body that is not a JSON array is now a load
+  error (it was an empty list), and a failed load shows a "Couldn't load · Retry" row (cancel
+  `nowo-ui:tree:load-error` to draw your own). Lazy `href` and `children_url` values must be same-origin or relative;
+  others become `#` or are not requested. Rows can now carry the server keys (`icon`, `current`, `badge_label`,
+  `item_attr`, `link_attr`, `actions`, `draggable`, `drop`, `drag_kind`), in snake_case or camelCase. Authorise every
+  `children_url` on the server like the page itself.
+- **Markup of lazy trees.** The tree root gains four `data-nowo-ui-tree-label-*` attributes (the script's translated
+  texts) when the tree has lazy nodes or uses the new drag keys; refresh HTML snapshots of such trees once.
+- **Group ids.** Group ids encode the node id injectively: ids made of letters, digits and `-` keep their ids; ids with
+  any other character (`_`, `:`, `/`, spaces…) get new ones (`a_b` → `a_5Fb`). Update CSS, tests or scripts that
+  hard-code such ids (prefer `aria-owns` of the treeitem). Lazy group ids now start with the tree id.
+- **Drag and drop.** `movable` keeps working. To restrict moves, give nodes `draggable`, `drag_kind` and `drop` (see
+  docs/USAGE.md); the move and drop events carry `targetId`, `position`, `parentId`, `index`, `kind` and `via` in
+  addition to the old keys. Keep moving nodes on the server and re-rendering: the kit never moves the DOM. Use
+  `focusTreeNode()` to put focus back on the moved node and `reloadTreeChildren()` to refresh a lazy group.
+- **Lazy actions.** Pass `lazy_actions` (a template, or a map key => template) to give lazy nodes actions; the template
+  sees only `node.id`, `node.href`, `node.label` and `node.lazy`. Give action controls `tabindex="-1"`.
+- **Current node.** Send `current` on one node; when several carry it, only the first is marked.
+- Rebuilding is not needed: `js/nowo-ui-tree.js` ships the changes. Load the `tree` runtime as before.
 
 ## To 2.88.0
 
