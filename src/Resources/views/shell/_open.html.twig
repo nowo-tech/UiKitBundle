@@ -16,6 +16,16 @@
   Options:
     - brand_html (trusted HTML) / brand (text): header brand (slot app_brand for the text)
     - header_end (HTML): header actions — global search, theme toggle, locale switcher, user menu…
+    - header_end_items (2.90): the header priority «more» menu — a list of {key, html, overflow?, overflowed?, label?},
+      printed after header_end (unchanged) and before the UiKit user menu. key: ^[a-z0-9-]{1,40}$, unique (hook
+      data-nowo-ui-header-item; a malformed item throws). html: trusted HTML, printed raw like header_end. overflow:
+      false (default, always in the row) | true (folds into the «more» panel below the breakpoint) | 'dynamic' (the host
+      flips data-nowo-ui-overflow="1|0" on the item; nowo-ui-popover.js moves that same element between the row end and
+      the panel start; overflowed: true = it starts in the panel). label (escaped; null = none): shown next to the
+      control in the panel. Order: row items, the «more» toggle, the panel (DOM order = visual order); the toggle is
+      printed only when an item may fold. See shell/_header_end_items.html.twig
+    - header_overflow_at (2.90): phone (default, up to 40rem) | narrow (up to 48rem) | tablet (up to 64rem) | never (no
+      folding: the items' HTML in the given order, the 2.88 header)
     - show_user_menu + name, email, initials, avatar_src, user_links, logout_href, logout_path, logout_csrf: the UiKit
       user menu at the end of the header (default: when name or initials are given); 2.26: avatar_src goes through the
       avatar URL policy (https:// or a same-origin /path; anything else shows the initials)
@@ -173,6 +183,9 @@
             {% if header_end is defined and header_end %}
                 {{ header_end|raw }}
             {% endif %}
+{% if (header_end_items ?? null) is not empty %}
+            {{ include('@NowoUiKitBundle/shell/_header_end_items.html.twig', {header_end_items: header_end_items, header_overflow_at: header_overflow_at ?? null, bundle: bundle}, false) }}
+{% endif %}
             {% if show_user_menu|default(name is defined or initials is defined) %}
                 {{ include('@NowoUiKitBundle/partials/_user_menu.html.twig', {
                     name: name|default(null),

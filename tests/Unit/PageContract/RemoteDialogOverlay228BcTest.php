@@ -38,11 +38,31 @@ final class RemoteDialogOverlay228BcTest extends TestCase
     {
         $file = \dirname(__DIR__, 2).'/Fixtures/bc-2.27/'.$name.'.html';
         self::assertFileExists($file);
-        $expected = (string) file_get_contents($file);
+        $expected = self::upgrade290($name, (string) file_get_contents($file));
         self::assertSame($expected, self::renders()[$name](), $name.' must render exactly as UiKit 2.27 printed it');
         foreach (self::variants()[$name] ?? [] as $variant => $render) {
             self::assertSame($expected, $render(), $name.' ('.$variant.') must render exactly as UiKit 2.27 printed it');
         }
+    }
+
+    /**
+     * 2.90 (Q-UH-6, owner-approved fix): a popover menu with free `content` is a disclosure — the root gains
+     * data-nowo-ui-menu-semantics="disclosure", the toggle loses aria-haspopup="menu" and controls its panel. Nothing else
+     * of the 2.27 bytes changes.
+     */
+    private static function upgrade290(string $name, string $html): string
+    {
+        if ('menu_content' !== $name) {
+            return $html;
+        }
+        $upgraded = str_replace(
+            ['data-nowo-ui-popover-menu id="free"', 'aria-haspopup="menu" aria-expanded="false" data-nowo-ui-popover-trigger'],
+            ['data-nowo-ui-popover-menu data-nowo-ui-menu-semantics="disclosure" id="free"', 'aria-expanded="false" aria-controls="free-panel" data-nowo-ui-popover-trigger'],
+            $html,
+        );
+        self::assertNotSame($html, $upgraded);
+
+        return $upgraded;
     }
 
     /**

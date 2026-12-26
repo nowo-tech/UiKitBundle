@@ -1,0 +1,89 @@
+{#
+  UiKit 2.90 demo: the header priority «more» menu (app_shell_open `header_end_items` + `header_overflow_at`). Six
+  controls: search and the avatar stay in the row; help, theme and language fold into the «more» panel below the
+  breakpoint (help carries a badge the toggle rolls up; language is a nested popover menu); the timer is dynamic
+  (js/header-more-demo.js flips it). Two edge tabs and their launcher sit under the header's real bottom edge.
+#}
+{% extends '@NowoUiKit/layout/document.html.twig' %}
+{% set bundle = 'DemoPlatformCatalogue' %}
+{% set nowo_ui_bundle = 'DemoPlatformCatalogue' %}
+{% set nowo_ui_document_title = 'Header «more» menu · UiKit 2.90' %}
+{% set nowo_ui_theme_boot = false %}
+
+{% block nowo_ui_head %}
+    <meta http-equiv="Content-Security-Policy" content="{{ csp }}">
+    {{ include('@NowoUiKitBundle/partials/_theme_boot.html.twig', {inline: true, nonce: app.request.attributes.get('csp_nonce')}, false) }}
+{% endblock %}
+
+{% block nowo_ui_styles %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/nowo-ui-demo-platform.css', 'nowo_ui_kit') }}">
+{% endblock %}
+
+{% block nowo_ui_body %}
+    {% set self = path('kit_header_more', {at: at}) %}
+    {% set icon_btn = nowo_ui_class('btn_secondary', 'DemoPlatformCatalogue') ~ ' ' ~ nowo_ui_class('btn_icon', 'DemoPlatformCatalogue') %}
+    <div data-testid="header-more-demo">
+        <a class="{{ nowo_ui_class('skip_link', 'DemoPlatformCatalogue') }}" href="#main-content">Skip to main content</a>
+        {% set brand_html %}<a class="nowo-ui-header__brand nowo-ui-lab-brand" href="{{ self }}" data-testid="brand"><span class="nowo-ui-lab-brand__switcher" aria-hidden="true"></span><span class="nowo-ui-lab-brand__name">Acme Sales</span></a>{% endset %}
+        {% set search_html %}<a class="{{ icon_btn }}" href="{{ self }}#search" aria-label="Search" title="Search" data-testid="control-search"><span class="nowo-ui-lab-glyph nowo-ui-lab-glyph--search" aria-hidden="true"></span></a>{% endset %}
+        {% set help_html %}<a class="{{ icon_btn }}" href="{{ self }}#help" aria-label="Help, 2 new articles" title="Help" data-testid="control-help"><span class="nowo-ui-lab-glyph nowo-ui-lab-glyph--help" aria-hidden="true"></span><span class="visually-hidden" data-nowo-ui-badge="2"></span></a>{% endset %}
+        {% set theme_html %}{{ include('@NowoUiKitBundle/partials/_theme_toggle.html.twig', {compact: true}) }}{% endset %}
+        {% set locale_html %}{{ include(nowo_ui_partial('menu', 'DemoPlatformCatalogue'), {
+            id: 'demo-locale',
+            label: 'EN',
+            popover: true,
+            items: [
+                {label: 'English', href: self ~ '#en', current: true},
+                {label: 'Español', href: self ~ '#es'},
+            ],
+            toggle_attr: {'data-testid': 'control-locale', 'aria-label': 'EN, change language'},
+            bundle: 'DemoPlatformCatalogue',
+        }, false) }}{% endset %}
+        {% set timer_html %}<button type="button" class="{{ nowo_ui_class('btn_secondary', 'DemoPlatformCatalogue') }}" data-testid="control-timer">Timer 00:12</button>{% endset %}
+        {% set user_html %}<a class="{{ icon_btn }}" href="{{ self }}#me" aria-label="Ada Lovelace" title="Ada Lovelace" data-testid="control-avatar">AL</a>{% endset %}
+        {{ include(nowo_ui_partial('app_shell_open', 'DemoPlatformCatalogue'), {
+            brand_html: brand_html,
+            header_end_items: [
+                {key: 'search', html: search_html},
+                {key: 'help', html: help_html, overflow: true, label: 'Help'},
+                {key: 'theme', html: theme_html, overflow: true, label: 'Theme'},
+                {key: 'locale', html: locale_html, overflow: true, label: 'Language'},
+                {key: 'timer', html: timer_html, overflow: 'dynamic', overflowed: timer_folded, label: 'Timer'},
+                {key: 'user', html: user_html},
+            ],
+            header_overflow_at: at,
+            aside_label: 'Sales',
+            aside_items: [
+                {label: 'Header «more» menu', href: self, current: true},
+                {label: 'Compact header', href: path('kit_compact_header')},
+                {label: 'App shell', href: path('kit_shell')},
+            ],
+            show_user_menu: false,
+            collapsed: true,
+        }) }}
+            <main id="main-content" tabindex="-1" class="nowo-ui-content" data-testid="header-more-main">
+                <section class="{{ nowo_ui_class('card', 'DemoPlatformCatalogue') }}" aria-labelledby="hm-title">
+                    <div class="{{ nowo_ui_class('card_body', 'DemoPlatformCatalogue') }}">
+                        <h1 id="hm-title" class="nowo-ui-lab-subtitle">Header «more» menu</h1>
+                        <p>Narrow the window: below the breakpoint help, theme and language fold into the «more» menu, which shows a dot while a folded control has news. Every control exists once.</p>
+                        <p class="nowo-ui-lab-switch" data-testid="presets">
+                            {% for preset in ['phone', 'narrow', 'tablet', 'never'] %}
+                                <a href="{{ path('kit_header_more', {at: preset}) }}"{% if preset == at %} aria-current="page"{% endif %}>{{ preset }}</a>
+                            {% endfor %}
+                        </p>
+                        <p><button type="button" class="{{ nowo_ui_class('btn_secondary', 'DemoPlatformCatalogue') }}" data-demo-fold-timer aria-pressed="{{ timer_folded ? 'true' : 'false' }}" data-testid="fold-timer">Fold the timer into «more»</button></p>
+                    </div>
+                </section>
+            </main>
+        {{ include('@NowoUiKitBundle/partials/_edge_tab.html.twig', {href: self ~ '#manual', testid: 'edge-manual'}, false) }}
+        {{ include('@NowoUiKitBundle/partials/_edge_tab.html.twig', {href: self ~ '#notes', label: 'Notes', icon: 'edit', slot: 1, new_tab: false, testid: 'edge-notes'}, false) }}
+        {{ include(nowo_ui_partial('edge_tabs_launcher', 'DemoPlatformCatalogue'), {testid: 'edge-launcher'}, false) }}
+        {{ include(nowo_ui_partial('app_shell_close', 'DemoPlatformCatalogue'), {footer_html: false}) }}
+    </div>
+{% endblock %}
+
+{% block nowo_ui_scripts %}
+    {{ include(nowo_ui_partial('scripts', 'DemoPlatformCatalogue'), {script_names: nowo_ui_script_names()|merge(['edge-tabs'])}) }}
+    <script src="{{ asset('js/header-more-demo.js') }}" defer></script>
+{% endblock %}

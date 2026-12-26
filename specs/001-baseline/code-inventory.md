@@ -301,7 +301,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/views/partials/_dialog.html.twig` | 2.1: generic native dialog (2.12 side-panel placement) | FR-DIALOG-001 |
 | `Resources/views/partials/_modal_shell.html.twig` | Generic modal shell (Bootstrap-JS compatible) | FR-PARTIAL-001, FR-JS-001 |
 | `Resources/views/partials/_open_modal_on_load.html.twig` | Open-modal-on-load JSON island | FR-OPENMODAL-001 |
-| `Resources/views/partials/_menu.html.twig` | 2.3: `<details>` menu / popover (2.21 `square`, `menu_items`) | FR-MENU-001, FR-HEADERACTIONS-001 |
+| `Resources/views/partials/_menu.html.twig` | 2.3: `<details>` menu / popover (2.21 `square`, `menu_items`; 2.90 disclosure `content` panels, `toggle_badge`, `panel_attr`) | FR-MENU-001, FR-HEADERACTIONS-001, FR-HEADERMORE-003, FR-HEADERMORE-004 |
 | `Resources/views/partials/_kebab.html.twig` | Kebab overflow menu (details-based, 2.4 popover; 2.58 separators, rows, `sheet`) | FR-MENU-001, FR-PARTIAL-001, FR-CTXMENU-ROW-001, FR-CTXMENU-SHEET-001 |
 
 ## Twig views — partials: page header, key figures and navigation
@@ -421,7 +421,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/assets/src/nowo-ui-open-modal.ts` | Open-modal-on-load IIFE | FR-OPENMODAL-001 |
 | `Resources/assets/src/nowo-ui-dialog.ts` | 2.1: generic native dialog runtime (backdrop close, focus return) | FR-DIALOG-001 |
 | `Resources/assets/src/nowo-ui-focus-return.ts` | 2.52.2: returns focus to the opener (or its menu toggle) when a dialog closes (WCAG 2.4.3) | FR-DIALOG-002 |
-| `Resources/assets/src/nowo-ui-popover.ts` | 2.4: popover menu placement and keyboard | FR-MENU-001 |
+| `Resources/assets/src/nowo-ui-popover.ts` | 2.4: popover menu placement and keyboard (2.90: `auto` badge label mirror, dynamic header items) | FR-MENU-001, FR-HEADERMORE-002, FR-HEADERMORE-004 |
 | `Resources/assets/src/nowo-ui-segmented.ts` | 2.4: segmented radio group synced to its checkbox | FR-SEGMENTED-001 |
 | `Resources/assets/src/nowo-ui-autosubmit.ts` | 2.6: `data-nowo-ui-autosubmit` submits on change | FR-AUTOSUBMIT-001 |
 | `Resources/assets/src/nowo-ui-error-retry-core.ts` | 2.6: error page self-reload countdown logic (2.23 `pathOnlyUrl()`) | FR-ERROR-002, FR-SEC-223 |
@@ -603,6 +603,9 @@ Produced by `pnpm run build` (`vite.config.ts`, one `VITE_ENTRY` per IIFE; `buil
 | `Shell/HeaderPresentation.php` | Header presentation enum (standard, compact, inline, no intro, no title, no header) | FR-HEADER-002 |
 | `Shell/HeaderPresentationResolver.php` | Resolves explicit option, request attribute or configured default | FR-HEADER-002 |
 | `Shell/SafeHref.php` | Scheme guard for host-supplied hrefs and image sources | FR-HEADER-003 |
+| `Shell/HeaderEndItems.php` | 2.90: `header_end_items` / `header_overflow_at` checked and laid out (row, toggle, panel) | FR-HEADERMORE-001, FR-HEADERMORE-002 |
+| `Resources/views/shell/_header_end_items.html.twig` | 2.90: header priority «more» menu (row items, kit menu toggle, overflow panel) | FR-HEADERMORE-001 |
+| `View/MenuBadge.php` | 2.90: `toggle_badge` of the `menu` partial (dot, count, short text, `auto`) | FR-HEADERMORE-004 |
 | `Shell/SidebarLayout.php` | Sidebar layout enum: `below-header` or `full-height` | FR-SIDEBARLAYOUT-001 |
 | `Shell/SidebarLayoutResolver.php` | Resolves the sidebar layout of the current request | FR-SIDEBARLAYOUT-001 |
 | `Shell/SidebarStyle.php` | Shell chrome style enum: `classic` or `inset` (2.52) | FR-SIDEBARSTYLE-001 |
@@ -636,7 +639,7 @@ Produced by `pnpm run build` (`vite.config.ts`, one `VITE_ENTRY` per IIFE; `buil
 | `Resources/assets/src/nowo-ui-tree.ts` | Opt-in keyboard and disclosure runtime of the tree | FR-TREE-001 |
 | `Resources/public/js/nowo-ui-tree.js` | Build output of `nowo-ui-tree.ts` | FR-BUILD-001, FR-TREE-001 |
 | `Resources/views/partials/_edge_tabs_launcher.html.twig` | One launcher tab that folds the page-edge tabs on phones | FR-EDGETAB-002 |
-| `Resources/assets/src/nowo-ui-edge-tabs.ts` | Opt-in script that opens and closes the fold | FR-EDGETAB-002 |
+| `Resources/assets/src/nowo-ui-edge-tabs.ts` | Opt-in script that opens and closes the fold (2.90: header `ResizeObserver` fallback) | FR-EDGETAB-002, FR-HEADERMORE-005 |
 | `Resources/public/js/nowo-ui-edge-tabs.js` | Build output of `nowo-ui-edge-tabs.ts` | FR-BUILD-001, FR-EDGETAB-002 |
 
 ## Shell focus mode (2.55)

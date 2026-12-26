@@ -672,7 +672,10 @@ Opt-in chrome ([USAGE.md — Host chrome](USAGE.md#host-chrome-117-opt-in)); not
 | `--nowo-ui-corner-tab-icon` | `0.875rem` | corner tab icons |
 | `--nowo-ui-corner-tab-accent` | `var(--nowo-ui-primary)` | corner tab text; border 35 % / background 10 % (hover 18 %) of it mixed with `--nowo-ui-border` / `--nowo-ui-surface` |
 | `--nowo-ui-border-width` | `1px` | corner and edge tab borders (also emitted by the appearance SPI) |
-| `--nowo-ui-edge-tab-top` | `calc(var(--nowo-ui-header-height, 3.5rem) + 0.75rem)` | `.nowo-ui-edge-tab__link` top of slot 0 |
+| `--nowo-ui-edge-tab-top` | the anchored value below | `.nowo-ui-edge-tab__link` top of slot 0 (and the launcher); a host value always wins (2.90, Q-UH-11) |
+| `--nowo-ui-edge-tab-anchor-top` *(2.90, internal)* | `max(0.75rem, calc(anchor(--nowo-ui-app-header bottom, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem))` where anchor positioning works, else `calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem)` | the default of `--nowo-ui-edge-tab-top`: just under the app header's real bottom edge (H-01) |
+| `--nowo-ui-header-block-end` *(2.90, set by the runtime)* | unset | bottom edge of the app header (px), set on `<html>` by the opt-in `edge-tabs` runtime from a `ResizeObserver` only where CSS anchor positioning is missing |
+| `--nowo-ui-app-header` *(2.90, anchor name)* | — | `anchor-name` of the shell header (`.nowo-ui-shell > .nowo-ui-header`) or of a host header with `data-nowo-ui-header-anchor`; not a custom property |
 | `--nowo-ui-edge-tab-width` | `2.25rem` | width of every edge tab and of the edge tabs launcher (2.45) |
 | `--nowo-ui-edge-tab-height` | `2.75rem` | height of every edge tab and of the launcher (2.45) |
 | `--nowo-ui-edge-tab-hover-width` | `2.6rem` | width on hover, tabs and launcher (2.45; the launcher widens like the tabs since 2.45) |
@@ -831,6 +834,9 @@ only set what they want to change.
 | `--nowo-ui-menu-z-index` *(2.3)* | `1050` | `menu` partial: stacking of the floating panel / popover |
 | `--nowo-ui-menu-min-width` *(2.3)* | `12rem` | `menu` partial: minimum panel width |
 | `--nowo-ui-menu-max-width` *(2.3)* | `22rem` | `menu` partial: maximum panel width (capped to the viewport) |
+| `--nowo-ui-menu-badge-bg` *(2.90)* | `var(--nowo-ui-danger-solid)` | `menu` partial `toggle_badge`: dot / badge background (forced colours: `Mark`) |
+| `--nowo-ui-menu-badge-fg` *(2.90)* | `var(--nowo-ui-danger-contrast)` | idem, count / text colour (forced colours: `CanvasText`) |
+| `--nowo-ui-menu-badge-size` *(2.90)* | `1.1rem` | idem, badge height (the dot is 55 % of it) |
 | `--nowo-ui-tabs-secondary-gap` | `0.35rem` | second tab level (slot `tabs_secondary`) |
 | `--nowo-ui-tab-pill-radius` | `999px` | idem, pill radius |
 | `--nowo-ui-tab-pill-hover-bg` | `var(--nowo-ui-surface-muted)` | idem, hover |

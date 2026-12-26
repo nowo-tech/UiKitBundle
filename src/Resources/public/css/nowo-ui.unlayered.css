@@ -1056,6 +1056,110 @@ a.nowo-ui-pagination__link:hover {
   gap: 0.5rem;
 }
 
+/* 2.90 (H-01): the app header is the anchor of the edge tabs and their launcher (CSS anchor positioning), so they
+   follow a wrapped or taller header. A host header outside the shell opts in with data-nowo-ui-header-anchor. */
+.nowo-ui-shell > .nowo-ui-header,
+[data-nowo-ui-header-anchor] {
+  anchor-name: --nowo-ui-app-header;
+}
+
+/* 2.90: header priority «more» menu (app_shell_open `header_end_items`, shell/_header_end_items.html.twig). One DOM
+   instance of every control: above the breakpoint (`header_overflow_at`: phone 40rem, narrow 48rem, tablet 64rem) the
+   menu root and its panel are `display: contents` (which beats the UA [popover] hiding) and the toggle is hidden, so
+   the folding items sit at the end of the row; below it the toggle shows and the panel is a normal popover. Custom
+   properties cannot drive @media, hence one fixed block per preset. */
+.nowo-ui-header-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* The item label: visually hidden in the row, shown in the open panel (aria-hidden: the control keeps its own name). */
+.nowo-ui-header-overflow__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.nowo-ui-header-overflow:popover-open {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.35rem !important;
+}
+
+.nowo-ui-header-overflow:popover-open > .nowo-ui-header-item {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.2rem 0.35rem;
+}
+
+.nowo-ui-header-overflow:popover-open .nowo-ui-header-overflow__label {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  color: var(--nowo-ui-text);
+  font-size: 0.875rem;
+}
+
+/* No item left in the panel (dynamic items all in the row): no toggle. */
+.nowo-ui-header-more:not(:has(> [data-nowo-ui-header-overflow] [data-nowo-ui-header-item])) > [data-nowo-ui-popover-trigger] {
+  display: none !important;
+}
+
+@media (width > 40rem) {
+  .nowo-ui-header-more--phone {
+    display: contents;
+  }
+
+  .nowo-ui-header-more--phone > [data-nowo-ui-popover-trigger] {
+    display: none !important;
+  }
+
+  .nowo-ui-header-more--phone > [data-nowo-ui-header-overflow]:not(:popover-open) {
+    display: contents;
+  }
+}
+
+@media (width > 48rem) {
+  .nowo-ui-header-more--narrow {
+    display: contents;
+  }
+
+  .nowo-ui-header-more--narrow > [data-nowo-ui-popover-trigger] {
+    display: none !important;
+  }
+
+  .nowo-ui-header-more--narrow > [data-nowo-ui-header-overflow]:not(:popover-open) {
+    display: contents;
+  }
+}
+
+@media (width > 64rem) {
+  .nowo-ui-header-more--tablet {
+    display: contents;
+  }
+
+  .nowo-ui-header-more--tablet > [data-nowo-ui-popover-trigger] {
+    display: none !important;
+  }
+
+  .nowo-ui-header-more--tablet > [data-nowo-ui-header-overflow]:not(:popover-open) {
+    display: contents;
+  }
+}
+
 .nowo-ui-main {
   grid-area: main;
   min-width: 0;
@@ -6243,7 +6347,7 @@ details:not([open]) > summary:not(.is-morph-ready) > .nowo-ui-disclosure-icon .n
 
 .nowo-ui-edge-tab__link {
   position: fixed;
-  top: calc(var(--nowo-ui-edge-tab-top, calc(var(--nowo-ui-header-height, 3.5rem) + 0.75rem)) + var(--nowo-ui-edge-tab-slot, 0) * var(--nowo-ui-edge-tab-step, calc(var(--nowo-ui-edge-tab-height, 2.75rem) + var(--nowo-ui-edge-tab-gap, 0.5rem))));
+  top: calc(var(--nowo-ui-edge-tab-top, var(--nowo-ui-edge-tab-anchor-top, calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem))) + var(--nowo-ui-edge-tab-slot, 0) * var(--nowo-ui-edge-tab-step, calc(var(--nowo-ui-edge-tab-height, 2.75rem) + var(--nowo-ui-edge-tab-gap, 0.5rem))));
   right: 0;
   z-index: var(--nowo-ui-edge-tab-z, 74);
   display: inline-flex;
@@ -6290,6 +6394,16 @@ details:not([open]) > summary:not(.is-morph-ready) > .nowo-ui-disclosure-icon .n
 
 .nowo-ui-edge-tab[data-nowo-ui-edge-tab-slot='7'] .nowo-ui-edge-tab__link {
   --nowo-ui-edge-tab-slot: 7;
+}
+
+/* 2.90 (H-01): below the app header's real bottom edge (anchor --nowo-ui-app-header), never above the viewport when the
+   header scrolls away; a host --nowo-ui-edge-tab-top still wins. Without anchor positioning the opt-in edge-tabs
+   runtime sets --nowo-ui-header-block-end on <html> from a ResizeObserver; without it the 2.89 formula applies. */
+@supports (top: anchor(bottom)) {
+  .nowo-ui-edge-tab__link,
+  .nowo-ui-edge-tabs-launcher {
+    --nowo-ui-edge-tab-anchor-top: max(0.75rem, calc(anchor(--nowo-ui-app-header bottom, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem));
+  }
 }
 
 .nowo-ui-edge-tab__link:hover {
@@ -7107,6 +7221,60 @@ th[data-sort-first='desc']:not([aria-sort]) .nowo-ui-sort__hint--desc {
 .nowo-ui-menu--popover > .nowo-ui-menu__toggle {
   cursor: pointer;
   font: inherit;
+}
+
+/* 2.90: the toggle's dot or badge (`menu` partial `toggle_badge`). Decorative (aria-hidden): the toggle's visually hidden
+   `toggle_badge_label` carries the meaning. Tokens --nowo-ui-menu-badge-bg / -fg / -size (danger scale by default). */
+[data-nowo-ui-menu] > :is(summary, [data-nowo-ui-popover-trigger]):has(> .nowo-ui-menu__badge) {
+  position: relative;
+}
+
+.nowo-ui-menu__badge {
+  position: absolute;
+  inset-block-start: -0.4rem;
+  inset-inline-end: -0.4rem;
+  box-sizing: border-box;
+  min-width: var(--nowo-ui-menu-badge-size, 1.1rem);
+  height: var(--nowo-ui-menu-badge-size, 1.1rem);
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--nowo-ui-menu-badge-bg, var(--nowo-ui-danger-solid));
+  color: var(--nowo-ui-menu-badge-fg, var(--nowo-ui-danger-contrast));
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: var(--nowo-ui-menu-badge-size, 1.1rem);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.nowo-ui-menu__badge--dot {
+  inset-block-start: 0.15rem;
+  inset-inline-end: 0.15rem;
+  min-width: 0;
+  width: calc(var(--nowo-ui-menu-badge-size, 1.1rem) * 0.55);
+  height: calc(var(--nowo-ui-menu-badge-size, 1.1rem) * 0.55);
+  padding: 0;
+  box-shadow: 0 0 0 2px var(--nowo-ui-surface);
+}
+
+/* toggle_badge 'auto': shown while the menu holds a [data-nowo-ui-badge] other than "0" or "" (counts the host updates
+   live); nowo-ui-popover.js mirrors the state into the hidden label. */
+.nowo-ui-menu__badge--auto {
+  display: none;
+}
+
+[data-nowo-ui-menu]:has([data-nowo-ui-badge]:not([data-nowo-ui-badge='0'], [data-nowo-ui-badge=''])) > :is(summary, [data-nowo-ui-popover-trigger]) > .nowo-ui-menu__badge--auto {
+  display: block;
+}
+
+@media (forced-colors: active) {
+  .nowo-ui-menu__badge {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Mark;
+    color: CanvasText;
+  }
 }
 
 .nowo-ui-kebab__summary[popovertarget] {
@@ -10581,7 +10749,7 @@ select.nowo-ui-pagination__select {
    `data-nowo-ui-edge-tab-pinned` never folds: folded, it keeps its own `top` (slot formula, not the open stacking). */
 .nowo-ui-edge-tabs-launcher {
   position: fixed;
-  top: var(--nowo-ui-edge-tab-top, calc(var(--nowo-ui-header-height, 3.5rem) + 0.75rem));
+  top: var(--nowo-ui-edge-tab-top, var(--nowo-ui-edge-tab-anchor-top, calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem)));
   right: 0;
   z-index: var(--nowo-ui-edge-tab-z, 74);
   display: none;
@@ -10677,7 +10845,7 @@ select.nowo-ui-pagination__select {
 }
 
 :root[data-nowo-ui-edge-tabs-ready][data-nowo-ui-edge-tabs-open]:has(.nowo-ui-edge-tabs-launcher[data-nowo-ui-edge-tabs-when='always']:not([hidden])) .nowo-ui-edge-tab__link, :root[data-nowo-ui-edge-tabs-ready][data-nowo-ui-edge-tabs-closing]:has(.nowo-ui-edge-tabs-launcher[data-nowo-ui-edge-tabs-when='always']:not([hidden])) .nowo-ui-edge-tab__link[data-nowo-ui-edge-tabs-folding] {
-  top: calc(var(--nowo-ui-edge-tab-top, calc(var(--nowo-ui-header-height, 3.5rem) + 0.75rem)) + (var(--nowo-ui-edge-tab-slot, 0) + 1) * var(--nowo-ui-edge-tab-step, calc(var(--nowo-ui-edge-tab-height, 2.75rem) + var(--nowo-ui-edge-tab-gap, 0.5rem))) + var(--nowo-ui-edge-tabs-launcher-gap, 0px));
+  top: calc(var(--nowo-ui-edge-tab-top, var(--nowo-ui-edge-tab-anchor-top, calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem))) + (var(--nowo-ui-edge-tab-slot, 0) + 1) * var(--nowo-ui-edge-tab-step, calc(var(--nowo-ui-edge-tab-height, 2.75rem) + var(--nowo-ui-edge-tab-gap, 0.5rem))) + var(--nowo-ui-edge-tabs-launcher-gap, 0px));
 }
 
 :root[data-nowo-ui-edge-tabs-ready][data-nowo-ui-edge-tabs-open]:has(.nowo-ui-edge-tabs-launcher[data-nowo-ui-edge-tabs-when='always']:not([hidden])) .nowo-ui-edge-tab__link:not([aria-expanded='true'], [data-nowo-ui-edge-tab-pinned]) {
@@ -10708,7 +10876,7 @@ select.nowo-ui-pagination__select {
   }
 
   :root[data-nowo-ui-edge-tabs-ready][data-nowo-ui-edge-tabs-open]:has(.nowo-ui-edge-tabs-launcher[data-nowo-ui-edge-tabs-when='phone']:not([hidden])) .nowo-ui-edge-tab__link, :root[data-nowo-ui-edge-tabs-ready][data-nowo-ui-edge-tabs-closing]:has(.nowo-ui-edge-tabs-launcher[data-nowo-ui-edge-tabs-when='phone']:not([hidden])) .nowo-ui-edge-tab__link[data-nowo-ui-edge-tabs-folding] {
-    top: calc(var(--nowo-ui-edge-tab-top, calc(var(--nowo-ui-header-height, 3.5rem) + 0.75rem)) + (var(--nowo-ui-edge-tab-slot, 0) + 1) * var(--nowo-ui-edge-tab-step, calc(var(--nowo-ui-edge-tab-height, 2.75rem) + var(--nowo-ui-edge-tab-gap, 0.5rem))) + var(--nowo-ui-edge-tabs-launcher-gap, 0px));
+    top: calc(var(--nowo-ui-edge-tab-top, var(--nowo-ui-edge-tab-anchor-top, calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem))) + (var(--nowo-ui-edge-tab-slot, 0) + 1) * var(--nowo-ui-edge-tab-step, calc(var(--nowo-ui-edge-tab-height, 2.75rem) + var(--nowo-ui-edge-tab-gap, 0.5rem))) + var(--nowo-ui-edge-tabs-launcher-gap, 0px));
   }
 
   :root[data-nowo-ui-edge-tabs-ready][data-nowo-ui-edge-tabs-open]:has(.nowo-ui-edge-tabs-launcher[data-nowo-ui-edge-tabs-when='phone']:not([hidden])) .nowo-ui-edge-tab__link:not([aria-expanded='true'], [data-nowo-ui-edge-tab-pinned]) {

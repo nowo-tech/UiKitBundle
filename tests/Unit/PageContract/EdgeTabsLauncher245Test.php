@@ -42,7 +42,7 @@ final class EdgeTabsLauncher245Test extends TestCase
                 self::assertStringContainsString('height: var(--nowo-ui-edge-tab-height, 2.75rem);', $rule, $file);
                 self::assertStringContainsString('font-size: var(--nowo-ui-edge-tab-icon, 1.15rem);', $rule, $file);
             }
-            self::assertStringContainsString('top: calc(var(--nowo-ui-edge-tab-top, calc(var(--nowo-ui-header-height, 3.5rem) + 0.75rem)) + var(--nowo-ui-edge-tab-slot, 0) * '.self::STEP.');', $tab, $file);
+            self::assertStringContainsString('top: calc(var(--nowo-ui-edge-tab-top, var(--nowo-ui-edge-tab-anchor-top, calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem))) + var(--nowo-ui-edge-tab-slot, 0) * '.self::STEP.');', $tab, $file);
             foreach (['.nowo-ui-edge-tab__link:hover', '.nowo-ui-edge-tabs-launcher:hover'] as $hover) {
                 self::assertStringContainsString('width: var(--nowo-ui-edge-tab-hover-width, 2.6rem);', $this->rule($css, $hover), $hover);
             }

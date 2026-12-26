@@ -30,6 +30,10 @@
  * snapshot (`turbo:before-cache`) ends a running fold first (KV-L1), a style read that throws ends the fold at once
  * (KV-I1), and a focused tab gives the focus to the launcher before it becomes aria-hidden (KV-I2).
  *
+ * 2.90 (H-01): the tabs and the launcher sit under the app header's real bottom edge through CSS anchor positioning
+ * (`anchor-name: --nowo-ui-app-header`). Where the browser lacks it, this runtime sets `--nowo-ui-header-block-end` on
+ * <html> from a ResizeObserver on the header (`trackHeader`), which the fallback formula reads.
+ *
  * Delegated listeners on the document; importing touches no DOM. Members are read through the prototypes.
  */
 
@@ -312,6 +316,47 @@ function onFocusOut(event: FocusEvent): void {
   }
 }
 
+/** 2.90: the header the edge tabs anchor to (the shell's, or a host header marked data-nowo-ui-header-anchor). */
+export const HEADER_ANCHOR = '.nowo-ui-shell > .nowo-ui-header, [data-nowo-ui-header-anchor]';
+export const HEADER_BLOCK_END = '--nowo-ui-header-block-end';
+
+/** Whether the browser resolves `anchor()` in inset properties (then the CSS needs no help). */
+export function anchorSupported(): boolean {
+  return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('top', 'anchor(bottom)');
+}
+
+let headerObserver: ResizeObserver | null = null;
+
+/** Stops the header fallback and removes its custom property. */
+export function untrackHeader(): void {
+  headerObserver?.disconnect();
+  headerObserver = null;
+  root().style.removeProperty(HEADER_BLOCK_END);
+}
+
+/**
+ * Fallback without anchor positioning: `--nowo-ui-header-block-end` on <html> = the header's bottom edge (px), kept in
+ * step by a ResizeObserver. Returns whether it tracks a header.
+ */
+export function trackHeader(): boolean {
+  untrackHeader();
+  if (anchorSupported() || typeof ResizeObserver === 'undefined') {
+    return false;
+  }
+  const header = queryAll(document, HEADER_ANCHOR)[0];
+  if (!header) {
+    return false;
+  }
+  const update = (): void => {
+    root().style.setProperty(HEADER_BLOCK_END, `${Math.max(0, Math.round(header.getBoundingClientRect().bottom))}px`);
+  };
+  headerObserver = new ResizeObserver(update);
+  headerObserver.observe(header);
+  update();
+
+  return true;
+}
+
 let bound = false;
 
 export function bindNowoUiEdgeTabs(): void {
@@ -329,6 +374,9 @@ export function bindNowoUiEdgeTabs(): void {
   if (typeof MutationObserver !== 'undefined') {
     new MutationObserver(onMutations).observe(root(), { subtree: true, attributes: true, attributeFilter: ['aria-expanded', PINNED] });
   }
+  // 2.90: the header fallback, again after a Turbo visit swapped the header.
+  trackHeader();
+  listen(document, 'turbo:load', trackHeader);
   root().setAttribute(READY, '');
 }
 

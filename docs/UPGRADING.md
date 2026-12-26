@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.90.0](#to-2900)
 - [To 2.89.0](#to-2890)
 - [To 2.88.0](#to-2880)
 - [To 2.87.1](#to-2871)
@@ -195,6 +196,29 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.90.0
+
+From **2.89.0**. Minor, no breaking change; pages that use none of the new options render as before, except popover
+menus with free `content` (below).
+
+- **Popover menus with free `content`.** The toggle no longer has `aria-haspopup="menu"`; it gets
+  `aria-controls="<panel id>"` and the root `data-nowo-ui-menu-semantics="disclosure"` (an accessibility fix, Q-UH-6).
+  Update HTML snapshots or selectors that expected `aria-haspopup` on such toggles. Menus with `items` are unchanged.
+- **Crowded headers.** Move the header controls from `header_end` to `header_end_items` and flag the secondary ones
+  `overflow: true` (with a `label` for icon-only controls) — see docs/USAGE.md "Header priority «more» menu". Each
+  control is rendered once: drop any duplicate mobile copies you kept. Give icon-only controls an accessible name that
+  contains the label (the label is `aria-hidden`). The toggle needs the `popover` runtime (loaded by default).
+- **Dynamic items.** For state-dependent controls (a running timer), use `overflow: 'dynamic'` and flip
+  `data-nowo-ui-overflow` on the item (`[data-nowo-ui-header-item="<key>"]`). Without `moveBefore()` (Safari) a move
+  disconnects and reconnects the Stimulus controllers inside: keep timer state in data attributes or a store, not in
+  the controller instance.
+- **Edge tabs.** They follow the header's real bottom edge. A host `--nowo-ui-edge-tab-top` still wins; remove it if you
+  only set it to clear a taller header. A host header outside the kit shell needs `data-nowo-ui-header-anchor`.
+- **Badges on menu toggles.** `toggle_badge` / `toggle_badge_label` on the `menu` partial; mark live counts inside a
+  menu with `data-nowo-ui-badge="<n>"` and use `toggle_badge: 'auto'`.
+- New translation key `menu.has_updates` (7 locales): override it in your own catalogue if needed.
+- Rebuilding is not needed: `js/nowo-ui-popover.js`, `js/nowo-ui-edge-tabs.js` and the stylesheets ship the changes.
 
 ## To 2.89.0
 
