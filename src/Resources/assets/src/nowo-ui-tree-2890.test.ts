@@ -404,6 +404,8 @@ describe('nowo-ui-tree 2.89', () => {
     };
 
     beforeEach(async () => {
+      // The dataTransfer stub is shared by the block: start every test (and every re-run of the file) clean.
+      data.setData.mockClear();
       await mod.setExpanded(item('s1'), true);
       events = [];
     });
