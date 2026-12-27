@@ -20,7 +20,8 @@ use PHPUnit\Framework\TestCase;
  * `*_schemes` scenarios hold the 2.34 href checks of `tree` and `back_link` to values that do not run script: every
  * scheme a host could link to prints exactly as in 2.33.1. 2.89 (Q-UT-3, owner-approved): the two tree fixtures hold a
  * lazy node, so their root gained the four label attributes of the script (load error, announcement, refused move,
- * retry); nothing else changed. Tree289BcTest holds a `movable` tree without lazy nodes to its 2.88 bytes.
+ * retry); nothing else changed. Tree289BcTest holds a `movable` tree without lazy nodes to its 2.88 bytes. 2.91: the
+ * comparison drops the two public tree hooks (TreeHooks291), the only bytes 2.91 adds.
  */
 final class SmallOptions234BcTest extends TestCase
 {
@@ -37,7 +38,8 @@ final class SmallOptions234BcTest extends TestCase
     #[DataProvider('scenarios')]
     public function testDefaultOutputIsByteIdentical(string $name): void
     {
-        self::assertSame((string) file_get_contents(self::fixtureDir().'/'.$name.'.html'), self::renders()[$name]());
+        // 2.91: without the two public tree hooks (TreeHooks291).
+        self::assertSame((string) file_get_contents(self::fixtureDir().'/'.$name.'.html'), TreeHooks291::strip(self::renders()[$name]()));
     }
 
     public static function fixtureDir(): string

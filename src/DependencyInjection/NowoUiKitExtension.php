@@ -391,6 +391,8 @@ final class NowoUiKitExtension extends Extension implements PrependExtensionInte
             ->setArgument('$baseStylesheet', $config['base_stylesheet'])
             // 2.88: optional host port, the per-request overflow mode of the tabs partial.
             ->setArgument('$tabsOverflowResolver', new Reference(TabsOverflowResolverInterface::class, ContainerInterface::NULL_ON_INVALID_REFERENCE))
+            // 2.91: nowo_ui_debug() (partials never read app.debug).
+            ->setArgument('$debug', $container->hasParameter('kernel.debug') ? '%kernel.debug%' : false)
             ->addTag('twig.extension');
 
         $this->registerRemoteDialog($container, $config);

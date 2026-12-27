@@ -67,7 +67,8 @@ final class AttrClassMerge2421Test extends TestCase
             file_put_contents($file, $html);
         }
 
-        self::assertSame(FilterStandard272::upgrade((string) file_get_contents($file), 'list_filters_submit' !== $name), $html);
+        // 2.91: without the two public tree hooks (TreeHooks291), byte-identical to 2.42.0.
+        self::assertSame(FilterStandard272::upgrade((string) file_get_contents($file), 'list_filters_submit' !== $name), TreeHooks291::strip($html));
     }
 
     #[DataProvider('scenarios')]

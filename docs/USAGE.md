@@ -1256,6 +1256,13 @@ fallback below. Where CSS anchor positioning is missing, the opt-in `edge-tabs` 
 `--nowo-ui-header-block-end` on `<html>` from a `ResizeObserver` on the header; without the runtime the 2.89 formula
 (`--nowo-ui-header-height` + 0.75rem) applies.
 
+**Your own header as the anchor (2.91).** Mark it with `data-nowo-ui-header-anchor` and drop any host rule that
+targets kit classes (`.nowo-ui-edge-tab__link`, `.nowo-ui-edge-tabs-launcher`) to move the tabs: set
+`--nowo-ui-edge-tab-top` on `:root` instead (it is inherited), and position host elements under the header (a drawer
+tab, a toolbar) with `top: calc(var(--nowo-ui-app-header-bottom) + …)`. `--nowo-ui-app-header-bottom` is a public,
+read-only token (inset properties only); the hooks and tokens are listed in
+[THEMING — App header anchor](THEMING.md#app-header-anchor).
+
 ### Page-edge tabs on phones (2.41)
 
 Up to five page-edge tabs (manual, notes, routes, listing customizer, preferences, tour) cover the right 30 px of the
@@ -3463,6 +3470,17 @@ The `tree` partial and `js/nowo-ui-tree.js` (an opt-in runtime: add `tree` to `s
 same keys as server-rendered ones, each node says whether it drags and what may be dropped on it, and a failed load
 shows a Retry row. The script never moves the DOM: the host moves the node on the server and re-renders (or reloads
 the group with `reloadTreeChildren()`).
+
+### Styling hooks (2.91)
+
+Every node label carries `data-nowo-ui-tree-label` and every badge `data-nowo-ui-tree-badge`, on server-rendered and
+lazy rows alike. They are public, semver-covered hooks; the tokens `--nowo-ui-tree-gap`, `--nowo-ui-tree-label-*` and
+`--nowo-ui-tree-badge-*` theme them without selectors ([THEMING — Tree label and badge](THEMING.md#tree-label-and-badge)).
+Do not select `.nowo-ui-tree__label` / `.nowo-ui-tree__badge`: those classes are internal.
+
+**Debug marker (2.91).** `data-nowo-ui-tree-debug` and `data-nowo-ui-tree-current-ignored` follow `kernel.debug`
+(`nowo_ui_debug()`); the partial no longer reads `app.debug`, so it renders with a bare `AppVariable` (no `setDebug()`)
+in bundle Twig tests. A test that builds `ThemeExtension` itself passes `debug: true` to get the markers.
 
 ### Lazy children
 

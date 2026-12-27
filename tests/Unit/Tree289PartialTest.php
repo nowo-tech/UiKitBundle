@@ -64,7 +64,8 @@ final class Tree289PartialTest extends TestCase
     public function testTreesWithoutLazyOrDragKeysPrintNoLabels(): void
     {
         $html = $this->render([['id' => 'a', 'label' => 'A', 'href' => '/a']], ['movable' => true]);
-        self::assertStringNotContainsString('data-nowo-ui-tree-label', $html);
+        // 2.91: the label span's public hook data-nowo-ui-tree-label shares the prefix of the root's script labels.
+        self::assertStringNotContainsString('data-nowo-ui-tree-label-', $html);
         self::assertStringNotContainsString('data-nowo-ui-tree-debug', $html);
         $lazy = $this->render([['id' => 'a', 'label' => 'A', 'href' => '/a', 'has_children' => true, 'children_url' => '/c']]);
         self::assertSame(4, substr_count($lazy, 'data-nowo-ui-tree-label-'));
@@ -76,8 +77,8 @@ final class Tree289PartialTest extends TestCase
             ['id' => 'a', 'label' => 'A', 'href' => '/a', 'badge' => '3', 'badge_label' => '3 open <tasks>'],
             ['id' => 'b', 'label' => 'B', 'href' => '/b', 'badge' => '1', 'actions' => false],
         ], ['actions_template' => 'actions.twig']);
-        self::assertStringContainsString('<span class="nowo-ui-tree__badge" aria-hidden="true">3</span><span class="visually-hidden">3 open &lt;tasks&gt;</span>', $html);
-        self::assertStringContainsString('<span class="nowo-ui-tree__badge">1</span>', $html);
+        self::assertStringContainsString('<span class="nowo-ui-tree__badge" data-nowo-ui-tree-badge aria-hidden="true">3</span><span class="visually-hidden">3 open &lt;tasks&gt;</span>', $html);
+        self::assertStringContainsString('<span class="nowo-ui-tree__badge" data-nowo-ui-tree-badge>1</span>', $html);
         self::assertStringContainsString('<button data-for="a"></button>', $html);
         self::assertStringNotContainsString('data-for="b"', $html);
     }
@@ -138,17 +139,11 @@ final class Tree289PartialTest extends TestCase
      */
     private function render(array $nodes, array $options = [], bool $debug = false): string
     {
-        $twig = $this->twig();
-        if ($debug) {
-            $twig->addGlobal('app', new class {
-                public bool $debug = true;
-            });
-        }
-
-        return trim($twig->render('t.twig', ['nodes' => $nodes, 'options' => $options]));
+        // 2.91: debug comes from kernel.debug (nowo_ui_debug()), not app.debug.
+        return trim($this->twig($debug)->render('t.twig', ['nodes' => $nodes, 'options' => $options]));
     }
 
-    private function twig(): Environment
+    private function twig(bool $debug = false): Environment
     {
         $fs = new FilesystemLoader();
         $fs->addPath(\dirname(__DIR__, 2).'/src/Resources/views', 'NowoUiKitBundle');
@@ -158,7 +153,7 @@ final class Tree289PartialTest extends TestCase
             'lazy.twig' => '<button type="button" aria-label="More for {{ node.label }}" data-href="{{ node.href }}" data-lazy="{{ node.lazy ? 1 : 0 }}">{{ node.id }}</button>',
         ]), $fs]), ['strict_variables' => true]);
         $twig->addExtension(new TranslationExtension(new IdentityTranslator()));
-        $twig->addExtension(new ThemeExtension(new Theme()));
+        $twig->addExtension(new ThemeExtension(new Theme(), debug: $debug));
         $twig->addGlobal('nowo_ui_kit_css_framework', 'custom');
 
         return $twig;

@@ -262,6 +262,15 @@ final class PageContractConfigurationTest extends TestCase
         self::assertSame('auto', $container->getParameter('nowo_ui_kit.auth_panel.brand'));
     }
 
+    public function testThemeExtensionDebugIsKernelDebug(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('kernel.debug', true);
+        (new NowoUiKitExtension())->load([[]], $container);
+
+        self::assertSame('%kernel.debug%', $container->getDefinition('nowo_ui_kit.theme_twig_extension')->getArgument('$debug'));
+    }
+
     public function testExtensionRegistersThemeAndTwigExtension(): void
     {
         $container = new ContainerBuilder();
@@ -286,6 +295,8 @@ final class PageContractConfigurationTest extends TestCase
         // 2.18: the standalone factory of the CSRF-only action forms (symfony/form is installed here).
         self::assertSame('nowo_ui_kit.action_form_factory', (string) $twig->getArgument('$actionForms'));
         self::assertSame([Forms::class, 'createFormFactory'], $container->getDefinition('nowo_ui_kit.action_form_factory')->getFactory());
+        // 2.91: nowo_ui_debug() is kernel.debug, false without the parameter.
+        self::assertFalse($twig->getArgument('$debug'));
 
         $container->register('translator', stdClass::class);
         $container->getDefinition('nowo_ui_kit.theme')->setPublic(true);

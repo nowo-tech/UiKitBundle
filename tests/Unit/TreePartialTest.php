@@ -34,7 +34,7 @@ final class TreePartialTest extends TestCase
         self::assertStringContainsString('href="/a" role="treeitem" data-nowo-ui-tree-item tabindex="-1" aria-level="1" aria-setsize="2" aria-posinset="1" aria-expanded="true" aria-owns="pages-a-group" draggable="true"', $html);
         self::assertStringContainsString('Alpha &lt;b&gt;', $html);
         self::assertStringContainsString('<span class="nowo-ui-tree__icon" aria-hidden="true">📘</span>', $html);
-        self::assertStringContainsString('<span class="nowo-ui-tree__badge">2</span>', $html);
+        self::assertStringContainsString('<span class="nowo-ui-tree__badge" data-nowo-ui-tree-badge>2</span>', $html);
         self::assertStringContainsString('<ul class="nowo-ui-tree__group" role="group" id="pages-a-group">', $html);
         self::assertStringContainsString('href="/a1" role="treeitem" data-nowo-ui-tree-item tabindex="0" aria-level="2" aria-setsize="2" aria-posinset="1" aria-current="page"', $html);
         self::assertStringContainsString('aria-expanded="false" aria-owns="pages-a2-group"', $html);

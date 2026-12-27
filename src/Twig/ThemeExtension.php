@@ -118,6 +118,7 @@ use Twig\TwigFunction;
  * - `nowo_ui_image_crop_attrs(options)` (2.43) — attributes of a file input with the image crop step ({@see ImageCrop})
  * - `nowo_ui_font_preload()` (2.21) — `<link rel="preload" as="font" crossorigin>` tags of `nowo_ui_kit.font_preload`
  *   ({@see FontPreload}; '' when not configured), printed by the document and error layouts
+ * - `nowo_ui_debug()` (2.91) — `kernel.debug` (false outside a kernel); partials read it instead of `app.debug`
  * - `nowo_ui_base_stylesheet()` (2.51) — whether `nowo_ui_kit.base_stylesheet` is on, i.e. whether the document and
  *   error layouts link `css/nowo-ui-base.css` (the opt-in default theme) before `nowo-ui.css`
  * - `|nowo_ui_trans(params = {})` — translates a {@see Label}; strings pass through (escaped by Twig)
@@ -154,6 +155,7 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
      * @param string                                                               $sidebarStyle         2.52 `nowo_ui_kit.shell.sidebar_style`: `classic` | `inset`
      * @param bool                                                                 $baseStylesheet       2.51 `nowo_ui_kit.base_stylesheet`: the document layouts link css/nowo-ui-base.css (the opt-in default theme) before nowo-ui.css
      * @param TabsOverflowResolverInterface|null                                   $tabsOverflowResolver 2.88: the host's per-request overflow mode of the `tabs` partial (global `nowo_ui_tabs_overflow`); null = `theme.tabs_overflow`
+     * @param bool                                                                 $debug                2.91: `kernel.debug` (`nowo_ui_debug()`), so partials never read `app.debug`, which throws on an AppVariable without setDebug()
      */
     public function __construct(
         private readonly Theme $theme,
@@ -172,6 +174,7 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
         string $sidebarStyle = 'classic',
         private readonly ?RemoteDialogReopen $remoteDialogReopen = null,
         ?TabsOverflowResolverInterface $tabsOverflowResolver = null,
+        private readonly bool $debug = false,
     ) {
         $this->tabsOverflowMode = new TabsOverflowMode($theme, $tabsOverflowResolver, $this->tabsStripId(...));
         $this->uiForms = new UiFormViews($actionForms);
@@ -233,6 +236,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('nowo_ui_font_preload', fn (): string => $this->fontPreload?->tags() ?? '', ['is_safe' => ['html']]),
             // 2.51: true when nowo_ui_kit.base_stylesheet is on — the layouts link css/nowo-ui-base.css first.
             new TwigFunction('nowo_ui_base_stylesheet', fn (): bool => $this->baseStylesheet),
+            // 2.91: `kernel.debug`, injected (immutable); partials use it instead of `app.debug`, which throws on an
+            // AppVariable without setDebug() (bare Twig environments, bundle tests) and `|default` does not catch.
+            new TwigFunction('nowo_ui_debug', fn (): bool => $this->debug),
             new TwigFunction('nowo_ui_header_presentation', $this->headerPresentation(...)),
             new TwigFunction('nowo_ui_sidebar_layout', $this->sidebarLayout(...)),
             new TwigFunction('nowo_ui_sidebar_style', $this->sidebarStyle(...)),

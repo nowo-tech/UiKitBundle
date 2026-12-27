@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.91.0](#to-2910)
 - [To 2.90.0](#to-2900)
 - [To 2.89.0](#to-2890)
 - [To 2.88.0](#to-2880)
@@ -196,6 +197,25 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.91.0
+
+From **2.90.0**. Minor, no breaking change.
+
+- **Tree hooks.** Tree labels and badges carry `data-nowo-ui-tree-label` / `data-nowo-ui-tree-badge`. Update strict
+  HTML snapshots of the `tree` partial. Replace host rules on `.nowo-ui-tree__label` / `.nowo-ui-tree__badge` with
+  the tokens (`--nowo-ui-tree-gap`, `--nowo-ui-tree-label-text`, `--nowo-ui-tree-label-size`,
+  `--nowo-ui-tree-badge-text`, `--nowo-ui-tree-badge-bg`, `--nowo-ui-tree-badge-size`, `--nowo-ui-tree-badge-padding`,
+  `--nowo-ui-tree-badge-radius`) or the hooks (docs/THEMING.md "Public styling hooks").
+- **App header anchor.** A host header marks itself with `data-nowo-ui-header-anchor` (2.90). Instead of overriding
+  `--nowo-ui-edge-tab-top` on `.nowo-ui-edge-tab__link` / `.nowo-ui-edge-tabs-launcher`, set it on `:root` (it is
+  inherited), and position host elements under the header with the new read-only token `--nowo-ui-app-header-bottom`
+  (inset properties only).
+- **Tree debug markers.** `data-nowo-ui-tree-debug` / `data-nowo-ui-tree-current-ignored` follow `kernel.debug`
+  (Twig function `nowo_ui_debug()`), no longer `app.debug`; in a Symfony app both are the same. Tests that build
+  `ThemeExtension` themselves and expected the markers pass `debug: true` (named argument) instead of an `app` global.
+  Rendering the tree with an `AppVariable` without `setDebug()` no longer throws.
+- Rebuilding is not needed: `js/nowo-ui-tree.js` and the stylesheets ship the changes.
 
 ## To 2.90.0
 

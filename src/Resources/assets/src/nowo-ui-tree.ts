@@ -24,6 +24,8 @@
  *   the same rules; a refused keyboard move emits nothing and announces "Can't move here.".
  * - `nowo-ui:tree:toggle` {id, expanded} after a fold change (persist it). `announceTree(root, text)` says a result in
  *   the root's polite live region. Helpers: setTreeNodeBusy(), reloadTreeChildren(), focusTreeNode().
+ * - 2.91: lazy rows carry the public styling hooks of the partial: `data-nowo-ui-tree-label` on the label span and
+ *   `data-nowo-ui-tree-badge` on the badge span (docs/THEMING.md "Tree").
  * - Delegated listeners, no inline handlers or style attributes (strict CSP).
  */
 
@@ -330,12 +332,14 @@ function buildChild(doc: Document, child: TreeNodeData, level: number, index: nu
   }
   const name = doc.createElement('span');
   name.className = 'nowo-ui-tree__label';
+  name.setAttribute('data-nowo-ui-tree-label', '');
   name.id = treeDomId(treeId, child.id, 'label');
   name.textContent = child.label;
   a.append(name);
   if (child.badge !== null) {
     const badge = doc.createElement('span');
     badge.className = 'nowo-ui-tree__badge';
+    badge.setAttribute('data-nowo-ui-tree-badge', '');
     badge.textContent = child.badge;
     a.append(badge);
     if (child.badgeLabel) {

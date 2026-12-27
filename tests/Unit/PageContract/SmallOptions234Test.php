@@ -204,8 +204,8 @@ TWIG;
 
         self::assertStringContainsString('<li class="nowo-ui-tree__item subtree__item" role="none" data-nowo-ui-tree-node="a" data-task-id="7">', $html);
         self::assertStringContainsString('<a class="nowo-ui-tree__link subtree__title" href="/a" role="treeitem" data-nowo-ui-tree-item tabindex="0" aria-level="1" aria-setsize="1" aria-posinset="1" aria-expanded="true" aria-owns="t-a-group" data-host="1" data-task-panel-url="/panel/7" data-title="JavaScript: &quot;plan&quot;">', $html);
-        self::assertStringContainsString('data-child="1"><i class="check">open</i><span class="nowo-ui-tree__label">Beta</span>', $html);
-        self::assertStringContainsString('><i class="check">done</i><span class="nowo-ui-tree__label">Alpha</span>', $html);
+        self::assertStringContainsString('data-child="1"><i class="check">open</i><span class="nowo-ui-tree__label" data-nowo-ui-tree-label>Beta</span>', $html);
+        self::assertStringContainsString('><i class="check">done</i><span class="nowo-ui-tree__label" data-nowo-ui-tree-label>Alpha</span>', $html);
         self::assertStringNotContainsString('/evil', $html);
         self::assertSame(1, substr_count($html, 'data-nowo-ui-tree-node="a"'));
     }

@@ -1078,6 +1078,20 @@ a.nowo-ui-pagination__link:hover {
   anchor-name: --nowo-ui-app-header;
 }
 
+/* 2.91: public read-only token (docs/THEMING.md "App header anchor"): the app header's bottom edge as an inset value,
+   for host elements positioned under it (a fixed drawer, its tab, a toolbar) without naming kit classes. It holds
+   anchor() where CSS anchor positioning works, so use it only in inset properties (top, inset-block-start, ...) of
+   absolutely or fixed positioned elements; elsewhere use --nowo-ui-header-height. Never negative (the header scrolled
+   away). Fallback: the edge-tabs runtime's --nowo-ui-header-block-end, else --nowo-ui-header-height. */
+:root {
+  --nowo-ui-app-header-bottom: var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem));
+}
+@supports (top: anchor(--nowo-ui-app-header bottom)) {
+  :root {
+    --nowo-ui-app-header-bottom: max(0px, anchor(--nowo-ui-app-header bottom, var(--nowo-ui-header-height, 3.5rem)));
+  }
+}
+
 /* 2.90: header priority «more» menu (app_shell_open `header_end_items`, shell/_header_end_items.html.twig). One DOM
    instance of every control: above the breakpoint (`header_overflow_at`: phone 40rem, narrow 48rem, tablet 64rem) the
    menu root and its panel are `display: contents` (which beats the UA [popover] hiding) and the toggle is hidden, so
@@ -7583,7 +7597,8 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: 0.375rem;
+  /* 2.91: public token (docs/THEMING.md "Tree"): space between the leading content, icon, label and badge */
+  gap: var(--nowo-ui-tree-gap, 0.375rem);
   min-height: 1.75rem;
   padding: 0.125rem 0.375rem;
   border-radius: 0.375rem;
@@ -7598,9 +7613,18 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
   outline: 2px solid var(--nowo-ui-focus-ring-color, var(--nowo-ui-primary));
   outline-offset: -2px;
 }
+/* 2.91: public styling hooks [data-nowo-ui-tree-label] / [data-nowo-ui-tree-badge] and their tokens (docs/THEMING.md
+   "Tree"); the defaults keep the 2.24 look. */
+.nowo-ui-tree__label {
+  color: var(--nowo-ui-tree-label-text, currentColor);
+  font-size: var(--nowo-ui-tree-label-size, 1em);
+}
 .nowo-ui-tree__badge {
   margin-inline-start: auto;
-  font-size: 0.75em;
+  padding: var(--nowo-ui-tree-badge-padding, 0);
+  border-radius: var(--nowo-ui-tree-badge-radius, 999px);
+  background: var(--nowo-ui-tree-badge-bg, transparent);
+  font-size: var(--nowo-ui-tree-badge-size, 0.75em);
   /* 2.24: the card-intro mix (AA on the current row's tint too); --nowo-ui-tree-badge-text overrides */
   color: var(--nowo-ui-tree-badge-text, color-mix(in srgb, var(--nowo-ui-muted) 85%, var(--nowo-ui-text)));
 }
