@@ -3500,11 +3500,38 @@ rows (the rest is ignored). Keys are accepted in snake_case or camelCase; camelC
 | `actions` | | A `lazy_actions` template key, or `false` for none; absent uses `default`. |
 | `draggable`, `drop`, `drag_kind` | | [Drag and drop](#drag-and-drop-rules). |
 
-**Attribute allow-list** (`item_attr` on the `li`, `link_attr` on the treeitem link): `class` (word tokens),
-`lang`, `dir`, `translate`, and `data-*` attributes; on the link also `title`, `aria-description`, `hreflang`, `target`
-(`_blank` adds `rel="noopener"`) and `aria-label` — start it with the visible label (WCAG 2.5.3). Refused: `on*`,
-`style`, `id`, `href`, `src`, `role`, `tabindex`, the `aria-*` the tree owns, `data-nowo-ui-*`, Stimulus, Turbo, htmx
-and Bootstrap `data-*`, and `data-*` names that hold a URL (`…url`, `…href`, `…src`, `…path`…).
+**Attribute allow-list** (`item_attr` on the `li`, `link_attr` on the treeitem link). Each is a JSON object of
+attribute name => value: a string or a number (set as text), `true` (a bare attribute), `false` or `null` (left out);
+any other value is dropped, as are entries past the 32nd and values over 500 characters. Names are lower-cased, must be
+valid attribute names (`[a-z_:][a-z0-9_:.-]*`, as `nowo_ui_safe_attrs()` checks them) and are set with
+`setAttribute()`, never as markup:
+
+| Name | `item_attr` (`li`) | `link_attr` (treeitem) |
+| --- | --- | --- |
+| `class` (word tokens, at most 10; added to the kit class) | yes | yes |
+| `lang`, `dir`, `translate` (checked values) | yes | yes |
+| `data-*` (2.92: a name that holds a URL — `…url`, `…href`, `…src`, `…path`, `…link`… — passes when its value is same-origin, and is set as the absolute URL) | yes | yes |
+| `title`, `aria-description`, `hreflang`, `target` (`_blank` adds `rel="noopener"`), `aria-label` (start it with the visible label: WCAG 2.5.3) | no | yes |
+| 2.92: every other `aria-*` (`aria-describedby`, `aria-roledescription`, `aria-disabled`…) | no | yes, except the ones the tree owns |
+
+Refused on both: invalid names (spaces, quotes, `=`, `>`…), `on*` in any case (`onclick`, `ONCLICK`), `style`,
+`srcdoc`, `id`, `href`, `src`, `role`, `tabindex`, the `aria-*` the tree owns (`aria-level`, `aria-setsize`,
+`aria-posinset`, `aria-expanded`, `aria-owns`, `aria-current`, `aria-busy`, `aria-keyshortcuts`) and `aria-hidden` (a
+hidden treeitem would still take focus), `data-nowo-ui-*`, Stimulus (`data-controller`, `data-action`, `…-target`,
+`…-value`…), Turbo, htmx and Bootstrap `data-*`, and URL-like `data-*` whose value is another origin or a script
+scheme. The `li` has role `none`, so it takes no name, description or `aria-*` (a global ARIA attribute would expose it
+as a list item again). This is narrower than the Twig `nowo_ui_safe_attrs()` on purpose: the JSON is data read at run
+time, so framework hooks that would wire behaviour to it stay server-rendered only.
+
+```json
+[
+    {
+        "id": "task-42", "label": "Write the spec", "href": "/tasks/42",
+        "item_attr": {"class": "task is-done", "data-task-id": 42, "data-task-url": "/tasks/42"},
+        "link_attr": {"aria-describedby": "task-42-due", "data-status": "done", "title": "Due tomorrow"}
+    }
+]
+```
 
 An empty array keeps the node a parent with an empty group. There is no success event: listen to
 `nowo-ui:tree:toggle` if you need to know a group opened. While a request runs the group has `aria-busy="true"`; a
@@ -3569,6 +3596,39 @@ emits `nowo-ui:tree:move`, with `targetId: null`. As soon as one node of the tre
 Helpers exported by the script module: `setTreeNodeBusy(tree, id, busy)` (`aria-busy` while the host saves),
 `reloadTreeChildren(tree, id)` (empty a lazy group and load it again), `focusTreeNode(tree, id)` (focus a node after a
 re-render, expanding its ancestors), `announceTree(tree, text)`.
+
+### Node context menu (2.92)
+
+Shift+F10 or the ContextMenu key on a focused treeitem, or a right-click (`contextmenu`) anywhere on a node's row,
+emits the cancelable `nowo-ui:tree:menu` on the tree root (it bubbles). It works on server-rendered and lazy nodes
+alike; the Retry row has none.
+
+| Event | `detail` |
+| --- | --- |
+| `nowo-ui:tree:menu` (cancellable) | `{id, nodeId, element, via: 'keyboard'\|'pointer', clientX, clientY}` |
+
+`id` and `nodeId` are the same node id (`id` as in the other tree events), `element` is the treeitem
+(`[role=treeitem]`), `clientX` / `clientY` the pointer position, `null` from the keyboard (anchor the menu to
+`element`).
+
+- **Cancelled** (`preventDefault()`): the host shows its menu. A right-click no longer opens the browser's menu, and
+  Shift+F10 / ContextMenu do not move focus into the row's actions; the browser's `contextmenu` that follows the same
+  key press is swallowed (no second event).
+- **Not cancelled:** nothing changes. The browser's menu stays, and Shift+F10 still enters the row's actions when it
+  has some (2.89).
+- Shift + right-click, a right-click inside an open popover or menu of the row, a right-click with text selected and a
+  `contextmenu` another script already cancelled keep the native behaviour and emit nothing.
+
+```js
+document.getElementById('task-tree').addEventListener('nowo-ui:tree:menu', (event) => {
+    const {nodeId, element, clientX, clientY} = event.detail;
+    event.preventDefault();               // our menu, not the browser's
+    openTaskMenu(nodeId, clientX === null ? {anchor: element} : {x: clientX, y: clientY});
+});
+```
+
+Keep a visible way to the same actions (a row action button, `lazy_actions`): touch and many keyboard users never
+open a context menu. Return focus to `element` when the menu closes.
 
 ### Actions of lazy nodes
 

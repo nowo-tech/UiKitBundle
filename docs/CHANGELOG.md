@@ -181,6 +181,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Tree node context menu (2.92, Beacon request, spec 326).** `nowo-ui-tree.js` emits the cancelable
+  `nowo-ui:tree:menu` on the tree root, detail `{id, nodeId, element, via: keyboard|pointer, clientX, clientY}`
+  (`element` is the treeitem; coordinates are null from the keyboard), on Shift+F10 or the ContextMenu key on a
+  focused treeitem and on a right-click on a node row, for server-rendered and lazy nodes (not the Retry row).
+  Cancelled: the browser's menu is suppressed (also the `contextmenu` that follows the key) and Shift+F10 does not
+  enter the row's actions. Not cancelled: unchanged behaviour. Shift + right-click, an open row popover or menu, a
+  text selection and an already cancelled `contextmenu` keep the native menu.
+- **Lazy `item_attr` / `link_attr` (2.92, Beacon request).** The lazy allow-list (`safeTreeAttrs()`) also accepts
+  `aria-*` on the treeitem link (not the `aria-*` the tree owns, nor `aria-hidden`) and URL-like `data-*` on both when
+  the value is same-origin (set as the absolute URL). Names are checked first against the attribute-name rule of
+  `nowo_ui_safe_attrs()` (no spaces, quotes or `=`; `on*` in any case refused). The JSON shape and the full
+  allow-list are documented in docs/USAGE.md "Lazy children".
+
 ## [2.91.0] - 2026-12-27
 
 ### Added
