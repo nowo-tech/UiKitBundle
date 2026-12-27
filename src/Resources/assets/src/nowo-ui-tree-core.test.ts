@@ -194,6 +194,8 @@ describe('nowo-ui-tree-core: attribute allow-list', () => {
       'data-sort': '3',
       'data-flag': '',
     });
+    // Entries past the 32nd are ignored (data-next-url, data-href…); 2.92: alone, a same-origin URL data-* passes.
+    expect(safeTreeAttrs({ 'data-next-url': '/x', 'data-href': 'https://evil.example/x' }, 'link')).toEqual([['data-next-url', `${window.location.origin}/x`]]);
     const item = Object.fromEntries(safeTreeAttrs(raw, 'item'));
     expect(item['aria-label']).toBeUndefined();
     expect(item.target).toBeUndefined();
