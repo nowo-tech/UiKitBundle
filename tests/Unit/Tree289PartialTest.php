@@ -138,17 +138,11 @@ final class Tree289PartialTest extends TestCase
      */
     private function render(array $nodes, array $options = [], bool $debug = false): string
     {
-        $twig = $this->twig();
-        if ($debug) {
-            $twig->addGlobal('app', new class {
-                public bool $debug = true;
-            });
-        }
-
-        return trim($twig->render('t.twig', ['nodes' => $nodes, 'options' => $options]));
+        // 2.91: debug comes from kernel.debug (nowo_ui_debug()), not app.debug.
+        return trim($this->twig($debug)->render('t.twig', ['nodes' => $nodes, 'options' => $options]));
     }
 
-    private function twig(): Environment
+    private function twig(bool $debug = false): Environment
     {
         $fs = new FilesystemLoader();
         $fs->addPath(\dirname(__DIR__, 2).'/src/Resources/views', 'NowoUiKitBundle');
@@ -158,7 +152,7 @@ final class Tree289PartialTest extends TestCase
             'lazy.twig' => '<button type="button" aria-label="More for {{ node.label }}" data-href="{{ node.href }}" data-lazy="{{ node.lazy ? 1 : 0 }}">{{ node.id }}</button>',
         ]), $fs]), ['strict_variables' => true]);
         $twig->addExtension(new TranslationExtension(new IdentityTranslator()));
-        $twig->addExtension(new ThemeExtension(new Theme()));
+        $twig->addExtension(new ThemeExtension(new Theme(), debug: $debug));
         $twig->addGlobal('nowo_ui_kit_css_framework', 'custom');
 
         return $twig;

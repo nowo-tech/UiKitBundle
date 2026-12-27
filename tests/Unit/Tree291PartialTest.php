@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Nowo\UiKitBundle\Tests\Unit;
+
+use FilesystemIterator;
+use Nowo\UiKitBundle\Theme\Theme;
+use Nowo\UiKitBundle\Twig\ThemeExtension;
+use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use Symfony\Bridge\Twig\AppVariable;
+use Symfony\Bridge\Twig\Extension\TranslationExtension;
+use Symfony\Component\Translation\IdentityTranslator;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
+use Twig\Loader\FilesystemLoader;
+
+/**
+ * 2.91: the `tree` partial's debug flag from kernel.debug (nowo_ui_debug()) instead of app.debug, which throws on an
+ * AppVariable without setDebug().
+ */
+final class Tree291PartialTest extends TestCase
+{
+    public function testABareAppVariableWithoutSetDebugDoesNotThrow(): void
+    {
+        $app = new AppVariable();
+        try {
+            $app->getDebug();
+            self::fail('A bare AppVariable throws on app.debug (the 2.90 failure).');
+        } catch (RuntimeException) {
+        }
+
+        // Lazy children and two current nodes: both used to read app.debug.
+        $nodes = [
+            ['id' => 'a', 'label' => 'A', 'href' => '/a', 'current' => true, 'has_children' => true, 'children_url' => '/c'],
+            ['id' => 'b', 'label' => 'B', 'href' => '/b', 'current' => true],
+        ];
+        $html = $this->render($nodes, false, $app);
+        self::assertStringContainsString('data-nowo-ui-tree ', $html);
+        self::assertStringNotContainsString('data-nowo-ui-tree-debug', $html);
+        self::assertStringNotContainsString('data-nowo-ui-tree-current-ignored', $html);
+
+        $debug = $this->render($nodes, true, $app);
+        self::assertStringContainsString('data-nowo-ui-tree-debug', $debug);
+        self::assertStringContainsString('data-nowo-ui-tree-node="b" data-nowo-ui-tree-current-ignored', $debug);
+    }
+
+    public function testDebugIsTheInjectedKernelDebug(): void
+    {
+        self::assertSame('1', $this->twig(true)->createTemplate('{{ nowo_ui_debug() ? 1 : 0 }}')->render());
+        self::assertSame('0', $this->twig(false)->createTemplate('{{ nowo_ui_debug() ? 1 : 0 }}')->render());
+        self::assertSame('0', $this->twig(false, new class {
+            public bool $debug = true;
+        })->createTemplate('{{ nowo_ui_debug() ? 1 : 0 }}')->render(), 'app.debug is no longer read');
+    }
+
+    public function testNoKitTemplateReadsAppDebug(): void
+    {
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(\dirname(__DIR__, 2).'/src/Resources/views', FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (str_ends_with((string) $file, '.twig')) {
+                self::assertDoesNotMatchRegularExpression('/\bapp\.debug\b/', preg_replace('/\{#.*?#\}/s', '', (string) file_get_contents((string) $file)) ?? '', (string) $file);
+            }
+        }
+    }
+
+    /**
+     * @param list<mixed> $nodes
+     */
+    private function render(array $nodes, bool $debug = false, ?object $app = null): string
+    {
+        return trim($this->twig($debug, $app)->render('t.twig', ['nodes' => $nodes]));
+    }
+
+    private function twig(bool $debug, ?object $app = null): Environment
+    {
+        $fs = new FilesystemLoader();
+        $fs->addPath(\dirname(__DIR__, 2).'/src/Resources/views', 'NowoUiKitBundle');
+        $twig = new Environment(new ChainLoader([new ArrayLoader([
+            't.twig' => "{% include '@NowoUiKitBundle/partials/_tree.html.twig' with {nodes: nodes, label: 'Pages', attr: {id: 't'}} %}",
+        ]), $fs]), ['strict_variables' => true]);
+        $twig->addExtension(new TranslationExtension(new IdentityTranslator()));
+        $twig->addExtension(new ThemeExtension(new Theme(), debug: $debug));
+        $twig->addGlobal('nowo_ui_kit_css_framework', 'custom');
+        if (null !== $app) {
+            $twig->addGlobal('app', $app);
+        }
+
+        return $twig;
+    }
+}

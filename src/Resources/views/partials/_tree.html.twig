@@ -42,7 +42,8 @@
 {% set _lazy_actions = _lazy_actions is iterable ? _lazy_actions : (_lazy_actions ? {default: _lazy_actions} : {}) %}
 {% set _dnd = movable|default(false) or _features.draggable %}
 {% set _labels = _features.lazy or _features.dnd_keys or _lazy_actions is not empty %}
-{% set _debug = app is defined and app.debug|default(false) and (_labels or _features.currents > 1) %}
+{# 2.91: kernel.debug through nowo_ui_debug(): app.debug throws on an AppVariable without setDebug() #}
+{% set _debug = nowo_ui_debug() and (_labels or _features.currents > 1) %}
 <ul class="{{ nowo_ui_class('tree', _b) }}{{ (attr.class ?? false) ? ' ' ~ attr.class }}" id="{{ _tree_id }}" role="tree" aria-label="{{ label|nowo_ui_trans }}" data-nowo-ui-tree{% if movable|default(false) %} data-nowo-ui-tree-movable{% endif %}{% if _labels %} data-nowo-ui-tree-label-load-error="{{ 'tree.load_error'|trans({}, 'NowoUiKitBundle') }}" data-nowo-ui-tree-label-load-error-announce="{{ 'tree.load_error_announce'|trans({}, 'NowoUiKitBundle') }}" data-nowo-ui-tree-label-move-unavailable="{{ 'tree.move_unavailable'|trans({}, 'NowoUiKitBundle') }}" data-nowo-ui-tree-label-retry="{{ 'action.retry'|trans({}, 'NowoUiKitBundle') }}"{% endif %}{% if _debug %} data-nowo-ui-tree-debug{% endif %}{{ nowo_ui_attrs('tree', _b) }}{{ nowo_ui_html_attrs((attr|default({}))|filter((v, k) => k not in ['id', 'class'])) }}>
     {{ include('@NowoUiKitBundle/partials/_tree_items.html.twig', {tree_id: _tree_id, nodes: nodes, level: 1, tab_first: _current_path is null, actions_template: actions_template|default(null), leading_template: leading_template|default(null), movable: movable|default(false), bundle: _b, path_prefix: '', current_path: _current_path, dnd: _dnd, debug: _debug}, false) }}
 {% for _key, _template in _lazy_actions %}<template data-nowo-ui-tree-actions="{{ _key }}">{{ include(_template, {node: {id: '{id}', href: '{href}', label: '{label}', lazy: true}}, false) }}</template>{% endfor %}
