@@ -204,8 +204,10 @@
 From **2.91.0**. Minor, no breaking change.
 
 - **Lazy tree attributes.** `link_attr` of lazy nodes (`children_url` JSON) now also takes `aria-*` (not the ones the
-  tree owns, not `aria-hidden`), and `item_attr` / `link_attr` take URL-like `data-*` (`data-task-url`…) when the value
-  is same-origin; the value is set as the absolute URL. Before, both were dropped. Check that your JSON sends no such
+  tree owns, not `aria-hidden`, `aria-live`, `aria-activedescendant`, `aria-modal`), and `item_attr` / `link_attr` take
+  URL-like `data-*` (`data-task-url`…) when the value is same-origin, with the value as sent. Before, both were
+  dropped. `data-nowo-*` names other than `data-nowo-ui-*` (e.g. `data-nowo-modal-open`) are now refused on lazy
+  nodes: render such hooks server-side. Check that your JSON sends no such
   attribute you did not mean to print. Names that are not valid attribute names are refused before anything else.
 - **Tree context menu.** Shift+F10, the ContextMenu key and a right-click on a node row emit the cancelable
   `nowo-ui:tree:menu` (`{id, nodeId, element, via, clientX, clientY}`). Nothing changes unless a listener cancels it

@@ -3510,18 +3510,24 @@ valid attribute names (`[a-z_:][a-z0-9_:.-]*`, as `nowo_ui_safe_attrs()` checks 
 | --- | --- | --- |
 | `class` (word tokens, at most 10; added to the kit class) | yes | yes |
 | `lang`, `dir`, `translate` (checked values) | yes | yes |
-| `data-*` (2.92: a name that holds a URL — `…url`, `…href`, `…src`, `…path`, `…link`… — passes when its value is same-origin, and is set as the absolute URL) | yes | yes |
+| `data-*` (2.92: a name that holds a URL — ending in `url`, `href`, `src`, `uri`, `link` or `path`, also glued as in `data-nexturl`, plus `data-redirect` and `data-location`, the rule of `nowo_ui_safe_attrs()` — passes when its value is same-origin and keeps the value as sent, e.g. `/tasks/7`; `data-transaction-id` is plain text) | yes | yes |
 | `title`, `aria-description`, `hreflang`, `target` (`_blank` adds `rel="noopener"`), `aria-label` (start it with the visible label: WCAG 2.5.3) | no | yes |
-| 2.92: every other `aria-*` (`aria-describedby`, `aria-roledescription`, `aria-disabled`…) | no | yes, except the ones the tree owns |
+| 2.92: every other `aria-*` (`aria-describedby`, `aria-roledescription`, `aria-disabled`…) | no | yes, except the ones the tree owns and `aria-live`, `aria-activedescendant`, `aria-modal` |
 
 Refused on both: invalid names (spaces, quotes, `=`, `>`…), `on*` in any case (`onclick`, `ONCLICK`), `style`,
 `srcdoc`, `id`, `href`, `src`, `role`, `tabindex`, the `aria-*` the tree owns (`aria-level`, `aria-setsize`,
-`aria-posinset`, `aria-expanded`, `aria-owns`, `aria-current`, `aria-busy`, `aria-keyshortcuts`) and `aria-hidden` (a
-hidden treeitem would still take focus), `data-nowo-ui-*`, Stimulus (`data-controller`, `data-action`, `…-target`,
+`aria-posinset`, `aria-expanded`, `aria-owns`, `aria-current`, `aria-busy`, `aria-keyshortcuts`), `aria-hidden` (a
+hidden treeitem would still take focus), `aria-live`, `aria-activedescendant` and `aria-modal`, every kit `data-nowo-*`
+(`data-nowo-ui-*`, `data-nowo-modal-open`, `data-nowo-confirm-*`…: they start kit runtimes), Stimulus (`data-controller`, `data-action`, `…-target`,
 `…-value`…), Turbo, htmx and Bootstrap `data-*`, and URL-like `data-*` whose value is another origin or a script
 scheme. The `li` has role `none`, so it takes no name, description or `aria-*` (a global ARIA attribute would expose it
 as a list item again). This is narrower than the Twig `nowo_ui_safe_attrs()` on purpose: the JSON is data read at run
 time, so framework hooks that would wire behaviour to it stay server-rendered only.
+
+`aria-labelledby` replaces the visible label as the accessible name: include the label's id in it so the name still
+starts with what is shown (WCAG 2.5.3). A lazy label's id is `<tree id>-<encoded node id>-label` (see [DOM ids and
+repeated nodes](#dom-ids-and-repeated-nodes)), e.g. `"link_attr": {"aria-labelledby": "task-tree-task-42-label task-42-due"}`
+— or prefer `aria-describedby` for extra text.
 
 ```json
 [
@@ -3612,12 +3618,15 @@ alike; the Retry row has none.
 `element`).
 
 - **Cancelled** (`preventDefault()`): the host shows its menu. A right-click no longer opens the browser's menu, and
-  Shift+F10 / ContextMenu do not move focus into the row's actions; the browser's `contextmenu` that follows the same
-  key press is swallowed (no second event).
+  Shift+F10 / ContextMenu do not move focus into the row's actions. The browser's `contextmenu` that follows the same
+  key press (within 800 ms, with no pointer pressed since) is suppressed wherever it lands — also on your menu if you
+  moved focus into it before it came, as Chromium on Windows fires it on keyup — and emits no second event. A held key
+  emits once.
 - **Not cancelled:** nothing changes. The browser's menu stays, and Shift+F10 still enters the row's actions when it
   has some (2.89).
-- Shift + right-click, a right-click inside an open popover or menu of the row, a right-click with text selected and a
-  `contextmenu` another script already cancelled keep the native behaviour and emit nothing.
+- Shift + right-click, a right-click inside an open popover or menu of the row itself, a right-click on a row with
+  text selected in it and a `contextmenu` another script already cancelled keep the native behaviour and emit nothing.
+  A tree that sits inside a popover still gets its menu.
 
 ```js
 document.getElementById('task-tree').addEventListener('nowo-ui:tree:menu', (event) => {
