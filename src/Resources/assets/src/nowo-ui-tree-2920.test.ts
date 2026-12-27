@@ -19,6 +19,8 @@ function key(el: Element, name: string, init: KeyboardEventInit = {}): KeyboardE
   return event;
 }
 function contextmenu(el: Element, init: MouseEventInit = {}): MouseEvent {
+  // A right-click starts with a pointerdown (it ends any pending key request); the keyboard's contextmenu has none.
+  if ((init.button ?? 2) === 2) el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }));
   const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 40, clientY: 50, ...init });
   el.dispatchEvent(event);
   return event;
@@ -107,7 +109,7 @@ describe('nowo-ui-tree 2.92', () => {
       expect(li.classList.contains('nowo-ui-tree__item')).toBe(true);
       expect(li.getAttribute('data-task-id')).toBe('7');
       expect(li.getAttribute('data-status')).toBe('done');
-      expect(li.getAttribute('data-task-url')).toBe(`${ORIGIN}/tasks/7`);
+      expect(li.getAttribute('data-task-url')).toBe('/tasks/7'); // as sent, like a server-rendered node
       expect(li.hasAttribute('aria-label')).toBe(false); // role none: no aria-*
       expect(li.getAttribute('role')).toBe('none');
       expect(a.getAttribute('aria-describedby')).toBe('hint-7');
@@ -116,7 +118,7 @@ describe('nowo-ui-tree 2.92', () => {
       expect(a.getAttribute('aria-level')).toBe('2'); // the tree's own value
       expect(a.hasAttribute('aria-hidden')).toBe(false);
       expect(a.getAttribute('data-task-id')).toBe('7');
-      expect(a.getAttribute('data-detail-url')).toBe(`${ORIGIN}/tasks/7/detail`);
+      expect(a.getAttribute('data-detail-url')).toBe('/tasks/7/detail');
       expect(a.hasAttribute('data-edit-url')).toBe(false);
       expect(a.hasAttribute('data-open-href')).toBe(false);
       expect(a.getAttribute('href')).toBe(`${ORIGIN}/t1`);
@@ -181,9 +183,18 @@ describe('nowo-ui-tree 2.92', () => {
           },
           'item',
         ),
-      ).toEqual({ 'data-url': `${ORIGIN}/a?b=1`, 'data-uri': `${ORIGIN}/ok` });
+      ).toEqual({ 'data-url': '/a?b=1', 'data-uri': ORIGIN + '/ok' });
+      // ZQR-M1: only names that END like a URL attribute are URLs; the rest keep their plain value.
+      expect(
+        attrs({ 'data-transaction-id': '42', 'data-security-level': 'high', 'data-linked-count': 3, 'data-pathway': 'x', 'data-task-url': '/tasks/7', 'data-nexturl': '/n', 'data-image-src': 'https://evil.example/i.png' }, 'item'),
+      ).toEqual({ 'data-transaction-id': '42', 'data-security-level': 'high', 'data-linked-count': '3', 'data-pathway': 'x', 'data-task-url': '/tasks/7', 'data-nexturl': '/n' });
       // Framework and kit hooks stay refused on lazy nodes.
       expect(safeTreeAttrs({ 'data-controller': 'x', 'data-action': 'click->x#y', 'data-x-value': 'y', 'data-nowo-ui-tree-node': 'z', 'data-turbo-frame': 'f', 'data-hx-get': '/x' }, 'link')).toEqual([]);
+      // ZQR-L4: every kit data-nowo-* (they start kit runtimes), not only data-nowo-ui-*.
+      expect(safeTreeAttrs({ 'data-nowo-modal-open': 'm', 'data-nowo-confirm-message': 'x', 'data-nowo-x': '1' }, 'item')).toEqual([]);
+      expect(attrs({ 'data-nowonder': '1' }, 'item')).toEqual({ 'data-nowonder': '1' });
+      // ZQR-L3: aria-live, aria-activedescendant and aria-modal are refused on the link.
+      expect(safeTreeAttrs({ 'aria-live': 'assertive', 'aria-activedescendant': 'x', 'aria-modal': 'true' }, 'link')).toEqual([]);
     });
   });
 
@@ -255,13 +266,59 @@ describe('nowo-ui-tree 2.92', () => {
       expect(menus).toEqual([{ id: 'p2', nodeId: 'p2', element: item('p2'), via: 'keyboard', clientX: null, clientY: null }]);
       key(item('p2'), 'ContextMenu');
       // A real right-click right after the key is a new request (its pointerdown ends the key's window).
-      item('p2').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }));
       contextmenu(item('p2'));
       expect(menus.map((d) => d.via)).toEqual(['keyboard', 'keyboard', 'pointer']);
-      // A key on p1 then a keyboard contextmenu on p2 (focus moved): p2 gets its own request.
+      // A key on p1 then a contextmenu elsewhere in the window (focus moved): still the key's, no second request.
       key(item('p1'), 'ContextMenu');
       keyboardContextmenu(item('p2'));
-      expect(menus.map((d) => d.nodeId)).toEqual(['p2', 'p2', 'p2', 'p1', 'p2']);
+      expect(menus.map((d) => d.nodeId)).toEqual(['p2', 'p2', 'p2', 'p1']);
+    });
+
+    it('ZQR-M2: cancelled key request, the host moved focus into its own menu: the native contextmenu is suppressed there', () => {
+      const hostMenu = document.createElement('div');
+      hostMenu.setAttribute('role', 'menu');
+      hostMenu.innerHTML = '<button type="button" role="menuitem">Rename</button>';
+      tree.addEventListener('nowo-ui:tree:menu', (e) => {
+        e.preventDefault();
+        document.body.append(hostMenu);
+        hostMenu.querySelector<HTMLElement>('[role="menuitem"]')!.focus();
+      });
+      item('p1').focus();
+      expect(key(item('p1'), 'ContextMenu').defaultPrevented).toBe(true);
+      const menuitem = hostMenu.querySelector<HTMLElement>('[role="menuitem"]')!;
+      expect(document.activeElement).toBe(menuitem);
+      // Chromium on Windows: the ContextMenu key's contextmenu comes on keyup, at the focused menuitem.
+      expect(keyboardContextmenu(menuitem).defaultPrevented).toBe(true);
+      expect(menus).toHaveLength(1);
+      // Only once: a later right-click there is not the key's.
+      expect(contextmenu(menuitem).defaultPrevented).toBe(false);
+    });
+
+    it('nit1: a held key (repeat) emits nothing more and is prevented', () => {
+      item('p2').focus();
+      key(item('p2'), 'ContextMenu');
+      expect(key(item('p2'), 'ContextMenu', { repeat: true }).defaultPrevented).toBe(true);
+      expect(key(item('p2'), 'F10', { shiftKey: true, repeat: true }).defaultPrevented).toBe(true);
+      expect(menus).toHaveLength(1);
+    });
+
+    it('ZQR-L1 / L2: a tree inside a popover gets its menu; a selection outside the row does not block it', () => {
+      const pop = document.createElement('div');
+      pop.setAttribute('popover', '');
+      document.body.append(pop);
+      pop.append(tree);
+      contextmenu(item('p2'));
+      expect(menus.map((d) => d.nodeId)).toEqual(['p2']);
+      const outside = document.createElement('p');
+      outside.textContent = 'Some text';
+      document.body.append(outside);
+      document.getSelection()!.selectAllChildren(outside);
+      contextmenu(item('p2'));
+      expect(menus.map((d) => d.nodeId)).toEqual(['p2', 'p2']);
+      // A selection inside the row keeps the native menu.
+      document.getSelection()!.selectAllChildren(item('p2').querySelector('.nowo-ui-tree__label')!);
+      expect(contextmenu(item('p2')).defaultPrevented).toBe(false);
+      expect(menus).toHaveLength(2);
     });
 
     it('after the key window the next contextmenu is a request of its own', () => {

@@ -657,6 +657,11 @@ function onKeydown(event: KeyboardEvent): void {
   const tree = item ? treeOf(item) : null;
   if (!item || !tree || event.ctrlKey || event.metaKey) return;
   if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+    // A held key repeats: one request per press.
+    if (event.repeat) {
+      event.preventDefault();
+      return;
+    }
     // 2.92: the host may open its own menu (cancel the event); else Shift+F10 enters the row's actions as before.
     if (!event.defaultPrevented && requestMenu(tree, item, 'keyboard', null)) {
       event.preventDefault();
@@ -726,8 +731,8 @@ function onKeydown(event: KeyboardEvent): void {
 
 /** How long the browser's own `contextmenu` that follows a Shift+F10 / ContextMenu keydown is tied to it (ms). */
 export const TREE_MENU_KEY_MS = 800;
-/** The last keyboard menu request: its treeitem, whether a listener cancelled it, until when it is tied. */
-let keyMenu: { item: HTMLElement; cancelled: boolean; until: number } | null = null;
+/** The last keyboard menu request: whether a listener cancelled it, until when it is tied. */
+let keyMenu: { cancelled: boolean; until: number } | null = null;
 
 /**
  * Emits the cancelable `nowo-ui:tree:menu` for a treeitem (not the Retry row); true when a listener cancelled it. A
@@ -738,7 +743,7 @@ function requestMenu(tree: HTMLElement, item: HTMLElement, via: 'keyboard' | 'po
   const id = nodeId(nodeOf(item));
   if (id === '') return false;
   const cancelled = !emit<TreeMenuDetail>(tree, 'nowo-ui:tree:menu', { id, nodeId: id, element: item, via, clientX: at?.x ?? null, clientY: at?.y ?? null }, true);
-  keyMenu = via === 'keyboard' ? { item, cancelled, until: Date.now() + TREE_MENU_KEY_MS } : null;
+  keyMenu = via === 'keyboard' ? { cancelled, until: Date.now() + TREE_MENU_KEY_MS } : null;
   return cancelled;
 }
 
@@ -755,18 +760,31 @@ function onContextMenu(event: MouseEvent): void {
   const keyboard = event.button !== 2 && event.clientX === 0 && event.clientY === 0;
   const pending = keyMenu;
   keyMenu = null;
-  if (pending && Date.now() < pending.until && (item === pending.item || target === pending.item)) {
-    // The contextmenu of the key the keydown already handled (no pointer went down since: see onPointerDown). Its
-    // coordinates are not checked: some browsers give the focused element's position.
+  if (pending && Date.now() < pending.until) {
+    // The contextmenu of the key the keydown already handled (no pointer went down since: see onPointerDown), whatever
+    // its target: the host may have moved focus into its own menu before it comes (Chromium on Windows fires it on
+    // keyup). Its coordinates are not checked: some browsers give the focused element's position.
     if (pending.cancelled) event.preventDefault();
     return;
   }
-  if (event.defaultPrevented || !item || !tree || !target) return;
+  if (event.defaultPrevented || !row || !item || !tree || !target) return;
   if (!keyboard && event.shiftKey) return;
-  if (target.closest('[role="menu"], [popover]')) return;
-  if (!keyboard && !(target.ownerDocument.getSelection()?.isCollapsed ?? true)) return;
+  // An open menu or popover of the row itself (a tree inside a popover still gets its menu).
+  const layer = target.closest('[role="menu"], [popover]');
+  if (layer && row.contains(layer)) return;
+  if (!keyboard && selectionTouches(row)) return;
   if (requestMenu(tree, item, keyboard ? 'keyboard' : 'pointer', keyboard ? null : { x: event.clientX, y: event.clientY })) event.preventDefault();
   keyMenu = null;
+}
+
+/** Whether text is selected inside (or across) `el`: then a right-click there is for copying (native menu). */
+function selectionTouches(el: HTMLElement): boolean {
+  const selection = el.ownerDocument.getSelection();
+  if (!selection || selection.isCollapsed) return false;
+  for (let i = 0; i < selection.rangeCount; i++) {
+    if (selection.getRangeAt(i).intersectsNode(el)) return true;
+  }
+  return false;
 }
 
 /** A pointer going down starts a new request: the next contextmenu is a right-click, not the key's. */
