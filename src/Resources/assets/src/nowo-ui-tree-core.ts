@@ -134,22 +134,48 @@ const LINK_ATTRS = new Map<string, (value: string) => boolean>([
   ['aria-label', (v) => v.trim() !== ''],
 ]);
 const DATA_NAME = /^data-[a-z0-9][a-z0-9-]*$/;
-/** Framework hooks (Stimulus, Turbo, htmx, Bootstrap) and the kit's own `data-nowo-ui-*`. */
-const DATA_REFUSED = /^data-(?:nowo-ui-|turbo|hx-|bs-|controller$|action$)|-(?:target|value|class|outlet|param|action)$/;
-/** `data-*` names that hold a URL. */
-const DATA_URL = /(?:href|src|url|uri|link|path|action|location|redirect)/;
+/**
+ * Framework hooks (Stimulus, Turbo, htmx, Bootstrap) and the kit's own `data-nowo-*` (2.92: not only `data-nowo-ui-*`:
+ * `data-nowo-modal-open`, `data-nowo-confirm-*`… start kit runtimes).
+ */
+const DATA_REFUSED = /^data-(?:nowo-|turbo|hx-|bs-|controller$|action$)|-(?:target|value|class|outlet|param|action)$/;
+/**
+ * `data-*` names that hold a URL: the `data-*` part of SafeAttributes::URL_ATTRIBUTE (PHP), anchored, so
+ * `data-transaction-id` or `data-linked-count` are plain text.
+ */
+const DATA_URL = /^data-(?:redirect|location|(?:.*[-_.:])?(?:[a-z]*url|href|src|uri|link|path)(?:-value)?)$/;
+/** A valid attribute name, as `Action::assertAttributes()` (PHP) checks it, lower-cased. */
+const ATTR_NAME = /^[a-z_:][a-z0-9_:.-]*$/;
+const ARIA_NAME = /^aria-[a-z]+$/;
+/**
+ * `aria-*` the treeview owns on its treeitems (the `link_attr` reserved names of _tree_items.html.twig), plus
+ * `aria-hidden`: a hidden treeitem would still take focus. Every other `aria-*` but {@link ARIA_REFUSED} is allowed on
+ * the link (2.92).
+ */
+const ARIA_OWNED = new Set(['aria-level', 'aria-setsize', 'aria-posinset', 'aria-expanded', 'aria-owns', 'aria-current', 'aria-busy', 'aria-keyshortcuts', 'aria-hidden']);
+/** `aria-*` that make no sense on a treeitem and would change how it is announced or focused: refused too. */
+const ARIA_REFUSED = new Set(['aria-live', 'aria-activedescendant', 'aria-modal']);
 
 /**
  * The allow-listed attributes of a lazy node's `link_attr` (`link`) or `item_attr` (`item`), as [name, value] pairs.
- * `title` and `aria-description` are allowed on the link only.
- * Refused: on*, style, id, href, src, role, tabindex, every aria-* the tree owns, data-nowo-ui-*, framework data-*,
- * URL-like data-*, hx-*. A `class` value keeps its word tokens. Null and false values are dropped, true is "".
+ * The JSON is data loaded at run time, so the list is narrower than the Twig `nowo_ui_safe_attrs()` one and every
+ * value is a string set with setAttribute() (never markup).
+ *
+ * - Both: `class` (word tokens), `lang`, `dir`, `translate`, `data-*` (not the framework or kit ones below; 2.92: a
+ *   URL-like `data-*` name ({@link DATA_URL}) passes when its value is same-origin, and keeps its value as sent).
+ * - The link only: `title`, `aria-description`, `hreflang`, `target`, `aria-label` (not empty) and (2.92) every other
+ *   `aria-*` except the ones the tree owns ({@link ARIA_OWNED}) and {@link ARIA_REFUSED}. The `li` has role none: no name, no description, no
+ *   `aria-*` (a global ARIA attribute would expose it as a list item again).
+ * - Refused: invalid names (spaces, quotes, `=`…), on*, style, srcdoc, id, href, src, role, tabindex, data-nowo-*,
+ *   Stimulus / Turbo / htmx / Bootstrap data-*, hx-*. Names compare lower-cased. Null and false values are dropped,
+ *   true is "", numbers become text, any other type is dropped; at most 32 entries and 500 characters per value.
  */
 export function safeTreeAttrs(raw: unknown, target: 'link' | 'item'): Array<[string, string]> {
   if (!isRecord(raw)) return [];
   const out: Array<[string, string]> = [];
   for (const [rawName, rawValue] of Object.entries(raw).slice(0, 32)) {
     const name = rawName.toLowerCase();
+    if (!ATTR_NAME.test(name) || name.startsWith('on')) continue;
     if (rawValue === null || rawValue === false || rawValue === undefined) continue;
     if (typeof rawValue !== 'string' && typeof rawValue !== 'number' && rawValue !== true) continue;
     const value = rawValue === true ? '' : String(rawValue);
@@ -164,7 +190,13 @@ export function safeTreeAttrs(raw: unknown, target: 'link' | 'item'): Array<[str
       if (check(value)) out.push([name, value]);
       continue;
     }
-    if (DATA_NAME.test(name) && !DATA_REFUSED.test(name) && !DATA_URL.test(name.slice(5))) out.push([name, value]);
+    if (ARIA_NAME.test(name)) {
+      if (target === 'link' && !ARIA_OWNED.has(name) && !ARIA_REFUSED.has(name)) out.push([name, value]);
+      continue;
+    }
+    if (!DATA_NAME.test(name) || DATA_REFUSED.test(name)) continue;
+    // A URL keeps the value as sent (as on server-rendered nodes) once it is checked same-origin.
+    if (!DATA_URL.test(name) || sameOriginUrl(value) !== null) out.push([name, value]);
   }
   return out;
 }

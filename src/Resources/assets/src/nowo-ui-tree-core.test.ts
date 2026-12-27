@@ -194,6 +194,9 @@ describe('nowo-ui-tree-core: attribute allow-list', () => {
       'data-sort': '3',
       'data-flag': '',
     });
+    // `raw` has more than 32 entries, so its last ones (data-next-url onwards) were never read above. Read alone (2.92),
+    // a same-origin URL data-* passes with its value as sent; another origin is refused.
+    expect(safeTreeAttrs({ 'data-next-url': '/x', 'data-href': 'https://evil.example/x' }, 'link')).toEqual([['data-next-url', '/x']]);
     const item = Object.fromEntries(safeTreeAttrs(raw, 'item'));
     expect(item['aria-label']).toBeUndefined();
     expect(item.target).toBeUndefined();
