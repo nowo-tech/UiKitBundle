@@ -607,8 +607,9 @@ marker, see [USAGE](USAGE.md#overlays-and-the-shell-228)).
 The attributes and tokens below are a **public API** since 2.91: stable for 2.x and covered by semver (renaming or
 removing one, or changing what it marks, is a major; a changed default is a minor with an UPGRADING entry). Select
 these hooks, never the kit's BEM classes (`.nowo-ui-tree__label`, `.nowo-ui-edge-tab__link`, …), which stay internal.
-Prefer the tokens: they theme the kit without any selector. Every token is unset by default (the kit reads it with
-its default as the fallback), so declaring one in an unlayered host stylesheet always wins over the `nowo-ui` layer.
+Prefer the tokens: they theme the kit without any selector. Every settable token is unset by default (the kit reads it
+with its default as the fallback), so declaring one in an unlayered host stylesheet always wins over the `nowo-ui`
+layer. Read-only tokens (`--nowo-ui-app-header-bottom`) are declared by the kit on `:root`: read them, don't set them.
 
 ### Tree label and badge
 
@@ -650,7 +651,7 @@ The kit shell header (`.nowo-ui-shell > .nowo-ui-header`) is the **app header an
 
 | Hook / token | Kind | Notes |
 |--------------|------|-------|
-| `[data-nowo-ui-header-anchor]` *(2.90)* | attribute | put it on **your** header to declare it the app header anchor (a host header outside the kit shell, or the shell header with `shell.kit_styles: false` through the `app_header` slot attributes). Mark one element per page: with several, the last one in document order wins |
+| `[data-nowo-ui-header-anchor]` *(2.90)* | attribute | put it on **your** header to declare it the app header anchor (a host header outside the kit shell, or the shell header with `shell.kit_styles: false` through the `app_header` slot attributes). Mark **one** element per page: with several, CSS `anchor()` uses the last one in document order but the `edge-tabs` runtime fallback tracks the first, so browsers would disagree |
 | `--nowo-ui-app-header` *(2.90)* | anchor name | the `anchor-name` of the app header anchor; usable in host `anchor()` calls. Not a custom property |
 | `--nowo-ui-app-header-bottom` *(2.91)* | read-only token on `:root` | the app header's bottom edge as an inset value, never negative: `max(0px, anchor(--nowo-ui-app-header bottom, var(--nowo-ui-header-height, 3.5rem)))` where CSS anchor positioning works, else `var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem))` (the first is set by the opt-in `edge-tabs` runtime). Use it **only in inset properties** (`top`, `inset-block-start`, …) of absolutely or fixed positioned elements: elsewhere the `anchor()` inside it is invalid; size things with `--nowo-ui-header-height` |
 | `--nowo-ui-edge-tab-top` *(2.90)* | token | top of the page-edge tabs and the launcher; inherited, so set it on `:root` (or any ancestor), never on the kit classes |
@@ -673,7 +674,11 @@ The kit shell header (`.nowo-ui-shell > .nowo-ui-header`) is the **app header an
 ```
 
 Keep `--nowo-ui-header-height` equal to your header's usual height: it is the fallback in browsers without anchor
-positioning and without the `edge-tabs` runtime.
+positioning and without the `edge-tabs` runtime. It is also the value in anchor-capable browsers when the header cannot
+be an anchor for the element (for example a fixed header placed after it in the DOM, or the element inside a
+transformed or contained ancestor): `anchor()` then falls back to `--nowo-ui-header-height`, not the runtime value.
+Without anchor positioning, the `edge-tabs` runtime updates `--nowo-ui-header-block-end` when the header is resized,
+not on scroll.
 
 ## Dialog sizes (2.29)
 
