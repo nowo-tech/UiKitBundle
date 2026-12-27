@@ -3510,7 +3510,7 @@ valid attribute names (`[a-z_:][a-z0-9_:.-]*`, as `nowo_ui_safe_attrs()` checks 
 | --- | --- | --- |
 | `class` (word tokens, at most 10; added to the kit class) | yes | yes |
 | `lang`, `dir`, `translate` (checked values) | yes | yes |
-| `data-*` (2.92: a name that holds a URL — ending in `url`, `href`, `src`, `uri`, `link` or `path`, also glued as in `data-nexturl`, plus `data-redirect` and `data-location`, the rule of `nowo_ui_safe_attrs()` — passes when its value is same-origin and keeps the value as sent, e.g. `/tasks/7`; `data-transaction-id` is plain text) | yes | yes |
+| `data-*` (2.92: a name that holds a URL — ending in `url`, `href`, `src`, `uri`, `link` or `path`, also glued as in `data-nexturl`, plus `data-redirect` and `data-location`, the rule of `nowo_ui_safe_attrs()` — passes when its value is same-origin and keeps the value as sent, e.g. `/tasks/7`; `data-transaction-id` is plain text; a name that only *contains* a URL word, such as `data-redirect-to` or `data-url-template`, is plain text too and its value is **not** checked, as in `nowo_ui_safe_attrs()`: never navigate with such a value without your own check) | yes | yes |
 | `title`, `aria-description`, `hreflang`, `target` (`_blank` adds `rel="noopener"`), `aria-label` (start it with the visible label: WCAG 2.5.3) | no | yes |
 | 2.92: every other `aria-*` (`aria-describedby`, `aria-roledescription`, `aria-disabled`…) | no | yes, except the ones the tree owns and `aria-live`, `aria-activedescendant`, `aria-modal` |
 
