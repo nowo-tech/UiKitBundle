@@ -86,6 +86,10 @@ describe('nowo-ui-tree 2.89', () => {
     expect(item('b1').querySelector('.nowo-ui-tree__badge')!.getAttribute('aria-hidden')).toBe('true');
     expect(item('b1').querySelector('.visually-hidden')!.textContent).toBe('3 open tasks');
     expect(item('b1').querySelector('.nowo-ui-tree__label')!.id).toBe('t-b1-label');
+    // 2.91: the public styling hooks, as on server-rendered rows.
+    expect(item('b1').querySelector('.nowo-ui-tree__label')!.hasAttribute('data-nowo-ui-tree-label')).toBe(true);
+    expect(item('b1').querySelector('.nowo-ui-tree__badge')!.hasAttribute('data-nowo-ui-tree-badge')).toBe(true);
+    expect(item('b1').querySelectorAll('[data-nowo-ui-tree-label], [data-nowo-ui-tree-badge]')).toHaveLength(2);
     expect(document.querySelectorAll('[data-nowo-ui-tree-node="b1"]')).toHaveLength(1);
     // Only the first current node is the current page.
     expect(item('b2').getAttribute('aria-current')).toBe('page');

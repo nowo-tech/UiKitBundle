@@ -20,11 +20,27 @@ use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
 
 /**
- * 2.91: the `tree` partial's debug flag from kernel.debug (nowo_ui_debug()) instead of app.debug, which throws on an
- * AppVariable without setDebug().
+ * 2.91: the `tree` partial's public styling hooks (data-nowo-ui-tree-label / data-nowo-ui-tree-badge) and its debug flag
+ * from kernel.debug (nowo_ui_debug()) instead of app.debug, which throws on an AppVariable without setDebug().
  */
 final class Tree291PartialTest extends TestCase
 {
+    public function testLabelAndBadgeCarryThePublicHooks(): void
+    {
+        $html = $this->render([
+            ['id' => 'a', 'label' => 'Alpha', 'href' => '/a', 'badge' => '3', 'badge_label' => '3 open', 'children' => [
+                ['id' => 'b', 'label' => 'Beta', 'href' => '/b'],
+            ]],
+        ]);
+
+        self::assertStringContainsString('<span class="nowo-ui-tree__label" data-nowo-ui-tree-label>Alpha</span>', $html);
+        self::assertStringContainsString('<span class="nowo-ui-tree__label" data-nowo-ui-tree-label>Beta</span>', $html);
+        self::assertStringContainsString('<span class="nowo-ui-tree__badge" data-nowo-ui-tree-badge aria-hidden="true">3</span>', $html);
+        self::assertSame(2, substr_count($html, ' data-nowo-ui-tree-label>'));
+        self::assertSame(1, substr_count($html, ' data-nowo-ui-tree-badge'), 'only nodes with a badge');
+        self::assertStringNotContainsString('data-nowo-ui-tree-badge', $this->render([['id' => 'x', 'label' => 'X', 'href' => '/x']]));
+    }
+
     public function testABareAppVariableWithoutSetDebugDoesNotThrow(): void
     {
         $app = new AppVariable();

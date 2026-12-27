@@ -64,7 +64,8 @@ final class Tree289PartialTest extends TestCase
     public function testTreesWithoutLazyOrDragKeysPrintNoLabels(): void
     {
         $html = $this->render([['id' => 'a', 'label' => 'A', 'href' => '/a']], ['movable' => true]);
-        self::assertStringNotContainsString('data-nowo-ui-tree-label', $html);
+        // 2.91: the label span's public hook data-nowo-ui-tree-label shares the prefix of the root's script labels.
+        self::assertStringNotContainsString('data-nowo-ui-tree-label-', $html);
         self::assertStringNotContainsString('data-nowo-ui-tree-debug', $html);
         $lazy = $this->render([['id' => 'a', 'label' => 'A', 'href' => '/a', 'has_children' => true, 'children_url' => '/c']]);
         self::assertSame(4, substr_count($lazy, 'data-nowo-ui-tree-label-'));
@@ -76,8 +77,8 @@ final class Tree289PartialTest extends TestCase
             ['id' => 'a', 'label' => 'A', 'href' => '/a', 'badge' => '3', 'badge_label' => '3 open <tasks>'],
             ['id' => 'b', 'label' => 'B', 'href' => '/b', 'badge' => '1', 'actions' => false],
         ], ['actions_template' => 'actions.twig']);
-        self::assertStringContainsString('<span class="nowo-ui-tree__badge" aria-hidden="true">3</span><span class="visually-hidden">3 open &lt;tasks&gt;</span>', $html);
-        self::assertStringContainsString('<span class="nowo-ui-tree__badge">1</span>', $html);
+        self::assertStringContainsString('<span class="nowo-ui-tree__badge" data-nowo-ui-tree-badge aria-hidden="true">3</span><span class="visually-hidden">3 open &lt;tasks&gt;</span>', $html);
+        self::assertStringContainsString('<span class="nowo-ui-tree__badge" data-nowo-ui-tree-badge>1</span>', $html);
         self::assertStringContainsString('<button data-for="a"></button>', $html);
         self::assertStringNotContainsString('data-for="b"', $html);
     }

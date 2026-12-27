@@ -31,8 +31,11 @@ final class Tree289BcTest extends TestCase
             ],
         ]);
 
-        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.88/tree_movable.html'), $html);
-        self::assertStringNotContainsString('data-nowo-ui-tree-label', $html);
+        // 2.91: without the two public tree hooks (TreeHooks291), byte-identical to 2.88.
+        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.88/tree_movable.html'), TreeHooks291::strip($html));
+        self::assertStringNotContainsString('data-nowo-ui-tree-label-', $html);
+        self::assertSame(3, substr_count($html, ' data-nowo-ui-tree-label>'));
+        self::assertSame(1, substr_count($html, ' data-nowo-ui-tree-badge>'));
     }
 
     public function testTheLazyFixturesOnlyGainedTheLabels(): void
@@ -41,7 +44,7 @@ final class Tree289BcTest extends TestCase
         foreach (['tree', 'tree_actions'] as $name) {
             $fixture = (string) file_get_contents($dir.'/'.$name.'.html');
             self::assertSame(1, substr_count($fixture, self::LABELS), $name);
-            $rendered = SmallOptions234BcTest::renders()[$name]();
+            $rendered = TreeHooks291::strip(SmallOptions234BcTest::renders()[$name]());
             self::assertSame($fixture, $rendered, $name);
             // Without the labels, the 2.33.1 bytes: the lazy node's group id, attributes and whitespace are unchanged.
             self::assertStringNotContainsString('data-nowo-ui-tree-label', str_replace(self::LABELS, '', $rendered));
