@@ -22,6 +22,11 @@
  *   up|down|in|out, targetId, position, parentId, index, kind, via: 'keyboard'}; a pointer drop emits
  *   `nowo-ui:tree:drop` {id, targetId, position: before|after|inside, parentId, index, kind, via: 'pointer'}. Both obey
  *   the same rules; a refused keyboard move emits nothing and announces "Can't move here.".
+ * - 2.92 node context menu: Shift+F10, the ContextMenu key or a right-click on a node row emits the cancelable
+ *   `nowo-ui:tree:menu` {id, nodeId, element (the treeitem), via: keyboard|pointer, clientX, clientY} (null from the
+ *   keyboard). Cancelled: the host opens its menu, the browser's is suppressed and Shift+F10 does not enter the actions.
+ *   Not cancelled: nothing changes (native menu; Shift+F10 still enters the row's actions). Shift + right-click keeps
+ *   the native menu. Lazy `item_attr` / `link_attr` follow safeTreeAttrs() (nowo-ui-tree-core.ts).
  * - `nowo-ui:tree:toggle` {id, expanded} after a fold change (persist it). `announceTree(root, text)` says a result in
  *   the root's polite live region. Helpers: setTreeNodeBusy(), reloadTreeChildren(), focusTreeNode().
  * - 2.91: lazy rows carry the public styling hooks of the partial: `data-nowo-ui-tree-label` on the label span and
@@ -68,6 +73,12 @@ export type TreeMoveDetail = {
   kind: string | null;
   via: 'keyboard';
 };
+/**
+ * `nowo-ui:tree:menu` (2.92, cancelable): a node's context menu was asked for. `id` and `nodeId` are the same node id
+ * (`id` as in the other tree events); `element` is the treeitem; `clientX` / `clientY` are the pointer position (null
+ * from the keyboard: anchor the menu to `element`).
+ */
+export type TreeMenuDetail = { id: string; nodeId: string; element: HTMLElement; via: 'keyboard' | 'pointer'; clientX: number | null; clientY: number | null };
 export type TreeDropDetail = { id: string; targetId: string; position: TreeDropPosition; parentId: string | null; index: number | null; kind: string | null; via: 'pointer' };
 
 /** Timeout of one children request (Q-UT-9: no automatic retry). */
@@ -646,6 +657,11 @@ function onKeydown(event: KeyboardEvent): void {
   const tree = item ? treeOf(item) : null;
   if (!item || !tree || event.ctrlKey || event.metaKey) return;
   if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+    // 2.92: the host may open its own menu (cancel the event); else Shift+F10 enters the row's actions as before.
+    if (!event.defaultPrevented && requestMenu(tree, item, 'keyboard', null)) {
+      event.preventDefault();
+      return;
+    }
     const first = actionControls(item)[0];
     if (first) {
       event.preventDefault();
@@ -704,6 +720,58 @@ function onKeydown(event: KeyboardEvent): void {
       handled = event.key.length === 1 && event.key !== ' ' && target === item && typeahead(tree, items, index, event.key);
   }
   if (handled) event.preventDefault();
+}
+
+/* ---------------------------------------------------------------- node context menu (2.92) */
+
+/** How long the browser's own `contextmenu` that follows a Shift+F10 / ContextMenu keydown is tied to it (ms). */
+export const TREE_MENU_KEY_MS = 800;
+/** The last keyboard menu request: its treeitem, whether a listener cancelled it, until when it is tied. */
+let keyMenu: { item: HTMLElement; cancelled: boolean; until: number } | null = null;
+
+/**
+ * Emits the cancelable `nowo-ui:tree:menu` for a treeitem (not the Retry row); true when a listener cancelled it. A
+ * keyboard request is remembered so the browser's `contextmenu` that follows the same key is not a second request.
+ */
+function requestMenu(tree: HTMLElement, item: HTMLElement, via: 'keyboard' | 'pointer', at: { x: number; y: number } | null): boolean {
+  if (item.hasAttribute('data-nowo-ui-tree-retry')) return false;
+  const id = nodeId(nodeOf(item));
+  if (id === '') return false;
+  const cancelled = !emit<TreeMenuDetail>(tree, 'nowo-ui:tree:menu', { id, nodeId: id, element: item, via, clientX: at?.x ?? null, clientY: at?.y ?? null }, true);
+  keyMenu = via === 'keyboard' ? { item, cancelled, until: Date.now() + TREE_MENU_KEY_MS } : null;
+  return cancelled;
+}
+
+/**
+ * Right-click (or a keyboard `contextmenu` the keydown did not see) on a node row: emits `nowo-ui:tree:menu`; the
+ * browser's menu is suppressed only when a listener cancels it. Shift + right-click, a selection, a row's open menu or
+ * popover, and an event another script already cancelled keep the native behaviour.
+ */
+function onContextMenu(event: MouseEvent): void {
+  const target = event.target instanceof Element ? event.target : null;
+  const row = target?.closest<HTMLElement>('.nowo-ui-tree__row') ?? null;
+  const item = row?.querySelector<HTMLElement>(':scope > [data-nowo-ui-tree-item]') ?? null;
+  const tree = item ? treeOf(item) : null;
+  const keyboard = event.button !== 2 && event.clientX === 0 && event.clientY === 0;
+  const pending = keyMenu;
+  keyMenu = null;
+  if (pending && Date.now() < pending.until && (item === pending.item || target === pending.item)) {
+    // The contextmenu of the key the keydown already handled (no pointer went down since: see onPointerDown). Its
+    // coordinates are not checked: some browsers give the focused element's position.
+    if (pending.cancelled) event.preventDefault();
+    return;
+  }
+  if (event.defaultPrevented || !item || !tree || !target) return;
+  if (!keyboard && event.shiftKey) return;
+  if (target.closest('[role="menu"], [popover]')) return;
+  if (!keyboard && !(target.ownerDocument.getSelection()?.isCollapsed ?? true)) return;
+  if (requestMenu(tree, item, keyboard ? 'keyboard' : 'pointer', keyboard ? null : { x: event.clientX, y: event.clientY })) event.preventDefault();
+  keyMenu = null;
+}
+
+/** A pointer going down starts a new request: the next contextmenu is a right-click, not the key's. */
+function onPointerDown(): void {
+  keyMenu = null;
 }
 
 /** Jumps to the next item whose label (not its badge or icon) starts with the typed characters. */
@@ -846,6 +914,8 @@ export function bindNowoUiTree(): void {
   bound = true;
   document.addEventListener('keydown', onKeydown);
   document.addEventListener('click', onClick);
+  document.addEventListener('contextmenu', onContextMenu);
+  document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('dragstart', onDragStart);
   document.addEventListener('dragover', onDragOver);
   document.addEventListener('drop', onDrop);
