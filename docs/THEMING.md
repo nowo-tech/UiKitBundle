@@ -29,6 +29,9 @@ two token blocks of `nowo-ui.css`. A host theme is a short `:root` block.
 - [Inset sidebar style (2.52)](#inset-sidebar-style-252)
 - [Motion](#motion)
 - [Layers (public API, 2.28)](#layers-public-api-228)
+- [Public styling hooks (2.91)](#public-styling-hooks-291)
+  - [Tree label and badge](#tree-label-and-badge)
+  - [App header anchor](#app-header-anchor)
 - [Dialog sizes (2.29)](#dialog-sizes-229)
 - [Remote form dialog (2.28)](#remote-form-dialog-228)
 - [Detail pages (2.21)](#detail-pages-221)
@@ -422,7 +425,7 @@ minmax(min(100%, var(--nowo-ui-filters-field-min, 12rem)), 1fr)))`.
 | `--nowo-ui-sortable-drop-line` | `var(--nowo-ui-primary)` (placeholder border; outline of the list under the pointer) |
 | `--nowo-ui-sortable-ghost-shadow` | `0 0.5rem 1.5rem rgb(0 0 0 / 25%)` (the copy following the pointer) |
 | `--nowo-ui-sortable-z` | `var(--nowo-ui-z-popover, 1080)` (the copy; [Layers](#layers-public-api-228)) |
-| `--nowo-ui-tree-badge-text` | `color-mix(in srgb, var(--nowo-ui-muted) 85%, var(--nowo-ui-text))` (2.24: `tree` badges; keeps 4.5:1 on the tinted current row) |
+| `--nowo-ui-tree-badge-text` | `color-mix(in srgb, var(--nowo-ui-muted) 85%, var(--nowo-ui-text))` (2.24: `tree` badges; keeps 4.5:1 on the tinted current row; 2.91: the other tree tokens are under [Tree label and badge](#tree-label-and-badge)) |
 | `--nowo-ui-nav-active-bg` | `color-mix(in srgb, var(--nowo-ui-primary) 12%, transparent)` (current aside link) |
 | `--nowo-ui-nav-active-text` | `color-mix(in srgb, var(--nowo-ui-primary) 85%, var(--nowo-ui-text))` (2.52.1; `var(--nowo-ui-primary)` before: 4.37:1 on its tint in the light defaults, now 5.28:1) |
 | `--nowo-ui-progress-track` | `var(--nowo-ui-surface-muted)` |
@@ -599,6 +602,79 @@ everything else. Rule of thumb for host chrome: what must stay usable over an op
 what an open drawer must cover is below `1040`, or hides on `html[data-nowo-overlay]` (the overlay registry's root
 marker, see [USAGE](USAGE.md#overlays-and-the-shell-228)).
 
+## Public styling hooks (2.91)
+
+The attributes and tokens below are a **public API** since 2.91: stable for 2.x and covered by semver (renaming or
+removing one, or changing what it marks, is a major; a changed default is a minor with an UPGRADING entry). Select
+these hooks, never the kit's BEM classes (`.nowo-ui-tree__label`, `.nowo-ui-edge-tab__link`, …), which stay internal.
+Prefer the tokens: they theme the kit without any selector. Every token is unset by default (the kit reads it with
+its default as the fallback), so declaring one in an unlayered host stylesheet always wins over the `nowo-ui` layer.
+
+### Tree label and badge
+
+The `tree` partial ([USAGE — Tree](USAGE.md#tree-lazy-children-drop-rules-and-load-errors-289)) prints the hooks on
+server-rendered rows; `nowo-ui-tree.js` prints the same on lazy (JSON) rows.
+
+| Hook | On | Notes |
+|------|----|-------|
+| `[data-nowo-ui-tree-label]` | the node label `<span>` inside each treeitem link | always present |
+| `[data-nowo-ui-tree-badge]` | the node badge `<span>` (`badge` node key) | only on nodes with a badge; with `badge_label` it is `aria-hidden` and a visually hidden text alternative follows it |
+
+| Token | Default | Used by |
+|-------|---------|---------|
+| `--nowo-ui-tree-gap` | `0.375rem` | space between the leading content, icon, label and badge of a treeitem link |
+| `--nowo-ui-tree-label-text` | `currentColor` (the link colour) | label colour |
+| `--nowo-ui-tree-label-size` | `1em` | label font size |
+| `--nowo-ui-tree-badge-text` *(2.24)* | `color-mix(in srgb, var(--nowo-ui-muted) 85%, var(--nowo-ui-text))` | badge colour (keeps 4.5:1 on the tinted current row; check the contrast when you change it) |
+| `--nowo-ui-tree-badge-bg` | `transparent` | badge background (a pill when set) |
+| `--nowo-ui-tree-badge-size` | `0.75em` | badge font size |
+| `--nowo-ui-tree-badge-padding` | `0` | badge padding (e.g. `0 0.4em` with a background) |
+| `--nowo-ui-tree-badge-radius` | `999px` | badge corner radius (visible with a background) |
+
+```css
+/* A count pill on every tree badge, scoped to one tree, no kit class named */
+#pages-tree {
+  --nowo-ui-tree-badge-bg: var(--nowo-ui-surface-muted);
+  --nowo-ui-tree-badge-padding: 0 0.4em;
+}
+#pages-tree [data-nowo-ui-tree-badge] {
+  font-variant-numeric: tabular-nums;
+}
+```
+
+### App header anchor
+
+The kit shell header (`.nowo-ui-shell > .nowo-ui-header`) is the **app header anchor**: it carries
+`anchor-name: --nowo-ui-app-header` (2.90), and the page-edge tabs and their launcher sit under its real bottom edge
+([USAGE — Edge tabs under the header](USAGE.md#edge-tabs-under-the-header-290)).
+
+| Hook / token | Kind | Notes |
+|--------------|------|-------|
+| `[data-nowo-ui-header-anchor]` *(2.90)* | attribute | put it on **your** header to declare it the app header anchor (a host header outside the kit shell, or the shell header with `shell.kit_styles: false` through the `app_header` slot attributes). Mark one element per page: with several, the last one in document order wins |
+| `--nowo-ui-app-header` *(2.90)* | anchor name | the `anchor-name` of the app header anchor; usable in host `anchor()` calls. Not a custom property |
+| `--nowo-ui-app-header-bottom` *(2.91)* | read-only token on `:root` | the app header's bottom edge as an inset value, never negative: `max(0px, anchor(--nowo-ui-app-header bottom, var(--nowo-ui-header-height, 3.5rem)))` where CSS anchor positioning works, else `var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem))` (the first is set by the opt-in `edge-tabs` runtime). Use it **only in inset properties** (`top`, `inset-block-start`, …) of absolutely or fixed positioned elements: elsewhere the `anchor()` inside it is invalid; size things with `--nowo-ui-header-height` |
+| `--nowo-ui-edge-tab-top` *(2.90)* | token | top of the page-edge tabs and the launcher; inherited, so set it on `:root` (or any ancestor), never on the kit classes |
+
+```html
+<header class="app-header" data-nowo-ui-header-anchor>…</header>
+```
+
+```css
+/* A host drawer tab and toolbar under the header, whatever its height, without kit classes */
+.app-drawer-tab {
+  position: fixed;
+  inset-inline-end: 0;
+  top: calc(var(--nowo-ui-app-header-bottom) + 0.75rem);
+}
+/* Move every edge tab (and the launcher) down by one row on one page type */
+:root:has(.page--wide-toolbar) {
+  --nowo-ui-edge-tab-top: calc(var(--nowo-ui-app-header-bottom) + 3.5rem);
+}
+```
+
+Keep `--nowo-ui-header-height` equal to your header's usual height: it is the fallback in browsers without anchor
+positioning and without the `edge-tabs` runtime.
+
 ## Dialog sizes (2.29)
 
 Two sizes for every kit dialog (owner rule; markup and classes in
@@ -676,6 +752,7 @@ Opt-in chrome ([USAGE.md — Host chrome](USAGE.md#host-chrome-117-opt-in)); not
 | `--nowo-ui-edge-tab-anchor-top` *(2.90, internal)* | `max(0.75rem, calc(anchor(--nowo-ui-app-header bottom, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem))` where anchor positioning works, else `calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem)` | the default of `--nowo-ui-edge-tab-top`: just under the app header's real bottom edge (H-01) |
 | `--nowo-ui-header-block-end` *(2.90, set by the runtime)* | unset | bottom edge of the app header (px), set on `<html>` by the opt-in `edge-tabs` runtime from a `ResizeObserver` only where CSS anchor positioning is missing |
 | `--nowo-ui-app-header` *(2.90, anchor name)* | — | `anchor-name` of the shell header (`.nowo-ui-shell > .nowo-ui-header`) or of a host header with `data-nowo-ui-header-anchor`; not a custom property |
+| `--nowo-ui-app-header-bottom` *(2.91, public, read-only)* | the anchored bottom edge of the app header, else the fallback | for host elements under the header; see [App header anchor](#app-header-anchor) |
 | `--nowo-ui-edge-tab-width` | `2.25rem` | width of every edge tab and of the edge tabs launcher (2.45) |
 | `--nowo-ui-edge-tab-height` | `2.75rem` | height of every edge tab and of the launcher (2.45) |
 | `--nowo-ui-edge-tab-hover-width` | `2.6rem` | width on hover, tabs and launcher (2.45; the launcher widens like the tabs since 2.45) |

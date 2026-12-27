@@ -180,6 +180,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Public tree styling hooks (2.91, Beacon request).** The `tree` partial prints `data-nowo-ui-tree-label` on every
+  node label and `data-nowo-ui-tree-badge` on every badge; `nowo-ui-tree.js` prints the same on lazy rows. New tokens
+  `--nowo-ui-tree-gap`, `--nowo-ui-tree-label-text`, `--nowo-ui-tree-label-size`, `--nowo-ui-tree-badge-bg`,
+  `--nowo-ui-tree-badge-size`, `--nowo-ui-tree-badge-padding` and `--nowo-ui-tree-badge-radius` (defaults keep the
+  2.24 look) join `--nowo-ui-tree-badge-text`. Documented as public, semver-covered API in docs/THEMING.md "Public
+  styling hooks (2.91)".
+- **App header anchor token (2.91, Beacon request).** Read-only `--nowo-ui-app-header-bottom` on `:root`: the app
+  header's bottom edge (anchor `--nowo-ui-app-header`, never negative; fallback `--nowo-ui-header-block-end`, then
+  `--nowo-ui-header-height`) for host elements positioned under the header without naming kit classes.
+  `data-nowo-ui-header-anchor`, the anchor name `--nowo-ui-app-header` and `--nowo-ui-edge-tab-top` (set on `:root`)
+  are now documented as the public way for a host to declare its own header as the anchor (docs/THEMING.md "App
+  header anchor").
+- Twig function `nowo_ui_debug()`: `kernel.debug`, injected into `ThemeExtension` (`debug` constructor argument,
+  default false).
+
+### Fixed
+
+- **Tree partial with a bare `AppVariable` (2.91).** `_tree.html.twig` read `app.debug`, which throws
+  ("The "app.debug" variable is not available.") on an `AppVariable` without `setDebug()` — `|default` does not catch
+  it — and broke host bundle Twig tests (TaskBoard). The debug markers now follow `nowo_ui_debug()`; no kit template
+  reads `app.debug` (guarded by a test).
+
 ## [2.90.0] - 2026-12-26
 
 Planned as **2.90.0**.
