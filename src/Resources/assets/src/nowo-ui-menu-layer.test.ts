@@ -191,6 +191,28 @@ describe('nowo-ui-menu-layer (2.94)', () => {
     toggleEvent(noToggle);
   });
 
+  it('a panel built by a host toggle listener (after this one) is promoted on the next frame', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      frames.push(cb);
+      return 1;
+    });
+    panel.remove();
+    open();
+    expect(layer.promotedPanels()).toEqual([]);
+    details.append(panel);
+    frames[0]!(0);
+    expect(layer.promotedPanels()).toEqual([panel]);
+    // closed meanwhile: nothing
+    close();
+    panel.remove();
+    open();
+    details.open = false;
+    details.append(panel);
+    frames[frames.length - 1]!(0);
+    expect(layer.promotedPanels()).toEqual([]);
+  });
+
   it('a refused showPopover leaves the panel as it was', () => {
     panel.showPopover = () => {
       throw new DOMException('no', 'InvalidStateError');

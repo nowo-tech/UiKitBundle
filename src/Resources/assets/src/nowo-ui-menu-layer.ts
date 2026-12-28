@@ -18,6 +18,7 @@
  * `open` attribute stays the source of truth. The popover's own light dismiss (outside click, Escape) closes the
  * <details> too — except a press on its own toggle, whose click closes it. Closing the <details> hides the popover
  * and removes the attribute and the inline styles. Without the Popover API nothing changes (the 2.93 placement).
+ * A panel a host inserts in its own `toggle` listener (or later in that task) is looked for again on the next frame.
  * Skipped: a `sheet` kebab while its bottom-sheet layout applies (max-width 40rem), and panels that already are
  * popovers (the `popover: true` menus, driven by nowo-ui-popover.ts).
  */
@@ -229,7 +230,14 @@ function onToggle(event: Event): void {
   if (target instanceof HTMLDetailsElement && target.matches(MENU_DETAILS)) {
     const panel = target.querySelector<HTMLElement>(MENU_PANEL);
     if (target.open) {
-      promote(target);
+      // A panel a host builds in its own `toggle` listener (after this capture one) is looked for again next frame.
+      if (!promote(target) && !panel && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => {
+          if (target.open) {
+            promote(target);
+          }
+        });
+      }
     } else if (panel) {
       demote(panel);
     }

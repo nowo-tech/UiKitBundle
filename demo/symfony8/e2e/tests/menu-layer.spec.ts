@@ -198,6 +198,24 @@ test.describe('details menus in the top layer (2.94)', () => {
     await expect.poll(() => page.getByTestId('d-2').evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
   });
 
+  test('a panel the host builds in its own toggle listener is promoted too', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await load(page, `<div style="height: 300px"></div><section class="group"><div class="nowo-ui-table-wrap"><table>${rows('h', 6)}</table></div></section>
+      <template id="whole-panel">${menu('tpl').replace(/^[\s\S]*?(<div class="nowo-ui-popover">[\s\S]*<\/div>)\s*<\/details>\s*$/, '$1')}</template>`);
+    // TaskBoard 3.34-style: the row's panel itself comes from a shared <template>, cloned in a toggle listener on the row
+    await page.evaluate(() => {
+      const details = document.querySelector('[data-testid="h-6"]') as HTMLDetailsElement;
+      details.querySelector('.nowo-ui-popover')!.remove();
+      details.addEventListener('toggle', () => {
+        if (details.open && !details.querySelector('.nowo-ui-popover')) {
+          details.append((document.getElementById('whole-panel') as HTMLTemplateElement).content.cloneNode(true));
+        }
+      });
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    await expectOpenAndVisibleAbove(page, 'h-6');
+  });
+
   test('fits on neither side: the side with more room, shrunk to it, scrolling inside', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 360 });
     await load(page, `<div style="height: 200px"></div><section class="group"><div class="nowo-ui-table-wrap"><table>${rows('n', 1)}</table></div></section><div style="height: 400px"></div>`);
