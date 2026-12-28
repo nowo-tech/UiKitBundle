@@ -446,8 +446,9 @@ test.describe('page contract — UiKit 2.3', () => {
       await toggle.click();
       await expect(panel).toBeVisible();
       await expect(panel.getByRole('link', { name: 'JSON' })).toBeVisible();
-      // the panel floats (does not push the card content) and stays inside the viewport
-      expect(await panel.evaluate((el) => getComputedStyle(el).position)).toBe('absolute');
+      // the panel floats (does not push the card content) and stays inside the viewport; 2.94: in the top layer
+      expect(await panel.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+      expect(await panel.evaluate((el) => el.matches(':popover-open'))).toBe(true);
       const box = await panel.boundingBox();
       expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
       await page.mouse.click(5, 5);
