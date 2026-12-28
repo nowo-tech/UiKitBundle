@@ -215,7 +215,10 @@ From **2.93.x**. Minor, no breaking change; rebuild nothing on the host side (th
   stacking). Drop the attribute where stacking was wanted.
 - **Empty-state media** (`media_template` / `media_vars` / `media`) and the **copied state** of copy buttons
   (`data-copied`, `data-copy-failed`, `data-copied-label`, `.nowo-ui-copy__icon--done`) are opt-in: without them the
-  markup is unchanged. `media` is printed raw: pass only markup you built, never user input. Icon-only copy buttons opt
+  markup is unchanged. A failed copy now says "Could not copy" (translation `nowo_ui.clipboard.copy_failed`; override
+  per button with `data-nowo-ui-clipboard-failed-label`) on the button for the flash time; a host that prints the
+  `clipboard` <script> itself, not through the `scripts` partial, adds that attribute with the translated text to the
+  <script> tag. The `clipboard` <script> printed by the `scripts` partial gains that attribute. `media` is printed raw: pass only markup you built, never user input. Icon-only copy buttons opt
   in to the done icon and the tooltip by wrapping their icon in `<span class="nowo-ui-copy__icon">`.
 
 ## To 2.93.0

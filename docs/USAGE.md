@@ -3008,9 +3008,14 @@ same timer, then remove the marks; a new click restarts the timer:
 
 - success: `data-copied` and `data-copied-label` (the button's done label, `data-nowo-ui-clipboard-done-label`; the
   secret's `copied` text);
-- failure: `data-copy-failed` instead, for the same time. The `secret_once` runtime fills `data-copied-label` with its
-  translated `copy_failed` text; `js/nowo-ui-clipboard.js` has no failed text of its own, so its failed state is the
-  colour only (no tooltip).
+- failure: `data-copy-failed` instead, for the same time, with the failed text as `data-copied-label`. The
+  `secret_once` runtime uses its translated `copy_failed` text (and its live region). `js/nowo-ui-clipboard.js` uses,
+  in this order: the button's `data-nowo-ui-clipboard-failed-label`; the translated `nowo_ui.clipboard.copy_failed`
+  ("Could not copy") that the `scripts` partial prints on the `clipboard` <script> as the same attribute; English
+  "Could not copy". Like "Copied", the text is also the button's label (and `aria-label`) for the flash time. A host
+  that prints the clipboard <script> itself adds
+  `data-nowo-ui-clipboard-failed-label="{{ 'nowo_ui.clipboard.copy_failed'|trans({}, 'NowoUiKitBundle') }}"` to it to
+  get the translation; the `code_block` copy button carries it already.
 
 The labels and the `secret_once` live region are unchanged. An **icon-only** copy button shows the state when it holds
 `<span class="nowo-ui-copy__icon">` (its icon) and, optionally, a done icon

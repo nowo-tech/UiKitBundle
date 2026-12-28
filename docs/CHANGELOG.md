@@ -196,13 +196,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `EmptyState::withMedia()`.
 - **Copied state of copy buttons (2.94, owner decision D-20261228-37, names confirmed by Beacon).**
   `js/nowo-ui-clipboard.js` and the `secret_once` runtime set `data-copied` + `data-copied-label` on the button while
-  the "copied" notice lasts (same timer; a new click restarts it), `data-copy-failed` instead on a failure (the
-  `secret_once` runtime also fills `data-copied-label` with its `copy_failed` text; the clipboard runtime has no failed
-  text, so it shows the colour only). Icon-only buttons with `.nowo-ui-copy__icon` get an optional done icon slot
+  the "copied" notice lasts (same timer; a new click restarts it), `data-copy-failed` instead on a failure, with the
+  failed text as `data-copied-label` (the `secret_once` runtime: its `copy_failed` text). The clipboard runtime takes
+  the failed text from the button's new optional `data-nowo-ui-clipboard-failed-label`, else from the new translation
+  `nowo_ui.clipboard.copy_failed` ("Could not copy", 7 locales) that the `scripts` partial prints on the `clipboard`
+  <script> (same attribute) and the `code_block` button carries, else English; the button's label shows it for the
+  flash time, as "Copied" does (names confirmed by Beacon). Icon-only buttons with `.nowo-ui-copy__icon` get an optional done icon slot
   (`.nowo-ui-copy__icon--done`, shown while `[data-copied]`) and a `::after` tooltip from `data-copied-label`. Tokens
   `--nowo-ui-copy-done-color` (success), `--nowo-ui-copy-done-bg` (transparent), `--nowo-ui-copy-failed-color`
   (danger). `:where()` selectors only; no transition under `prefers-reduced-motion`. Labels, the `secret_once` live
-  region and `data-failed` are unchanged; no new string, no config.
+  region and `data-failed` are unchanged; no config.
 
 ### Fixed
 
