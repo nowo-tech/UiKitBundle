@@ -44,8 +44,14 @@ const PAGE = (body: string): string => `<!doctype html><html lang="en"><head><me
     .nowo-task-menu .nowo-task-menu__panel { position: static; z-index: auto; min-width: 0; max-width: none; margin: 0 !important; padding: 0 !important; border: 0; background: transparent; box-shadow: none; }
   </style></head><body>${body}</body></html>`;
 
-async function load(page: Page, body: string, noAnchors = false): Promise<void> {
-  await page.setContent(PAGE(body));
+async function load(page: Page, body: string, noAnchors = false, atUrl = false): Promise<void> {
+  if (atUrl) {
+    // a real (routed) URL, so the session history works in every engine (pushState / Back)
+    await page.route('http://menu-layer.test/**', (route) => route.fulfill({ contentType: 'text/html', body: PAGE(body) }));
+    await page.goto('http://menu-layer.test/list');
+  } else {
+    await page.setContent(PAGE(body));
+  }
   if (noAnchors) {
     // the script placement (browsers without CSS anchor positioning): the runtime asks CSS.supports('anchor-name')
     await page.evaluate(() => {
@@ -214,6 +220,68 @@ test.describe('details menus in the top layer (2.94)', () => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
     await expectOpenAndVisibleAbove(page, 'h-6');
+  });
+
+  // Audit ZRM-M1 (Beacon): Turbo caches a clone of the <body> when a link is followed and puts that clone back on Back.
+  // The page below does what Turbo Drive does: on an item click, `turbo:before-cache`, clone the body, show another
+  // page (pushState); on Back (popstate), put the clone back. `withBeforeCache: false` restores a clone taken without
+  // the event (a stale snapshot that still carries the promoted markup).
+  for (const withBeforeCache of [true, false]) {
+    test(`Turbo-like cache: open, click an item, Back — the menu opens and shows again (before-cache ${withBeforeCache ? 'sent' : 'not sent'})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 700 });
+      await load(page, `<section class="group"><div class="nowo-ui-table-wrap"><table>${rows('t', 3)}</table></div></section>`, false, true);
+      await page.evaluate((sendBeforeCache) => {
+        let snapshot: HTMLElement | null = null;
+        document.addEventListener('click', (event) => {
+          const link = (event.target as Element).closest('a.nowo-ui-menu__item');
+          if (!link) return;
+          event.preventDefault();
+          if (sendBeforeCache) document.dispatchEvent(new Event('turbo:before-cache'));
+          snapshot = document.body.cloneNode(true) as HTMLElement;
+          const other = document.createElement('body');
+          other.innerHTML = '<p id="other">Other page</p>';
+          document.body.replaceWith(other);
+          history.pushState({}, '', '/other');
+        });
+        window.addEventListener('popstate', () => {
+          if (snapshot) document.body.replaceWith(snapshot);
+        });
+      }, withBeforeCache);
+      const root = page.getByTestId('t-2');
+      await root.locator('summary').click();
+      await expect(root.locator('.nowo-ui-popover')).toBeVisible();
+      await root.getByRole('link', { name: 'Edit' }).click();
+      await expect(page.locator('#other')).toBeVisible();
+      await page.goBack();
+      await expect(page.getByTestId('t-2')).toBeVisible();
+      const restored = page.getByTestId('t-2');
+      const panel = restored.locator('.nowo-ui-popover');
+      if (withBeforeCache) {
+        // the snapshot holds the plain markup: closed, no popover, no marker, no inline anchor styles
+        expect(await restored.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+        expect(await panel.evaluate((p) => [p.hasAttribute('popover'), p.hasAttribute('data-nowo-ui-menu-layer'), p.hasAttribute('style')])).toEqual([false, false, false]);
+      } else if (await restored.evaluate((d) => (d as HTMLDetailsElement).open)) {
+        // a stale snapshot may come back open: close it first, as the user would
+        await restored.locator('summary').click();
+      }
+      await restored.locator('summary').click();
+      await expect(panel).toBeVisible();
+      const { topLayer, hit } = await boxes(restored.locator('summary'), panel);
+      expect(topLayer).toBe(true);
+      expect(hit).toBe(true);
+    });
+  }
+
+  test('a menu moved while open (no toggle event) shows its panel again', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await load(page, `<section class="group"><div class="nowo-ui-table-wrap"><table>${rows('v', 2)}</table></div></section><div id="elsewhere" style="text-align:end"></div>`);
+    const root = page.getByTestId('v-1');
+    await root.locator('summary').click();
+    await expect(root.locator('.nowo-ui-popover')).toBeVisible();
+    // a sortable move / a re-render: the open <details> goes elsewhere, its popover is hidden by the removal
+    await page.evaluate(() => document.getElementById('elsewhere')!.append(document.querySelector('[data-testid="v-1"]')!));
+    await expect.poll(() => root.locator('.nowo-ui-popover').evaluate((p) => p.matches(':popover-open'))).toBe(true);
+    await expect(root.locator('.nowo-ui-popover')).toBeVisible();
   });
 
   test('fits on neither side: the side with more room, shrunk to it, scrolling inside', async ({ page }) => {

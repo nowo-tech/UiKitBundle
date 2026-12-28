@@ -16,7 +16,7 @@ function fakePopover(panel: HTMLElement): void {
     open = false;
   };
   const matches = panel.matches.bind(panel);
-  panel.matches = (selector: string) => (selector === ':popover-open' ? open : matches(selector));
+  panel.matches = ((selector: string) => (selector === ':popover-open' ? open : matches(selector))) as typeof panel.matches;
 }
 
 function toggleEvent(target: Element, newState?: 'open' | 'closed'): void {
@@ -278,5 +278,104 @@ describe('nowo-ui-menu-layer (2.94)', () => {
     vi.stubGlobal('CSS', undefined);
     expect(layer.support.anchors()).toBe(false);
     vi.unstubAllGlobals();
+  });
+
+  describe('Turbo and moved menus (audit ZRM-M1 / ZRM-L2)', () => {
+    it('turbo:before-cache closes every promoted menu and hands the panel back (clean snapshot)', () => {
+      vi.spyOn(layer.support, 'anchors').mockReturnValue(true);
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      expect(panel.getAttribute(layer.LAYER_ATTR)).toBe('anchor');
+      document.dispatchEvent(new Event('turbo:before-cache'));
+      expect(details.open).toBe(false);
+      expect(layer.promotedPanels()).toEqual([]);
+      for (const name of ['popover', layer.LAYER_ATTR, 'style']) {
+        expect(panel.hasAttribute(name)).toBe(false);
+      }
+      expect(summary.hasAttribute('style')).toBe(false);
+    });
+
+    it('a restored snapshot panel (marker, popover, inline anchor styles, not known here) is cleaned and promoted again', () => {
+      // what a Turbo cache restore brings back: the markup of a promoted panel, unknown to this module
+      panel.setAttribute('popover', 'auto');
+      panel.setAttribute(layer.LAYER_ATTR, 'anchor');
+      panel.style.setProperty('position-anchor', '--nowo-ui-menu-99');
+      panel.style.top = '10px';
+      summary.style.setProperty('anchor-name', '--nowo-ui-menu-99');
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      expect(layer.promotedPanels()).toEqual([panel]);
+      expect(panel.matches(':popover-open')).toBe(true);
+      expect(panel.getAttribute(layer.LAYER_ATTR)).toBe('script');
+      expect(panel.style.getPropertyValue('position-anchor')).toBe('');
+      expect(summary.hasAttribute('style')).toBe(false);
+      close();
+      expect(panel.hasAttribute('popover')).toBe(false);
+    });
+
+    it('closing a <details> whose stale panel was never promoted cleans it too', () => {
+      panel.setAttribute('popover', 'auto');
+      panel.setAttribute(layer.LAYER_ATTR, 'script');
+      panel.style.top = '10px';
+      details.open = true;
+      close();
+      expect(panel.hasAttribute('popover')).toBe(false);
+      expect(panel.hasAttribute(layer.LAYER_ATTR)).toBe(false);
+      expect(panel.hasAttribute('style')).toBe(false);
+    });
+
+    it('a menu removed without a toggle drops its entry and the window listeners (scroll, next toggle)', () => {
+      const remove = vi.spyOn(window, 'removeEventListener');
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      details.remove();
+      window.dispatchEvent(new Event('scroll'));
+      expect(layer.promotedPanels()).toEqual([]);
+      expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function), true);
+      expect(panel.hasAttribute('popover')).toBe(false);
+
+      // the same through the next toggle of another menu
+      document.body.append(details);
+      open();
+      expect(layer.promotedPanels()).toEqual([panel]);
+      details.remove();
+      const other = document.createElement('details');
+      other.setAttribute('data-nowo-ui-menu', '');
+      document.body.append(other);
+      toggleEvent(other);
+      expect(layer.promotedPanels()).toEqual([]);
+    });
+
+    it('a menu moved while open (its popover hidden by the move, no toggle) is promoted again', () => {
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      panel.hidePopover(); // what removing a shown popover from the document does
+      window.dispatchEvent(new Event('scroll'));
+      expect(panel.matches(':popover-open')).toBe(true);
+      expect(layer.promotedPanels()).toEqual([panel]);
+    });
+
+    it('not while a press on its own toggle is pending (that click closes the menu)', () => {
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      summary.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      panel.hidePopover();
+      window.dispatchEvent(new Event('scroll'));
+      expect(panel.matches(':popover-open')).toBe(false);
+    });
+
+    it('a panel taken out of its <details> is dropped', () => {
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      document.body.append(panel);
+      window.dispatchEvent(new Event('resize'));
+      expect(layer.promotedPanels()).toEqual([]);
+    });
   });
 });

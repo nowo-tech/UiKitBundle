@@ -19,6 +19,8 @@
  * <details> too — except a press on its own toggle, whose click closes it. Closing the <details> hides the popover
  * and removes the attribute and the inline styles. Without the Popover API nothing changes (the 2.93 placement).
  * A panel a host inserts in its own `toggle` listener (or later in that task) is looked for again on the next frame.
+ * Turbo (ZRM-M1/L2): on `turbo:before-cache` every promoted panel is closed and handed back; a panel restored with the
+ * marker but unknown here (a snapshot) is cleaned and promoted again; menus removed without a toggle are dropped.
  * Skipped: a `sheet` kebab while its bottom-sheet layout applies (max-width 40rem), and panels that already are
  * popovers (the `popover: true` menus, driven by nowo-ui-popover.ts).
  */
@@ -69,6 +71,9 @@ export function alignsLeft(details: HTMLDetailsElement, toggle: HTMLElement): bo
 /** The panel of a <details> menu, null when it has none, already is a popover, or should stay as it is. */
 export function panelOf(details: HTMLDetailsElement): HTMLElement | null {
   const panel = details.querySelector<HTMLElement>(MENU_PANEL);
+  if (panel) {
+    cleanStale(panel, details);
+  }
   if (!panel || (panel.hasAttribute('popover') && !promoted.has(panel)) || !canPopover(panel)) {
     return null;
   }
@@ -124,6 +129,9 @@ function toScript(entry: Promoted): void {
  */
 export function place(entry: Promoted): void {
   if (!shown(entry.panel)) {
+    if (promoted.get(entry.panel) === entry) {
+      repair(entry);
+    }
     return;
   }
   if (entry.anchored) {
@@ -137,7 +145,49 @@ export function place(entry: Promoted): void {
   placeMenu(entry.toggle, entry.panel, alignsLeft(entry.details, entry.toggle));
 }
 
+/**
+ * ZRM-M1: a panel that carries the layer marker but is not promoted here is a stale copy (a Turbo snapshot restored
+ * from the cache, a cloned fragment): its popover attribute and inline anchor styles go, so it can be promoted again.
+ */
+function cleanStale(panel: HTMLElement, details: HTMLDetailsElement): void {
+  if (panel.hasAttribute(LAYER_ATTR) && !promoted.has(panel)) {
+    const toggle = details.querySelector<HTMLElement>(':scope > summary');
+    cleanUp(panel, toggle);
+  }
+}
+
+function detached(entry: Promoted): boolean {
+  return !entry.panel.isConnected || !entry.details.isConnected || !entry.details.contains(entry.panel);
+}
+
+/** ZRM-L2: drops the entries of menus removed from the page without a toggle (Turbo Stream, re-render, a move). */
+function prune(): void {
+  promoted.forEach((entry, panel) => {
+    if (detached(entry)) {
+      demote(panel);
+    }
+  });
+}
+
+/**
+ * ZRM-L2: a promoted panel no longer shown while its <details> is still open and in the page was moved (removing a
+ * popover from the document hides it, no toggle reaches the <details>): it is handed back and promoted again. Not
+ * while a press on its own toggle is pending (that click closes the menu).
+ */
+function repair(entry: Promoted): void {
+  if (detached(entry)) {
+    demote(entry.panel);
+    return;
+  }
+  const press = lastPress;
+  if (entry.details.open && !(press instanceof Node && entry.toggle.contains(press))) {
+    demote(entry.panel);
+    promote(entry.details);
+  }
+}
+
 function placeAll(): void {
+  prune();
   promoted.forEach(place);
 }
 
@@ -189,18 +239,20 @@ export function promote(details: HTMLDetailsElement): boolean {
   return true;
 }
 
-function cleanUp(panel: HTMLElement, toggle: HTMLElement): void {
+function cleanUp(panel: HTMLElement, toggle: HTMLElement | null): void {
   panel.removeAttribute('popover');
   panel.removeAttribute(LAYER_ATTR);
   for (const name of ['position-anchor', 'top', 'left', 'max-height']) {
     panel.style.removeProperty(name);
   }
-  toggle.style.removeProperty('anchor-name');
   if (panel.getAttribute('style') === '') {
     panel.removeAttribute('style');
   }
-  if (toggle.getAttribute('style') === '') {
-    toggle.removeAttribute('style');
+  if (toggle) {
+    toggle.style.removeProperty('anchor-name');
+    if (toggle.getAttribute('style') === '') {
+      toggle.removeAttribute('style');
+    }
   }
 }
 
@@ -226,6 +278,7 @@ export function demote(panel: HTMLElement): void {
 }
 
 function onToggle(event: Event): void {
+  prune();
   const target = event.target;
   if (target instanceof HTMLDetailsElement && target.matches(MENU_DETAILS)) {
     const panel = target.querySelector<HTMLElement>(MENU_PANEL);
@@ -240,6 +293,7 @@ function onToggle(event: Event): void {
       }
     } else if (panel) {
       demote(panel);
+      cleanStale(panel, target);
     }
     return;
   }
@@ -262,6 +316,17 @@ function onPointerDown(event: Event): void {
 
 function onClick(): void {
   lastPress = null;
+}
+
+/**
+ * ZRM-M1: before Turbo caches the page, every promoted panel is closed and handed back to its <details> (popover
+ * attribute, layer marker and inline anchor styles removed), so the snapshot holds the plain 2.93 markup.
+ */
+export function beforeCache(): void {
+  promoted.forEach((entry, panel) => {
+    entry.details.open = false;
+    demote(panel);
+  });
 }
 
 /** The promoted panels (tests). */
@@ -293,4 +358,5 @@ export function bindMenuLayer(): void {
   document.addEventListener('toggle', onToggle, true);
   document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('click', onClick);
+  document.addEventListener('turbo:before-cache', beforeCache);
 }
