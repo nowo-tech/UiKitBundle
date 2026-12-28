@@ -2985,11 +2985,11 @@ The `empty` partial takes a media block (an illustration, a picture, any custom 
 
 | Option | Type | |
 | --- | --- | --- |
-| `media_template` | `string\|null` | a template, rendered with `include(media_template, media_vars, with_context = false)` (Twig escapes its output as usual) |
-| `media_vars` | `array` (default `{}`) | the variables of `media_template` — the only ones it sees |
-| `media` | `string\|null` | pre-rendered markup, printed `\|raw`. **Caller-trusted only: never pass user input, or anything built from it.** Use `media_template` for anything dynamic |
+| `empty_media_template` | `string\|null` | a template, rendered with `include(empty_media_template, empty_media_vars, with_context = false)` (Twig escapes its output as usual) |
+| `empty_media_vars` | `array` (default `{}`) | the variables of `empty_media_template` — the only ones it sees |
+| `empty_media_html` | `string\|null` | pre-rendered markup, printed `\|raw`. **Caller-trusted only: never pass user input, or anything built from it.** Use `empty_media_template` for anything dynamic |
 
-`media_template` wins when both are given. The media is the **first child** of the root, in
+`empty_media_template` wins when both are given. The media is the **first child** of the root, in
 `<div class="nowo-ui-empty__media">`, and the root gets `nowo-ui-empty--with-media`. The wrapper has no `aria-hidden`:
 a decorative picture sets it itself (`alt=""` / `aria-hidden="true"`). With `embedded: true` the media stays inside the
 flat root. In the `message` form the root becomes `<div class="nowo-ui-empty nowo-ui-empty--with-media">` with the
@@ -2997,8 +2997,12 @@ media and then `<p class="nowo-ui-empty__message">`; without media that form is 
 Spacing: `--nowo-ui-empty-media-gap` ([THEMING](THEMING.md#empty-state-media-and-copied-state-294)). There is no
 `EmptyState::withMedia()`: the media belongs to the page, not to the view model.
 
+The names carry the `empty_` prefix because a plain `include()` hands the partial every variable of the calling
+template: include it with `with_context = false` (the 4th argument `false`, as below), so a `media` or
+`empty_media_html` of the page never reaches it by accident.
+
 ```twig
-{{ include(nowo_ui_partial('empty'), {empty: page.empty, media_template: 'empty/_no_projects.svg.twig', media_vars: {size: 96}}, false) }}
+{{ include(nowo_ui_partial('empty'), {empty: page.empty, empty_media_template: 'empty/_no_projects.svg.twig', empty_media_vars: {size: 96}}, false) }}
 ```
 
 ## Copied state of copy buttons (2.94)
@@ -3125,11 +3129,12 @@ public function edit(Request $request, Monitor $monitor, RemoteDialogResponder $
 
 `data-nowo-ui-dialog-replace` on a remote form opener (`data-nowo-ui-dialog-form`) **inside an open dialog** now
 replaces that dialog instead of stacking a second one, as plain and `data-nowo-ui-dialog-src` link openers have done
-since 2.2 ([PAGE_CONTRACT](PAGE_CONTRACT.md#uikit-22-additions)): once the next dialog opened, the enclosing one closes
-and hands its focus-return target over, so closing the second dialog returns focus to whatever opened the first. Both
+since 2.2 ([PAGE_CONTRACT](PAGE_CONTRACT.md#uikit-22-additions)): once the next dialog has **loaded its form**, the
+enclosing one closes and hands its focus-return target over, so closing the second dialog returns focus to whatever opened the first. Both
 runtimes (`js/nowo-ui-dialog.js` and the `remote-form-dialog` peer, delegated mode and the `open` action) honour it.
 Without the attribute the second dialog stacks as before; an opener inside the dialog it targets (a next step in the
-same shell) simply loads there; a failed open (another origin, no body) leaves the first dialog open.
+same shell) simply loads there; a failed open (another origin, no body) or a failed load leaves the first dialog open,
+and so does a submit in flight in the first dialog (its answer would land in a closed dialog).
 
 ```twig
 <a href="{{ path('vault_share', {id: item.id}) }}"
@@ -4630,7 +4635,14 @@ layer** — no markup, option or API change:
   first, the dialog stays;
 - items a host injects into the panel just before it opens (a shared `<template>` cloned on the first open, on
   `click` or on the `<details>` `toggle`) are measured: the placement is redone on the next frame and on any resize;
-- closing the `<details>` hides the popover and removes the attribute and the inline styles.
+- closing the `<details>` hides the popover and removes the attribute and the inline styles;
+- Turbo: on `turbo:before-cache` every promoted panel is closed and handed back, so the snapshot holds the plain
+  markup; a restored panel that still carries `data-nowo-ui-menu-layer` is cleaned and promoted again; a menu removed
+  without a toggle (a Turbo Stream, a Live re-render, a sortable move) drops its listeners, and one moved while open
+  is promoted again;
+- while open the panel's rules are not `:where()` (`margin-block` with `!important`): a host `max-height` or margin
+  for it does not apply then. RTL kebabs and host `<details>` menus without a `--start` / `--end` modifier are aligned
+  to the toggle's inline end.
 
 Left as before: browsers without the Popover API (the 2.93 placement), a `sheet: true` kebab while its bottom sheet
 applies (40rem and below), and `popover: true` menus (already in the top layer, `nowo-ui-popover.ts`). A host stylesheet
