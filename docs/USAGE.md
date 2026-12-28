@@ -3030,6 +3030,10 @@ and the tooltip. Colours: `--nowo-ui-copy-done-color` / `--nowo-ui-copy-done-bg`
 ([THEMING](THEMING.md#empty-state-media-and-copied-state-294)); every selector is `:where()`. UiKit's own copy buttons
 (`code_block`, `secret_once`) are text buttons, so they print no icon slot.
 
+When the flash ends the button gets back exactly the nodes, texts, `title` and `aria-label` it had before the first
+flash (an absent `aria-label` stays absent), so changes a host makes to the button during the 1.6 s flash are reverted
+when it ends.
+
 ```html
 <button type="button" class="nowo-ui-btn nowo-ui-btn--icon" aria-label="Copy link" data-nowo-ui-clipboard
         data-nowo-ui-clipboard-text="https://example.test/t/42" data-nowo-ui-clipboard-label="Copy link"

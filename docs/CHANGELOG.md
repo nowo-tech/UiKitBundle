@@ -227,7 +227,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   promoted panel is closed and handed back to its `<details>` (no `popover`, no marker, no inline anchor styles in the
   snapshot), a restored panel that still carries the marker is cleaned and promoted again, and a menu removed without
   a toggle (Turbo Stream, Live re-render, a sortable move) drops its entry, observer and listeners; moved while open,
-  it is promoted again.
+  it is promoted again — not after a light dismiss or Escape (`beforetoggle` to closed; audit ZRM-v-L1, Firefox ran
+  the resize observer before the `toggle` and kept the kebab open).
 - **Vault Q3a: `data-nowo-ui-dialog-replace` on remote form openers.** A `data-nowo-ui-dialog-form` opener with
   `data-nowo-ui-dialog-replace` inside an open dialog now replaces that dialog (as link openers do since 2.2) instead
   of stacking a second one, in `js/nowo-ui-dialog.js` and the `remote-form-dialog` peer (delegated mode and `open`
@@ -238,7 +239,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   runtime otherwise).
 - **Copy buttons get their own label back (audit ZRM-L4).** After the "copied" or "failed" flash a button comes back
   with exactly the texts, `title` and `aria-label` it had before the first flash (an absent `aria-label` stays absent),
-  instead of `data-nowo-ui-clipboard-label` or "Copy".
+  instead of `data-nowo-ui-clipboard-label` or "Copy". Changes a host makes to the button during the 1.6 s flash are
+  reverted when it ends.
 
 ## [2.93.1] - 2026-12-28
 
