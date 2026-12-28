@@ -16,11 +16,12 @@
 {% set _id = code_id ?? ('nowo-ui-code-' ~ random()) %}
 {% set _copy = 'code_block.copy'|trans({}, 'NowoUiKitBundle') %}
 {% set _done = 'code_block.copied'|trans({}, 'NowoUiKitBundle') %}
+{% set _failed = 'nowo_ui.clipboard.copy_failed'|trans({}, 'NowoUiKitBundle') %}
 {% set _attr = nowo_ui_safe_attrs(attr|default({}), []) %}
 <div class="nowo-ui-code-panel{{ (_attr.class ?? false) ? ' ' ~ _attr.class }}"{{ nowo_ui_html_attrs(nowo_ui_attrs_without_class(_attr)) }}>
     <div class="nowo-ui-code-panel__header">
         <span class="nowo-ui-code-panel__lang">{{ language ?? '' }}</span>
-        <button type="button" class="nowo-ui-btn nowo-ui-btn--outline nowo-ui-btn--sm" data-nowo-ui-clipboard data-nowo-ui-clipboard-target="{{ _id }}" data-nowo-ui-clipboard-label="{{ _copy }}" data-nowo-ui-clipboard-done-label="{{ _done }}" aria-label="{{ _copy }}" data-nowo-ui-clipboard-reveal hidden>{{ _copy }}</button>
+        <button type="button" class="nowo-ui-btn nowo-ui-btn--outline nowo-ui-btn--sm" data-nowo-ui-clipboard data-nowo-ui-clipboard-target="{{ _id }}" data-nowo-ui-clipboard-label="{{ _copy }}" data-nowo-ui-clipboard-done-label="{{ _done }}" data-nowo-ui-clipboard-failed-label="{{ _failed }}" aria-label="{{ _copy }}" data-nowo-ui-clipboard-reveal hidden>{{ _copy }}</button>
     </div>
     <pre class="nowo-ui-code-block{{ (wrap ?? false) ? ' nowo-ui-code-block--wrap' }}" tabindex="0"{% if language ?? null %} aria-label="{{ language }}"{% endif %}><code id="{{ _id }}">{{ code }}</code></pre>
 </div>

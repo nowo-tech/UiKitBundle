@@ -8,8 +8,10 @@
  * do nothing without this script) and shown once it runs.
  * 2.94 (copied state): while the "copied" label lasts (same timer) the flashed button carries `data-copied` and
  * `data-copied-label` (its done label, the tooltip of icon-only buttons with `.nowo-ui-copy__icon`); a failed copy sets
- * `data-copy-failed` for the same time instead. This runtime has no failed text of its own, so after a failure
- * `data-copied-label` is removed (colour cue only). A new click restarts the timer.
+ * `data-copy-failed` for the same time instead, with the failed text as `data-copied-label` and as the button's label
+ * (announced the way "copied" is): the button's `data-nowo-ui-clipboard-failed-label`, else the translated
+ * `nowo_ui.clipboard.copy_failed` the `scripts` partial prints on this runtime's <script> (same attribute), else
+ * "Could not copy". A new click restarts the timer.
  */
 
 import { setButtonLabel } from './nowo-ui-button-label';
@@ -75,18 +77,33 @@ function flashDone(target: HTMLElement, label: string, doneLabel: string): void 
   });
 }
 
-/** 2.94: a failed copy — `data-copy-failed` for the flash time (labels untouched). */
+/** 2.94: the failed text — the button's override, else the translated text on this runtime's <script>, else English. */
+export const FAILED_LABEL_ATTR = 'data-nowo-ui-clipboard-failed-label';
+export const DEFAULT_FAILED_LABEL = 'Could not copy';
+
+function failedLabel(target: HTMLElement): string {
+  const own = target.getAttribute(FAILED_LABEL_ATTR);
+  if (own !== null && own.trim() !== '') {
+    return own;
+  }
+  const script = document.querySelector<HTMLScriptElement>(`script[${FAILED_LABEL_ATTR}]`);
+  const page = script?.getAttribute(FAILED_LABEL_ATTR) ?? '';
+  return page.trim() !== '' ? page : DEFAULT_FAILED_LABEL;
+}
+
+/** 2.94: a failed copy — `data-copy-failed` and the failed text (tooltip and label) for the flash time. */
 function flashFailed(target: HTMLElement): void {
-  const prev = target.getAttribute('data-nowo-ui-clipboard-flash-timer');
-  if (prev && target.hasAttribute('data-copied')) {
-    // a failure right after a success: put the normal label back first
-    const label = target.getAttribute('data-nowo-ui-clipboard-label') ?? 'Copy';
+  const label = target.getAttribute('data-nowo-ui-clipboard-label') ?? 'Copy';
+  const failed = failedLabel(target);
+  clearState(target);
+  setButtonLabel(target, failed);
+  target.setAttribute('aria-label', failed);
+  target.setAttribute('data-copy-failed', '');
+  target.setAttribute('data-copied-label', failed);
+  restartTimer(target, () => {
     setButtonLabel(target, label);
     target.setAttribute('aria-label', label);
-  }
-  clearState(target);
-  target.setAttribute('data-copy-failed', '');
-  restartTimer(target, () => undefined);
+  });
 }
 
 export async function copyText(value: string, flashTarget: HTMLElement | null = null, trim = true): Promise<boolean> {

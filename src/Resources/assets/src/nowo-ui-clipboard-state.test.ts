@@ -1,6 +1,6 @@
 /**
  * 2.94: the copied state of copy buttons — data-copied + data-copied-label while the "copied" label lasts (same
- * timer), data-copy-failed on a failed copy, a new click restarting the timer.
+ * timer), data-copy-failed and the failed text on a failed copy, a new click restarting the timer.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as mod from './nowo-ui-clipboard';
@@ -59,39 +59,69 @@ describe('clipboard copied state (2.94)', () => {
     expect(btn.hasAttribute('data-copied')).toBe(false);
   });
 
-  it('a failed copy sets data-copy-failed (no tooltip text of its own) for the same time', async () => {
+  const fail = (): void => {
     mockClipboard(vi.fn().mockRejectedValue(new Error('denied')));
     document.execCommand = vi.fn().mockReturnValue(false);
+  };
+
+  it('a failed copy sets data-copy-failed and the failed text (tooltip and label) for the same time', async () => {
+    fail();
     btn.click();
     await flush();
     expect(btn.hasAttribute('data-copy-failed')).toBe(true);
     expect(btn.hasAttribute('data-copied')).toBe(false);
-    expect(btn.hasAttribute('data-copied-label')).toBe(false);
+    expect(btn.getAttribute('data-copied-label')).toBe(mod.DEFAULT_FAILED_LABEL);
+    expect(btn.getAttribute('aria-label')).toBe('Could not copy');
     vi.advanceTimersByTime(1600);
     expect(btn.hasAttribute('data-copy-failed')).toBe(false);
+    expect(btn.hasAttribute('data-copied-label')).toBe(false);
+    expect(btn.getAttribute('aria-label')).toBe('Copy');
   });
 
-  it('a failure right after a success puts the normal label back and swaps the state', async () => {
+  it('failed text: the button override wins over the translated text on the runtime script', async () => {
+    const script = document.createElement('script');
+    script.type = 'application/x-test';
+    script.setAttribute(mod.FAILED_LABEL_ATTR, 'No se pudo copiar');
+    document.body.append(script);
+    fail();
+    btn.click();
+    await flush();
+    expect(btn.getAttribute('data-copied-label')).toBe('No se pudo copiar');
+    vi.advanceTimersByTime(1600);
+    btn.setAttribute(mod.FAILED_LABEL_ATTR, 'Link not copied');
+    btn.click();
+    await flush();
+    expect(btn.getAttribute('data-copied-label')).toBe('Link not copied');
+    expect(btn.getAttribute('aria-label')).toBe('Link not copied');
+    vi.advanceTimersByTime(1600);
+    // blank values fall through
+    btn.setAttribute(mod.FAILED_LABEL_ATTR, ' ');
+    script.setAttribute(mod.FAILED_LABEL_ATTR, '');
+    btn.click();
+    await flush();
+    expect(btn.getAttribute('data-copied-label')).toBe('Could not copy');
+  });
+
+  it('a failure right after a success swaps the state and the label to the failed text', async () => {
     btn.click();
     await flush();
     expect(btn.getAttribute('aria-label')).toBe('Copied');
-    mockClipboard(vi.fn().mockRejectedValue(new Error('denied')));
-    document.execCommand = vi.fn().mockReturnValue(false);
+    fail();
     btn.click();
     await flush();
-    expect(btn.getAttribute('aria-label')).toBe('Copy');
+    expect(btn.getAttribute('aria-label')).toBe('Could not copy');
     expect(btn.hasAttribute('data-copied')).toBe(false);
     expect(btn.hasAttribute('data-copy-failed')).toBe(true);
+    vi.advanceTimersByTime(1600);
+    expect(btn.getAttribute('aria-label')).toBe('Copy');
   });
 
-  it('a failure without a label attribute falls back to "Copy"; window.nowoUiCopyText without a target only returns', async () => {
+  it('a failure without a label attribute restores "Copy"; window.nowoUiCopyText without a target only returns', async () => {
     btn.removeAttribute('data-nowo-ui-clipboard-label');
+    fail();
     btn.click();
     await flush();
-    mockClipboard(vi.fn().mockRejectedValue(new Error('denied')));
-    document.execCommand = vi.fn().mockReturnValue(false);
-    btn.click();
-    await flush();
+    vi.advanceTimersByTime(1600);
     expect(btn.getAttribute('aria-label')).toBe('Copy');
     expect(await mod.copyText('x')).toBe(false);
   });
