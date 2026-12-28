@@ -11,7 +11,9 @@
  * `data-copy-failed` for the same time instead, with the failed text as `data-copied-label` and as the button's label
  * (announced the way "copied" is): the button's `data-nowo-ui-clipboard-failed-label`, else the translated
  * `clipboard.copy_failed` the `scripts` partial prints on this runtime's <script> (same attribute), else
- * "Could not copy". A new click restarts the timer.
+ * "Could not copy". A new click restarts the timer. When the flash ends the button gets back exactly the texts, title
+ * and aria-label it had before its first flash (ZRM-L4: an absent aria-label stays absent); `data-nowo-ui-clipboard-label`
+ * is no longer needed for that.
  */
 
 import { setButtonLabel } from './nowo-ui-button-label';
@@ -51,30 +53,82 @@ function clearState(target: HTMLElement): void {
   STATE_ATTRS.forEach((name) => target.removeAttribute(name));
 }
 
-/** Restarts the flash timer of `target`; `restore` runs when it ends. */
-function restartTimer(target: HTMLElement, restore: () => void): void {
+/** ZRM-L4: the button as it was before its first flash (its nodes and texts, title and aria-label, null = absent). */
+type Original = { children: Array<[Element, ChildNode[]]>; texts: Array<[Text, string]>; title: string | null; aria: string | null };
+const originals = new WeakMap<HTMLElement, Original>();
+
+function remember(target: HTMLElement): void {
+  if (originals.has(target)) {
+    return;
+  }
+  const children: Array<[Element, ChildNode[]]> = [[target, Array.from(target.childNodes)]];
+  const texts: Array<[Text, string]> = [];
+  const walker = document.createTreeWalker(target, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node instanceof Text) {
+      texts.push([node, node.data]);
+    } else if (node instanceof Element) {
+      children.push([node, Array.from(node.childNodes)]);
+    }
+  }
+  originals.set(target, { children, texts, title: target.getAttribute('title'), aria: target.getAttribute('aria-label') });
+}
+
+function setOrRemove(target: HTMLElement, name: string, value: string | null): void {
+  if (value === null) {
+    target.removeAttribute(name);
+  } else {
+    target.setAttribute(name, value);
+  }
+}
+
+/** ZRM-L4: puts back exactly what the button had before its first flash (an absent aria-label stays absent). */
+function restore(target: HTMLElement): void {
+  const original = originals.get(target);
+  originals.delete(target);
+  if (!original) {
+    return;
+  }
+  original.children.forEach(([element, nodes]) => {
+    if (element === target || target.contains(element)) {
+      element.replaceChildren(...nodes);
+    }
+  });
+  original.texts.forEach(([text, data]) => {
+    text.data = data;
+  });
+  setOrRemove(target, 'title', original.title);
+  setOrRemove(target, 'aria-label', original.aria);
+}
+
+/** Restarts the flash timer of `target`; the button comes back as it was before the first flash when it ends. */
+function restartTimer(target: HTMLElement): void {
   const prev = target.getAttribute('data-nowo-ui-clipboard-flash-timer');
   if (prev) {
     window.clearTimeout(Number.parseInt(prev, 10));
   }
   const id = window.setTimeout(() => {
-    restore();
+    restore(target);
     clearState(target);
     target.removeAttribute('data-nowo-ui-clipboard-flash-timer');
   }, FLASH_MS);
   target.setAttribute('data-nowo-ui-clipboard-flash-timer', String(id));
 }
 
-function flashDone(target: HTMLElement, label: string, doneLabel: string): void {
+/** Shows `text` as the button's label and accessible name for the flash time. */
+function flash(target: HTMLElement, text: string, state: 'data-copied' | 'data-copy-failed'): void {
+  remember(target);
   clearState(target);
-  setButtonLabel(target, doneLabel);
-  target.setAttribute('aria-label', doneLabel);
-  target.setAttribute('data-copied', '');
-  target.setAttribute('data-copied-label', doneLabel);
-  restartTimer(target, () => {
-    setButtonLabel(target, label);
-    target.setAttribute('aria-label', label);
-  });
+  setButtonLabel(target, text);
+  target.setAttribute('aria-label', text);
+  target.setAttribute(state, '');
+  target.setAttribute('data-copied-label', text);
+  restartTimer(target);
+}
+
+function flashDone(target: HTMLElement, doneLabel: string): void {
+  flash(target, doneLabel, 'data-copied');
 }
 
 /** 2.94: the failed text — the button's override, else the translated text on this runtime's <script>, else English. */
@@ -93,17 +147,7 @@ function failedLabel(target: HTMLElement): string {
 
 /** 2.94: a failed copy — `data-copy-failed` and the failed text (tooltip and label) for the flash time. */
 function flashFailed(target: HTMLElement): void {
-  const label = target.getAttribute('data-nowo-ui-clipboard-label') ?? 'Copy';
-  const failed = failedLabel(target);
-  clearState(target);
-  setButtonLabel(target, failed);
-  target.setAttribute('aria-label', failed);
-  target.setAttribute('data-copy-failed', '');
-  target.setAttribute('data-copied-label', failed);
-  restartTimer(target, () => {
-    setButtonLabel(target, label);
-    target.setAttribute('aria-label', label);
-  });
+  flash(target, failedLabel(target), 'data-copy-failed');
 }
 
 export async function copyText(value: string, flashTarget: HTMLElement | null = null, trim = true): Promise<boolean> {
@@ -119,18 +163,14 @@ export async function copyText(value: string, flashTarget: HTMLElement | null = 
       fallbackCopy(trimmed);
     }
     if (flashTarget) {
-      const label = flashTarget.getAttribute('data-nowo-ui-clipboard-label') ?? 'Copy';
-      const done = flashTarget.getAttribute('data-nowo-ui-clipboard-done-label') ?? 'Copied';
-      flashDone(flashTarget, label, done);
+      flashDone(flashTarget, flashTarget.getAttribute('data-nowo-ui-clipboard-done-label') ?? 'Copied');
     }
     return true;
   } catch {
     try {
       fallbackCopy(trimmed);
       if (flashTarget) {
-        const label = flashTarget.getAttribute('data-nowo-ui-clipboard-label') ?? 'Copy';
-        const done = flashTarget.getAttribute('data-nowo-ui-clipboard-done-label') ?? 'Copied';
-        flashDone(flashTarget, label, done);
+        flashDone(flashTarget, flashTarget.getAttribute('data-nowo-ui-clipboard-done-label') ?? 'Copied');
       }
       return true;
     } catch {

@@ -125,4 +125,33 @@ describe('clipboard copied state (2.94)', () => {
     expect(btn.getAttribute('aria-label')).toBe('Copy');
     expect(await mod.copyText('x')).toBe(false);
   });
+
+  it('ZRM-L4: a host button without label attributes gets back exactly its text, title and (absent) aria-label', async () => {
+    document.body.innerHTML = '<button type="button" id="h" title="Copy the link" data-nowo-ui-clipboard data-nowo-ui-clipboard-text="x">Copy link</button>';
+    const host = document.getElementById('h') as HTMLButtonElement;
+    fail();
+    host.click();
+    await flush();
+    expect(host.textContent).toBe('Could not copy');
+    expect(host.getAttribute('aria-label')).toBe('Could not copy');
+    // a click during the flash keeps the first snapshot
+    mockClipboard(vi.fn().mockResolvedValue(undefined));
+    host.click();
+    await flush();
+    expect(host.textContent).toBe('Copied');
+    vi.advanceTimersByTime(1600);
+    expect(host.textContent).toBe('Copy link');
+    expect(host.hasAttribute('aria-label')).toBe(false);
+    expect(host.getAttribute('title')).toBe('Copy the link');
+    expect(host.hasAttribute('data-copied-label')).toBe(false);
+  });
+
+  it('ZRM-L4: an icon button keeps its own aria-label after the flash', async () => {
+    btn.removeAttribute('data-nowo-ui-clipboard-label');
+    btn.setAttribute('aria-label', 'Copy secret');
+    btn.click();
+    await flush();
+    vi.advanceTimersByTime(1600);
+    expect(btn.getAttribute('aria-label')).toBe('Copy secret');
+  });
 });
