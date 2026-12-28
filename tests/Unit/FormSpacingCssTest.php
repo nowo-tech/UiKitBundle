@@ -17,7 +17,7 @@ final class FormSpacingCssTest extends TestCase
     {
         foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
             $css = $this->css($file);
-            self::assertStringContainsString(':where(form.nowo-ui-form, .nowo-ui-dialog__body form):not([hidden]) {', $css, $file);
+            self::assertStringContainsString(':where(form.nowo-ui-form, .nowo-ui-dialog__body form):where(:not([hidden])) {', $css, $file);
             self::assertStringNotContainsString(":where(form.nowo-ui-form, .nowo-ui-dialog__body form) {\n  display: flex;", $css, $file.': [hidden] must not be overridden');
         }
     }
@@ -26,7 +26,7 @@ final class FormSpacingCssTest extends TestCase
     {
         foreach (['nowo-ui.unlayered.css', 'nowo-ui.css'] as $file) {
             $css = $this->css($file);
-            self::assertStringContainsString(":where(form.nowo-ui-form, .nowo-ui-dialog__body form):not([hidden]) {\n  display: flex;\n  flex-direction: column;\n  gap: var(--nowo-ui-form-row-gap, 1rem);\n}", $css, $file);
+            self::assertStringContainsString(":where(form.nowo-ui-form, .nowo-ui-dialog__body form):where(:not([hidden])) {\n  display: flex;\n  flex-direction: column;\n  gap: var(--nowo-ui-form-row-gap, 1rem);\n}", $css, $file);
             self::assertStringNotContainsString(':where(form.nowo-ui-form, .nowo-ui-dialog__body form, .nowo-ui-dialog__body) > :where(div, fieldset) + :where(div, fieldset)', $css, $file.': no sibling margin on forms');
             self::assertStringContainsString('margin-top: calc(var(--nowo-ui-form-actions-gap, 1rem) - var(--nowo-ui-form-row-gap, 1rem));', $css, $file);
             self::assertStringContainsString(':where(form.nowo-ui-form, .nowo-ui-dialog__body form):has(> .mb-3) {
