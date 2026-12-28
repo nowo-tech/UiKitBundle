@@ -63,6 +63,13 @@ function setState(root: HTMLElement, state: SecretOnceState): void {
   part(root, 'toggle')?.setAttribute('aria-pressed', 'revealed' === state ? 'true' : 'false');
 }
 
+/** Removes the copied / failed state of a button (2.94: data-copy-failed, data-copied-label too). */
+function clearCopyState(el: HTMLElement): void {
+  for (const name of ['data-copied', 'data-failed', 'data-copy-failed', 'data-copied-label']) {
+    el.removeAttribute(name);
+  }
+}
+
 /** Writes a short message in the status region (visible and announced), then empties it. */
 export function report(root: HTMLElement, message: string, button: HTMLElement | null = null, ok = true): void {
   const status = part(root, 'status');
@@ -70,11 +77,17 @@ export function report(root: HTMLElement, message: string, button: HTMLElement |
   if (undefined !== previous) {
     window.clearTimeout(previous);
   }
-  root.querySelectorAll<HTMLElement>('[data-copied], [data-failed]').forEach((el) => {
-    el.removeAttribute('data-copied');
-    el.removeAttribute('data-failed');
-  });
-  button?.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+  root.querySelectorAll<HTMLElement>('[data-copied], [data-failed], [data-copy-failed], [data-copied-label]').forEach(clearCopyState);
+  // 2.94: data-copy-failed (the shared copied-state name; data-failed stays) and the tooltip text data-copied-label.
+  if (button) {
+    if (ok) {
+      button.setAttribute('data-copied', '');
+    } else {
+      button.setAttribute('data-failed', '');
+      button.setAttribute('data-copy-failed', '');
+    }
+    button.setAttribute('data-copied-label', message);
+  }
   if (!status) {
     return;
   }
@@ -89,8 +102,9 @@ export function report(root: HTMLElement, message: string, button: HTMLElement |
     root,
     window.setTimeout(() => {
       status.textContent = '';
-      button?.removeAttribute('data-copied');
-      button?.removeAttribute('data-failed');
+      if (button) {
+        clearCopyState(button);
+      }
       feedbackTimers.delete(root);
     }, FEEDBACK_MS),
   );

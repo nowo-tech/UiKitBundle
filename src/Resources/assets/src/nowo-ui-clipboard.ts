@@ -6,6 +6,10 @@
  * 2.61: element text: data-nowo-ui-clipboard-target (the id of an element whose textContent is copied, e.g. the
  * <code> of the `code_block` partial); controls with data-nowo-ui-clipboard-reveal are rendered `hidden` (they can
  * do nothing without this script) and shown once it runs.
+ * 2.94 (copied state): while the "copied" label lasts (same timer) the flashed button carries `data-copied` and
+ * `data-copied-label` (its done label, the tooltip of icon-only buttons with `.nowo-ui-copy__icon`); a failed copy sets
+ * `data-copy-failed` for the same time instead. This runtime has no failed text of its own, so after a failure
+ * `data-copied-label` is removed (colour cue only). A new click restarts the timer.
  */
 
 import { setButtonLabel } from './nowo-ui-button-label';
@@ -39,19 +43,50 @@ function fallbackCopy(value: string): void {
   }
 }
 
-function flashDone(target: HTMLElement, label: string, doneLabel: string): void {
+const STATE_ATTRS = ['data-copied', 'data-copy-failed', 'data-copied-label'];
+
+function clearState(target: HTMLElement): void {
+  STATE_ATTRS.forEach((name) => target.removeAttribute(name));
+}
+
+/** Restarts the flash timer of `target`; `restore` runs when it ends. */
+function restartTimer(target: HTMLElement, restore: () => void): void {
   const prev = target.getAttribute('data-nowo-ui-clipboard-flash-timer');
   if (prev) {
     window.clearTimeout(Number.parseInt(prev, 10));
   }
-  setButtonLabel(target, doneLabel);
-  target.setAttribute('aria-label', doneLabel);
   const id = window.setTimeout(() => {
-    setButtonLabel(target, label);
-    target.setAttribute('aria-label', label);
+    restore();
+    clearState(target);
     target.removeAttribute('data-nowo-ui-clipboard-flash-timer');
   }, FLASH_MS);
   target.setAttribute('data-nowo-ui-clipboard-flash-timer', String(id));
+}
+
+function flashDone(target: HTMLElement, label: string, doneLabel: string): void {
+  clearState(target);
+  setButtonLabel(target, doneLabel);
+  target.setAttribute('aria-label', doneLabel);
+  target.setAttribute('data-copied', '');
+  target.setAttribute('data-copied-label', doneLabel);
+  restartTimer(target, () => {
+    setButtonLabel(target, label);
+    target.setAttribute('aria-label', label);
+  });
+}
+
+/** 2.94: a failed copy — `data-copy-failed` for the flash time (labels untouched). */
+function flashFailed(target: HTMLElement): void {
+  const prev = target.getAttribute('data-nowo-ui-clipboard-flash-timer');
+  if (prev && target.hasAttribute('data-copied')) {
+    // a failure right after a success: put the normal label back first
+    const label = target.getAttribute('data-nowo-ui-clipboard-label') ?? 'Copy';
+    setButtonLabel(target, label);
+    target.setAttribute('aria-label', label);
+  }
+  clearState(target);
+  target.setAttribute('data-copy-failed', '');
+  restartTimer(target, () => undefined);
 }
 
 export async function copyText(value: string, flashTarget: HTMLElement | null = null, trim = true): Promise<boolean> {
@@ -82,6 +117,9 @@ export async function copyText(value: string, flashTarget: HTMLElement | null = 
       }
       return true;
     } catch {
+      if (flashTarget) {
+        flashFailed(flashTarget);
+      }
       return false;
     }
   }
