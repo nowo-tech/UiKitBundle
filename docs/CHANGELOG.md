@@ -182,6 +182,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Card primary action switch (2.93, Beacon request, TB-3.33 proposal §A).** `theme.pages.list.card_primary_action`
+  is an enum `off` (default) | `on` | `never`; `true` / `false` stay accepted as `on` / `off` (beforeNormalization, no
+  deprecation). `never` wins over `ListPage` / `DashboardPage::$cardPrimaryAction` and the kit values: no card copy
+  (`<testid>-card`) anywhere — `nowo_ui_card_primary_actions()` returns `[]` for `ListPage`, `DashboardPage` (its
+  `primaryCard` included) and `PageHeader`, the `card` partial drops `primary_actions`, the list scaffold's card header
+  prints nothing and the `action` partial renders nothing with `card_copy: true`. The page-header action and
+  empty-state buttons stay. New `Theme::CARD_PRIMARY_ACTION_MODES`, `Theme::listCardPrimaryActionMode()`,
+  `Theme::listCardPrimaryActionNever()`; `Theme::listCardPrimaryAction()` is unchanged (true for `on` only). No new
+  Twig props, blocks, CSS or translations.
+
 ## [2.92.0] - 2026-12-27
 
 ### Added

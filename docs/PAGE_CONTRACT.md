@@ -98,7 +98,7 @@ nowo_ui_kit:
     pages:                                                             # per page type (scaffold)
       list: { classes: { table: 'data-table data-table--sticky' } }    # bundle slot > bundle > page slot > page > host
       # list: { header_actions_in_filters: true }                      # list header actions at the end of the filter row
-      # list: { card_primary_action: true, empty_embedded: true }      # CARD-PRIMARY copies; flat empty state in the list card
+      # list: { card_primary_action: on, empty_embedded: true }        # CARD-PRIMARY copies (off | on | never); flat empty state in the list card
       # list: { filters: { display: icon, grid: auto-fill, fold: { enabled: true } } }  # 2.30 filter card options (USAGE.md)
 ```
 
@@ -296,7 +296,21 @@ copies open the same dialog (`dialogId`, remote dialog `href`) and share label, 
 
 The `card` partial draws `primary_actions` after `actions` / `toolbar`, at the end of the header; without a title the
 header holds only the toolbar (`nowo-ui-card__header--actions-only`). The copies are off until the host sets
-`theme.pages.list.card_primary_action: true` (or a page sets `cardPrimaryAction: true`; `false` opts a page out).
+`theme.pages.list.card_primary_action: on` (or a page sets `cardPrimaryAction: true`; `false` opts a page out).
+
+The host switch takes `off` (default) | `on` | `never`; `true` / `false` stay accepted as `on` / `off` (2.93,
+`Theme::CARD_PRIMARY_ACTION_MODES`, `Theme::listCardPrimaryActionMode()`). Precedence:
+
+1. host `never`: no copy at all, whatever the page or the kit sets;
+2. `ListPage` / `DashboardPage::$cardPrimaryAction` (true / false; kits pass their own default here);
+3. the host `on` / `off`;
+4. otherwise no copy.
+
+Under `never` (`Theme::listCardPrimaryActionNever()`) `nowo_ui_card_primary_actions()` returns `[]` for a `ListPage`,
+a `DashboardPage` (its `primaryCard` included) and a `PageHeader`; the `card` partial drops `primary_actions`; the list
+scaffold's `nowo_ui_list_card_header` prints nothing; the `action` partial renders nothing with `card_copy: true`
+(a template looping over `header.cardPrimaryActions()` itself). So no `<testid>-card` is left. The page-header action
+(`Action::$cardPrimary` stays in `PageHeader::$actions`) and an empty state's own button are unchanged.
 A Confirm on the action keeps one dialog: the copy prints only its toggle (shared confirm mode: its own hidden form).
 The header renders the dialog; if a host overrides the page header and skips `page.header.actions`, the copy renders the
 per-action dialog itself, once per request (shared confirm mode: the header must still render the shared dialog).

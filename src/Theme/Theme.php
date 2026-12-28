@@ -57,6 +57,13 @@ final readonly class Theme
      */
     public const TABS_OVERFLOW_STEPS = ['page', 'tab'];
 
+    /**
+     * 2.93 (`theme.pages.list.card_primary_action`, CARD-PRIMARY): `off` (default, the 2.92 `false` or unset) = the page
+     * or kit value decides, unset = no copy; `on` (the 2.92 `true`) = the page or kit value decides, unset = a copy;
+     * `never` = no card copy anywhere, whatever the page or kit sets (the header action itself stays).
+     */
+    public const CARD_PRIMARY_ACTION_MODES = ['off', 'on', 'never'];
+
     /** 2.31: the token `theme.dialog.height: size` prints on `:root` (1 = the size's height). */
     public const DIALOG_FILL_TOKEN = 'dialog-fill';
 
@@ -103,8 +110,8 @@ final readonly class Theme
     /** `pages.list.header_actions_in_filters`: list header actions at the end of the filter row (default false). */
     private bool $listHeaderActionsInFilters;
 
-    /** `pages.list.card_primary_action` (CARD-PRIMARY): list cards draw the card primary actions again (default false). */
-    private bool $listCardPrimaryAction;
+    /** `pages.list.card_primary_action` (CARD-PRIMARY, {@see self::CARD_PRIMARY_ACTION_MODES}): off (default), on or never. */
+    private string $listCardPrimaryActionMode;
 
     /** `pages.list.empty_embedded` (UX audit #20): the list empty state renders flat inside the list card (default false). */
     private bool $listEmptyEmbedded;
@@ -122,7 +129,7 @@ final readonly class Theme
      * @param array<string, string>                                    $tokensDark             dark-mode tokens
      * @param array<string, array<string, mixed>>                      $bundles                bundle => {classes, framework_defaults, attributes, partials, tokens, tokens_dark, pages: page type => {classes, framework_defaults, attributes}}
      * @param bool                                                     $frameworkDefaults      false = semantic + host classes only, for every slot
-     * @param array<string, array<string, mixed>>                      $pages                  page type ({@see ThemeSlots::PAGE_TYPES}) => {classes, framework_defaults, attributes}; `list` also takes `header_actions_in_filters` (bool), `filters` (2.30, {@see ListFiltersOptions}), `card_primary_action` (bool, CARD-PRIMARY) and `empty_embedded` (bool)
+     * @param array<string, array<string, mixed>>                      $pages                  page type ({@see ThemeSlots::PAGE_TYPES}) => {classes, framework_defaults, attributes}; `list` also takes `header_actions_in_filters` (bool), `filters` (2.30, {@see ListFiltersOptions}), `card_primary_action` (CARD-PRIMARY: off|on|never, or true = on / false = off) and `empty_embedded` (bool)
      * @param bool                                                     $confirmMessageInHeader confirm dialogs / page render the message inside the header (`Confirm::$messageInHeader` wins when set)
      * @param bool                                                     $popoverMenus           2.4: menu / kebab partials render their panel as a native [popover] (top layer) by default
      * @param bool                                                     $formErrorsAfterWidget  2.10: the UiKit form theme prints a field's errors after its widget (default: Symfony's order, before)
@@ -171,7 +178,7 @@ final readonly class Theme
         $this->classes = $this->normalizeClasses($classes, 'classes');
         $this->pages = $this->normalizePages($pages, 'pages');
         $this->listHeaderActionsInFilters = $this->listBoolOption($pages, 'header_actions_in_filters');
-        $this->listCardPrimaryAction = $this->listBoolOption($pages, 'card_primary_action');
+        $this->listCardPrimaryActionMode = $this->listCardPrimaryActionModeOption($pages);
         $this->listEmptyEmbedded = $this->listBoolOption($pages, 'empty_embedded');
         $this->listFilters = $this->listFiltersOption($pages);
         $normalized = [];
@@ -736,11 +743,30 @@ final readonly class Theme
     /**
      * Whether kit list cards draw the header actions marked `View\Action::$cardPrimary` again at their top right
      * (`theme.pages.list.card_primary_action`, CARD-PRIMARY, default false): the list scaffold's table card and the card
-     * a `DashboardPage::$primaryCard` names. `ListPage` / `DashboardPage::$cardPrimaryAction` wins when set.
+     * a `DashboardPage::$primaryCard` names. `ListPage` / `DashboardPage::$cardPrimaryAction` wins when set. True for
+     * the mode `on` only (2.93: `never` is false here and {@see self::listCardPrimaryActionNever()} true).
      */
     public function listCardPrimaryAction(): bool
     {
-        return $this->listCardPrimaryAction;
+        return 'on' === $this->listCardPrimaryActionMode;
+    }
+
+    /**
+     * The host mode of the card copy (`theme.pages.list.card_primary_action`, 2.93): `off` (default), `on` or `never`
+     * ({@see self::CARD_PRIMARY_ACTION_MODES}). {@see self::listCardPrimaryAction()} is true for `on` only.
+     */
+    public function listCardPrimaryActionMode(): string
+    {
+        return $this->listCardPrimaryActionMode;
+    }
+
+    /**
+     * Whether the host turned the card copy off everywhere (`card_primary_action: never`, 2.93): it wins over
+     * `ListPage` / `DashboardPage::$cardPrimaryAction` and over a kit's own value; the page-header action stays.
+     */
+    public function listCardPrimaryActionNever(): bool
+    {
+        return 'never' === $this->listCardPrimaryActionMode;
     }
 
     /**
@@ -845,6 +871,32 @@ final readonly class Theme
         }
 
         return true === ($pages['list'][$option] ?? null);
+    }
+
+    /**
+     * `pages.list.card_primary_action`: one of {@see self::CARD_PRIMARY_ACTION_MODES}, or a boolean (true = on,
+     * false = off, the 2.92 values), on the list page type only; unset = off.
+     *
+     * @param array<string, array<string, mixed>> $pages
+     */
+    private function listCardPrimaryActionModeOption(array $pages): string
+    {
+        $mode = 'off';
+        foreach ($pages as $page => $data) {
+            $value = $data['card_primary_action'] ?? null;
+            if (null === $value) {
+                continue;
+            }
+            if (\is_bool($value)) {
+                $value = $value ? 'on' : 'off';
+            }
+            if ('list' !== (string) $page || !\in_array($value, self::CARD_PRIMARY_ACTION_MODES, true)) {
+                throw new InvalidArgumentException(\sprintf('Invalid UiKit theme pages.%s.card_primary_action: "off", "on" or "never" (or a boolean: true = on, false = off), on the list page type only.', $page));
+            }
+            $mode = $value;
+        }
+
+        return $mode;
     }
 
     /**

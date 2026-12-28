@@ -607,6 +607,29 @@ of the list scaffold filter card. Unset (or any key at its default) = the 2.29 m
 Icons: canonical names or set-specific ones (`tabler:filter`; letters, digits, `_ : . -`). Class lists: printable
 characters (printed escaped). Usage and per-call options: [USAGE](USAGE.md#list-scaffold-filter-options-230).
 
+## List card primary action (2.93)
+
+`theme.pages.list.card_primary_action` (list page type only; rejected on other page types and under `theme.bundles`):
+whether the kit list cards draw the page-header actions marked `View\Action::$cardPrimary` again at their top right
+(CARD-PRIMARY, [PAGE_CONTRACT](PAGE_CONTRACT.md#card-primary-action)).
+
+| Value | Effect |
+|-------|--------|
+| `off` (default, unset; `false` is an alias) | `ListPage` / `DashboardPage::$cardPrimaryAction` (or the kit's own value) decides; unset = no copy |
+| `on` (`true` is an alias) | the page or kit value decides; unset = a copy |
+| `never` (2.93) | no card copy anywhere, whatever the page or kit sets |
+
+Precedence: host `never` > `ListPage` / `DashboardPage::$cardPrimaryAction` > host `on` / `off`. `never` removes only
+the copies (`<testid>-card`): the page-header action and an empty state's own button stay.
+
+```yaml
+nowo_ui_kit:
+    theme:
+        pages:
+            list:
+                card_primary_action: never   # off (default) | on | never; true / false still mean on / off
+```
+
 ## Examples
 
 ### Bootstrap 5 (demo default)

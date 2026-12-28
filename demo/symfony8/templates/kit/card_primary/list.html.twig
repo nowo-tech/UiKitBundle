@@ -4,6 +4,8 @@
   Both copies open the one remote dialog below (data-nowo-ui-dialog-src, no-JS: the /demo/card-primary/new page).
   ?empty=1 shows the standalone empty state (a card of its own: the DemoCardPrimary bundle exception paints the `empty`
   slot as a card), ?empty=1&embedded=1 the flat one inside the list card (ListPage::emptyEmbedded, slot empty_embedded).
+  2.93: a host that sets theme.pages.list.card_primary_action: never (off | on | never) gets no card copy here although
+  the page sets cardPrimaryAction: true; the header's "New project" stays.
 #}
 {% extends '@NowoUiKit/page/list.html.twig' %}
 

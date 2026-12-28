@@ -22,6 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * (`<testid>-card`), opening the same remote dialog. Also the empty state inside a card (Beacon UX audit v1.200 #20):
  * `EmptyState` with `embedded` / `ListPage::$emptyEmbedded` drops the panel look the host gives the standalone empty
  * state (bundle exception `DemoCardPrimary`: `empty` painted as a card). e2e/tests/card-primary.spec.ts drives it.
+ * 2.93: the host switch takes `off` (default) | `on` | `never`; `never` drops every card copy whatever the page sets.
  */
 final class KitCardPrimaryController extends AbstractController
 {

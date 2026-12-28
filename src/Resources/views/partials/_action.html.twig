@@ -46,6 +46,8 @@
       Confirm never renders its dialog here (the header's copy does): per-action mode prints only the toggle to the same
       dialog id; the shared mode keeps its own hidden POST form (row `card`) and the once-per-request shared dialog.
       Same label, icon, dialog opener (dialogId / remote dialog src) and no-JS URL as the header's copy
+      2.93: with theme.pages.list.card_primary_action `never` a card copy renders nothing (also for a template that loops
+      over header.cardPrimaryActions() itself); the page-header action (no card_copy) is unchanged
 
   With nowo_ui_kit.action_icons set for its kind, an Action without an icon of its own draws the kind's icon in a toolbar
   (default display icon_text) and in a menu item; a menu item with its own icon draws it once the map is not empty.
@@ -72,7 +74,7 @@
 {% if display not in ['icon', 'text', 'icon_text'] %}
     {% set display = 'icon' %}
 {% endif %}
-{% if action.visible %}
+{% if action.visible and not (_card_copy and nowo_ui_theme|default(null) and nowo_ui_theme.listCardPrimaryActionNever()) %}
     {% set display = action.display ?? (context == 'row' ? display : (_context_display ?? (action.icon or nowo_ui_kit_action_icons[action.kind] is defined ? 'icon_text' : 'text'))) %}
     {#- icon_set none: no icon to show, so every action is text-only (an icon-only action would print its label as the
         "icon" next to the visually-hidden one, icon_text the label twice) -#}

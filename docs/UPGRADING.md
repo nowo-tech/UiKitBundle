@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.93.0](#to-2930)
 - [To 2.92.0](#to-2920)
 - [To 2.91.0](#to-2910)
 - [To 2.90.0](#to-2900)
@@ -198,6 +199,27 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.93.0
+
+From **2.92.0**. Minor, no breaking change.
+
+- **Card primary action switch.** `nowo_ui_kit.theme.pages.list.card_primary_action` is now `off` (default) | `on` |
+  `never`. `true` / `false` keep working as `on` / `off` (no deprecation), so existing YAML needs no change. The
+  processed config holds the string: code reading `%nowo_ui_kit.theme%` directly gets `'on'` / `'off'` instead of
+  `true` / `false`. `Theme::listCardPrimaryAction()` keeps its signature and is true for `on` only.
+- **`never`** turns every card copy off, whatever `ListPage` / `DashboardPage::$cardPrimaryAction` or a kit sets: no
+  `<testid>-card` anywhere. The page-header action and empty-state buttons stay. Tests that expect `*-card` test ids
+  under `never` must expect none. New: `Theme::CARD_PRIMARY_ACTION_MODES`, `Theme::listCardPrimaryActionMode()`,
+  `Theme::listCardPrimaryActionNever()`.
+
+```yaml
+nowo_ui_kit:
+    theme:
+        pages:
+            list:
+                card_primary_action: never
+```
 
 ## To 2.92.0
 
