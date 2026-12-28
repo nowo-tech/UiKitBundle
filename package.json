@@ -69,7 +69,7 @@
     "sass": "1.109.0",
     "tom-select": "2.7.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
