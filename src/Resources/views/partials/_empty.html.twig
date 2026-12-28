@@ -15,12 +15,15 @@
   `nowo-ui-empty--embedded` (no border, background, shadow), so a host that paints `empty` as a panel of its own gets no
   card inside the card. Default false: the 2.84 markup. The list scaffold passes ListPage::emptyEmbedded ??
   theme.pages.list.empty_embedded.
-  Media (2.94): an illustration or any custom block above the text, in both forms (`empty` and `message`):
-    - media_template: string|null — a template rendered with include(media_template, media_vars, with_context = false)
-    - media_vars: array (default {}) — the variables of media_template
-    - media: string|null — pre-rendered markup printed |raw. CALLER-TRUSTED ONLY: never pass user input (or anything
-      built from it) here; use media_template, whose output Twig escapes, for anything dynamic.
-    media_template wins when both are given. The media is the first child of the root, in
+  Media (2.94): an illustration or any custom block above the text, in both forms (`empty` and `message`). The names
+  are prefixed (`empty_`) because an include without `with_context = false` hands the partial every variable of the
+  caller; include it with `with_context = false` (the 4th argument `false`) so nothing leaks in:
+    - empty_media_template: string|null — a template rendered with
+      include(empty_media_template, empty_media_vars, with_context = false)
+    - empty_media_vars: array (default {}) — the variables of empty_media_template
+    - empty_media_html: string|null — pre-rendered markup printed |raw. CALLER-TRUSTED ONLY: never pass user input (or
+      anything built from it) here; use empty_media_template, whose output Twig escapes, for anything dynamic.
+    empty_media_template wins when both are given. The media is the first child of the root, in
     <div class="nowo-ui-empty__media"> (no aria-hidden: a decorative image sets it itself), and the root takes the
     modifier nowo-ui-empty--with-media. In the `message` form the root becomes a <div> holding the media and then
     <p class="nowo-ui-empty__message">; without media that form is the 1.x <p> root, byte for byte. `embedded` keeps
@@ -35,10 +38,10 @@
 {% set _slot = _embedded ? 'empty_embedded' : 'empty' %}
 {% set _macro = _embedded ? ui.empty(framework) ~ ' nowo-ui-empty--embedded' : ui.empty(framework) %}
 {% set _class = _t ? _t.macroClasses(_slot, _macro, bundle, _pt) : _macro %}
-{% set _media_template = media_template|default(null) %}
-{% set _media_html = media|default(null) %}
+{% set _media_template = empty_media_template|default(null) %}
+{% set _media_html = empty_media_html|default(null) %}
 {% set _has_media = _media_template is not empty or _media_html is not empty %}
-{% if _has_media %}{% set _media_out %}<div class="nowo-ui-empty__media">{% if _media_template is not empty %}{{ include(_media_template, media_vars|default({}), false) }}{% else %}{{ _media_html|raw }}{% endif %}</div>{% endset %}{% endif %}
+{% if _has_media %}{% set _media_out %}<div class="nowo-ui-empty__media">{% if _media_template is not empty %}{{ include(_media_template, empty_media_vars|default({}), false) }}{% else %}{{ _media_html|raw }}{% endif %}</div>{% endset %}{% endif %}
 {% if empty is defined and empty %}
     {% set _title = empty.title is null ? null : (empty.title.key is defined ? empty.title.key|trans(empty.title.params, empty.title.domain) : empty.title) %}
     {% set _message = empty.message is null ? 'empty.default'|trans({}, 'NowoUiKitBundle') : (empty.message.key is defined ? empty.message.key|trans(empty.message.params, empty.message.domain) : empty.message) %}
