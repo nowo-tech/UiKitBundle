@@ -8130,7 +8130,7 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
    --nowo-ui-form-actions-gap below the last row; labels (.form-label / .nowo-ui-form__label) sit
    --nowo-ui-form-label-gap above their control; side-by-side fields (slot form_columns) use
    --nowo-ui-form-column-gap between columns. */
-:where(form.nowo-ui-form, .nowo-ui-dialog__body form) {
+:where(form.nowo-ui-form, .nowo-ui-dialog__body form):where(:not([hidden])) {
   display: flex;
   flex-direction: column;
   gap: var(--nowo-ui-form-row-gap, 1rem);
