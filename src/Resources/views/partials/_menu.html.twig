@@ -2,6 +2,9 @@
   Menu / popover (2.3, theme partial `menu`): a native <details> disclosure — CSP-safe, works without JS; the dialog
   runtime (nowo-ui-dialog.js, 2.3) adds light dismiss (outside click, Escape). Slots: menu (root), menu_toggle
   (<summary>), menu_panel (item list) / popover (free content), menu_item (each link / button).
+  2.94 (a fix, no markup change): js/nowo-ui-popover.js promotes the panel of an open <details> menu to the top layer
+  (popover="auto" set by script), anchored to the toggle (inline-end edges; `align: start` the start edges) and flipped
+  above without room, so table scrollers, cards and dialogs never clip it (docs/USAGE.md "Menus in the top layer").
 
   One of:
     - items: list of View\Link, View\Action or hashes {label, href?, attr?, current?, danger?, icon?}. Plain GET actions
