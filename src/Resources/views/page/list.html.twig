@@ -27,6 +27,7 @@
   the page-header actions marked Action::$cardPrimary render again in a header row of the table card, at its top right
   (slot list_card_header, region card-actions; block nowo_ui_list_card_header), above the table or the empty state,
   with no title needed. The copies are the same Action instances (`action` partial option card_copy: `<testid>-card`).
+  2.93: theme.pages.list.card_primary_action `never` drops the row whatever the page sets (the header action stays).
   Empty state inside the card (UX audit #20): ListPage::emptyEmbedded ?? theme.pages.list.empty_embedded (default false)
   is passed as the `empty` partial option `embedded` (flat, slot empty_embedded).
 #}
@@ -52,8 +53,9 @@
             {% endif %}
         {% endblock %}
         {% set _card_header %}{% block nowo_ui_list_card_header -%}
-            {#- CARD-PRIMARY: no output at all while the copy is off (the default list markup stays byte-identical) -#}
-            {%- set _card_primary = nowo_ui_card_primary_actions(page) -%}
+            {#- CARD-PRIMARY: no output at all while the copy is off or the host mode is `never` (2.93) (the default list
+                markup stays byte-identical) -#}
+            {%- set _card_primary = nowo_ui_theme.listCardPrimaryActionNever() ? [] : nowo_ui_card_primary_actions(page) -%}
             {%- if _card_primary is not empty -%}
                 <div class="{{ nowo_ui_class('list_card_header', _b) }}" data-nowo-ui-region="card-actions"{{ nowo_ui_attrs('list_card_header', _b) }}>
                     <div class="nowo-ui-card__toolbar">

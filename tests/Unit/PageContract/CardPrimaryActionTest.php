@@ -114,7 +114,7 @@ final class CardPrimaryActionTest extends TestCase
         self::assertFalse((new Theme(pages: ['list' => ['card_primary_action' => false]]))->listCardPrimaryAction());
 
         $config = (new Processor())->processConfiguration(new Configuration(), [['theme' => ['pages' => ['list' => ['card_primary_action' => true]]]]]);
-        self::assertTrue($config['theme']['pages']['list']['card_primary_action']);
+        self::assertSame('on', $config['theme']['pages']['list']['card_primary_action']);
         self::assertTrue(Theme::fromConfig('bootstrap5', $config['theme'])->listCardPrimaryAction());
         $config = (new Processor())->processConfiguration(new Configuration(), [[]]);
         self::assertFalse(Theme::fromConfig('bootstrap5', $config['theme'] ?? [])->listCardPrimaryAction());
@@ -127,7 +127,7 @@ final class CardPrimaryActionTest extends TestCase
                 new Theme(pages: $pages);
                 self::fail('Expected an exception.');
             } catch (InvalidArgumentException $e) {
-                self::assertStringContainsString('card_primary_action: a boolean, on the list page type only.', $e->getMessage());
+                self::assertStringContainsString('card_primary_action: "off", "on" or "never" (or a boolean: true = on, false = off), on the list page type only.', $e->getMessage());
             }
         }
     }
@@ -139,7 +139,7 @@ final class CardPrimaryActionTest extends TestCase
     {
         yield 'other page type' => [['theme' => ['pages' => ['dashboard' => ['card_primary_action' => true]]]], 'Invalid nowo_ui_kit.theme.pages.dashboard.card_primary_action: only the list page type takes it.'];
         yield 'bundle page' => [['theme' => ['bundles' => ['NowoXBundle' => ['pages' => ['list' => ['card_primary_action' => true]]]]]], 'Unrecognized option "card_primary_action"'];
-        yield 'not a boolean' => [['theme' => ['pages' => ['list' => ['card_primary_action' => 'yes']]]], 'Invalid type'];
+        yield 'not a mode' => [['theme' => ['pages' => ['list' => ['card_primary_action' => 'yes']]]], 'The value "yes" is not allowed for path "nowo_ui_kit.theme.pages.list.card_primary_action"'];
     }
 
     /**

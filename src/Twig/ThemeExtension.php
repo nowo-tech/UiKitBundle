@@ -791,7 +791,8 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
     /**
      * The actions a list card draws again at its top right (CARD-PRIMARY): the page-header actions marked
      * {@see Action::$cardPrimary} (visible ones, the same instances) when the copy is on — the page's own
-     * `cardPrimaryAction` when set, else the host option `theme.pages.list.card_primary_action` (default false).
+     * `cardPrimaryAction` when set, else the host option `theme.pages.list.card_primary_action` (default off). The host
+     * mode `never` (2.93) wins over both: no copy for any subject.
      *
      * - {@see ListPage}: the table card (`card` is ignored);
      * - {@see DashboardPage}: only for the card named `card` when it is the page's `primaryCard`;
@@ -803,6 +804,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
      */
     public function cardPrimaryActions(ListPage|DashboardPage|PageHeader|null $subject, ?string $card = null): array
     {
+        if ($this->theme->listCardPrimaryActionNever()) {
+            return [];
+        }
         $default = $this->theme->listCardPrimaryAction();
 
         return match (true) {
