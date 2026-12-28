@@ -15,6 +15,16 @@
   `nowo-ui-empty--embedded` (no border, background, shadow), so a host that paints `empty` as a panel of its own gets no
   card inside the card. Default false: the 2.84 markup. The list scaffold passes ListPage::emptyEmbedded ??
   theme.pages.list.empty_embedded.
+  Media (2.94): an illustration or any custom block above the text, in both forms (`empty` and `message`):
+    - media_template: string|null — a template rendered with include(media_template, media_vars, with_context = false)
+    - media_vars: array (default {}) — the variables of media_template
+    - media: string|null — pre-rendered markup printed |raw. CALLER-TRUSTED ONLY: never pass user input (or anything
+      built from it) here; use media_template, whose output Twig escapes, for anything dynamic.
+    media_template wins when both are given. The media is the first child of the root, in
+    <div class="nowo-ui-empty__media"> (no aria-hidden: a decorative image sets it itself), and the root takes the
+    modifier nowo-ui-empty--with-media. In the `message` form the root becomes a <div> holding the media and then
+    <p class="nowo-ui-empty__message">; without media that form is the 1.x <p> root, byte for byte. `embedded` keeps
+    the media inside.
 #}
 {% import '@NowoUiKitBundle/macros/ui.html.twig' as ui %}
 {% set framework = framework|default(null) %}
@@ -25,11 +35,16 @@
 {% set _slot = _embedded ? 'empty_embedded' : 'empty' %}
 {% set _macro = _embedded ? ui.empty(framework) ~ ' nowo-ui-empty--embedded' : ui.empty(framework) %}
 {% set _class = _t ? _t.macroClasses(_slot, _macro, bundle, _pt) : _macro %}
+{% set _media_template = media_template|default(null) %}
+{% set _media_html = media|default(null) %}
+{% set _has_media = _media_template is not empty or _media_html is not empty %}
+{% if _has_media %}{% set _media_out %}<div class="nowo-ui-empty__media">{% if _media_template is not empty %}{{ include(_media_template, media_vars|default({}), false) }}{% else %}{{ _media_html|raw }}{% endif %}</div>{% endset %}{% endif %}
 {% if empty is defined and empty %}
     {% set _title = empty.title is null ? null : (empty.title.key is defined ? empty.title.key|trans(empty.title.params, empty.title.domain) : empty.title) %}
     {% set _message = empty.message is null ? 'empty.default'|trans({}, 'NowoUiKitBundle') : (empty.message.key is defined ? empty.message.key|trans(empty.message.params, empty.message.domain) : empty.message) %}
     {%- set _icon = empty.icon is defined ? empty.icon : null %}
-    <div class="{{ _class }}{{ _icon ? ' nowo-ui-empty--illustrated' }}"{{ _t ? _t.renderAttributes(_slot, bundle, {}, _pt)|raw }}{% if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}>
+    <div class="{{ _class }}{{ _icon ? ' nowo-ui-empty--illustrated' }}{{ _has_media ? ' nowo-ui-empty--with-media' }}"{{ _t ? _t.renderAttributes(_slot, bundle, {}, _pt)|raw }}{% if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}>
+        {%- if _has_media %}{{ _media_out }}{% endif %}
         {%- if _icon %}<span class="nowo-ui-empty__icon" aria-hidden="true">{{ include('@NowoUiKitBundle/components/_icon.html.twig', {name: _icon, label: ''}, false) }}</span>{% endif %}
         {% if _title %}<p class="nowo-ui-empty__title">{{ _title }}</p>{% endif %}
         <p class="nowo-ui-empty__message">{{ _message }}</p>
@@ -37,6 +52,8 @@
             <div class="nowo-ui-empty__action">{{ include(_t ? _t.partial('action', bundle) : '@NowoUiKitBundle/partials/_action.html.twig', {action: empty.action, context: 'toolbar', framework: framework, bundle: bundle, nowo_ui_page_type: _pt}, false) }}</div>
         {% endif %}
     </div>
+{% elseif _has_media %}
+<div class="{{ _class }} nowo-ui-empty--with-media"{% if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}>{{ _media_out }}<p class="nowo-ui-empty__message">{{ message|default('empty.default'|trans({}, 'NowoUiKitBundle')) }}</p></div>
 {% else %}
 <p class="{{ _class }}"{% if region|default(null) %} data-nowo-ui-region="{{ region }}"{% endif %}>{{ message|default('empty.default'|trans({}, 'NowoUiKitBundle')) }}</p>
 {% endif %}
