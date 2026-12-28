@@ -4,8 +4,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as mod from './nowo-ui-dialog';
-import { openerCandidates, takeReplaced } from './nowo-ui-focus-return';
-import { replaceEnclosing } from './nowo-ui-remote-form-core';
+import { openerCandidates, peekReplaced, takeReplaced } from './nowo-ui-focus-return';
+import { remoteNavigation, replaceEnclosing } from './nowo-ui-remote-form-core';
 
 function polyfill(dialog: HTMLDialogElement): void {
   dialog.showModal = function showModal() {
@@ -77,8 +77,14 @@ describe('remote form openers with data-nowo-ui-dialog-replace (2.94)', () => {
     const event = click(document.getElementById('swap')!);
     expect(event.defaultPrevented).toBe(true);
     expect(second().open).toBe(true);
+    // ZRM-L3: the first dialog stays until the second one loaded its form
+    expect(first().open).toBe(true);
+    await tick();
+    await tick();
     expect(first().open).toBe(false);
     expect(openerCandidates(second())).toContain(pageOpen);
+    // ZRM-I1: the session consumed the replaced mark of the first dialog
+    expect(peekReplaced(first())).toBe(false);
     await tick();
     second().close();
     await tick();
@@ -94,14 +100,19 @@ describe('remote form openers with data-nowo-ui-dialog-replace (2.94)', () => {
     expect(first().open).toBe(true);
   });
 
-  it('replaces a plain dialog from a form opener inside it, and does not focus the replaced dialog opener', () => {
+  it('replaces a plain dialog from a form opener inside it, and does not focus the replaced dialog opener', async () => {
     const plain = document.getElementById('plain') as HTMLDialogElement;
     plain.insertAdjacentHTML('beforeend', '<a href="/vault/2" id="in-plain" data-nowo-ui-dialog-open="second" data-nowo-ui-dialog-src="/vault/2" data-nowo-ui-dialog-form data-nowo-ui-dialog-replace>Go</a>');
     const pageOpen = document.getElementById('page-open') as HTMLButtonElement;
     mod.openDialog(plain, pageOpen);
     const focus = vi.spyOn(pageOpen, 'focus');
     click(document.getElementById('in-plain')!);
+    expect(plain.open).toBe(true);
+    await tick();
+    await tick();
     expect(plain.open).toBe(false);
+    // a plain dialog (no session) consumes the mark in the dialog runtime
+    expect(peekReplaced(plain)).toBe(false);
     expect(second().open).toBe(true);
     // the replaced dialog's own fallback (its opener) is not focused behind the new modal
     expect(focus).not.toHaveBeenCalled();
@@ -128,5 +139,45 @@ describe('remote form openers with data-nowo-ui-dialog-replace (2.94)', () => {
     expect(plain.open).toBe(true);
     expect(second().open).toBe(false);
     expect(takeReplaced(plain)).toBe(false);
+  });
+
+  it('ZRM-L3: a failed load of the next dialog keeps the first one', async () => {
+    const assign = vi.spyOn(remoteNavigation, 'assign').mockImplementation(() => undefined);
+    click(document.getElementById('page-open')!);
+    await tick();
+    await tick();
+    vi.mocked(fetch).mockResolvedValueOnce(reply(500));
+    click(document.getElementById('swap')!);
+    await tick();
+    await tick();
+    expect(first().open).toBe(true);
+    expect(assign).toHaveBeenCalledWith('/vault/1/share');
+    expect(takeReplaced(first())).toBe(false);
+  });
+
+  it('ZRM-L3: a first dialog that is submitting is not replaced', async () => {
+    click(document.getElementById('page-open')!);
+    await tick();
+    await tick();
+    first().querySelector('[data-nowo-ui-dialog-body]')!.insertAdjacentHTML('beforeend', '<form method="post" action="/vault/1" id="f"><button type="submit">Save</button></form>');
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>(() => undefined));
+    const form = document.getElementById('f') as HTMLFormElement;
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+    click(document.getElementById('swap')!);
+    await tick();
+    await tick();
+    expect(second().open).toBe(true);
+    expect(first().open).toBe(true);
+  });
+
+  it('ZRM-L3: closing the next dialog before it loaded keeps the first one', async () => {
+    click(document.getElementById('page-open')!);
+    await tick();
+    await tick();
+    click(document.getElementById('swap')!);
+    second().close();
+    await tick();
+    await tick();
+    expect(first().open).toBe(true);
   });
 });

@@ -15,7 +15,8 @@
  * sanitizer for user HTML, so keep a `script-src` CSP. Behaviour comes from delegated listeners / Stimulus. On a failed
  * request or any other answer the opener's href (the no-JS fallback) is followed.
  * 2.94 (Vault Q3a): a remote form opener ([data-nowo-ui-dialog-form]) with [data-nowo-ui-dialog-replace] inside an
- * open dialog replaces that dialog the same way (replaceEnclosing() of nowo-ui-remote-form-core.ts) instead of stacking.
+ * open dialog replaces that dialog the same way instead of stacking, once the new dialog loaded its form (ZRM-L3:
+ * a failed load, or a submit in flight in the first dialog, keeps it; replaceEnclosing() of nowo-ui-remote-form-core.ts).
  * Remote form (2.28): an opener with [data-nowo-ui-dialog-src] AND [data-nowo-ui-dialog-form] runs the remote form
  * dialog of nowo-ui-remote-form-core.ts instead (form posted back with fetch, 422 re-rendered, 204 + X-Nowo-Redirect
  * followed; events nowo-ui:remote-form:loaded|invalid|saved|failed|closed on the dialog). Settings from the dialog:
@@ -35,10 +36,10 @@
  * (it closes when its toggle is activated again).
  */
 
-import { bindFocusReturn, handOverOpener, isFocusable, rememberOpener, returnFocus, takeReplaced } from './nowo-ui-focus-return';
+import { bindFocusReturn, handOverOpener, isFocusable, peekReplaced, rememberOpener, returnFocus, takeReplaced } from './nowo-ui-focus-return';
 import { bindMotion, closeDialogWithEffect, finishClosing } from './nowo-ui-motion-core';
 import { overlayRegistry, type OverlayHandle } from './nowo-ui-overlay';
-import { isFragment, isPlainClick, openerTitle, parseFragment, remoteFormSettings, RemoteFormSession, replaceEnclosing, sameOriginHref } from './nowo-ui-remote-form-core';
+import { isFragment, isPlainClick, openerTitle, parseFragment, remoteFormSettings, RemoteFormSession, sameOriginHref, sessionDrives } from './nowo-ui-remote-form-core';
 import { reopenFromLocation, reopenOpener, reopenOpenerTitle, REOPEN_URL_ATTR } from './nowo-ui-remote-dialog-reopen';
 import { markBound, ownedByStimulus } from './nowo-ui-runtime-owner';
 import { announceScript } from './script-banner';
@@ -156,11 +157,11 @@ export function openRemoteForm(id: string | HTMLDialogElement | null, url: strin
     return false;
   }
   const title = opener ? openerTitle(opener, opener.getAttribute('data-nowo-ui-dialog-title') ?? undefined) : (document.getElementById(`${dialog.id}-title`)?.textContent ?? '');
-  const opened = remoteSession(dialog).open(url, opener, title);
-  // 2.94: [data-nowo-ui-dialog-replace] inside another open dialog: that dialog closes (no stacking).
-  const closed = opened ? replaceEnclosing(opener, dialog) : null;
-  if (closed) {
-    openers.delete(closed);
+  const session = remoteSession(dialog);
+  const opened = session.open(url, opener, title);
+  // 2.94: [data-nowo-ui-dialog-replace] inside another open dialog: that dialog closes once this one loaded (ZRM-L3).
+  if (opened) {
+    session.replaceOnLoad(opener);
   }
   return opened;
 }
@@ -235,8 +236,9 @@ export async function loadDialogContent(dialog: HTMLDialogElement, src: string, 
 export function restoreFocus(dialog: HTMLDialogElement): void {
   const opener = openers.get(dialog);
   openers.delete(dialog);
-  // 2.94: a replaced dialog handed its focus return over (takeReplaced), its own opener is no fallback.
-  const replaced = takeReplaced(dialog);
+  // 2.94: a replaced dialog handed its focus return over, its own opener is no fallback. ZRM-I1: a dialog a remote
+  // form session drives consumes the mark in the session's close (after this capture listener): only peek then.
+  const replaced = sessionDrives(dialog) ? peekReplaced(dialog) : takeReplaced(dialog);
   if (returnFocus(dialog) || replaced) {
     return;
   }

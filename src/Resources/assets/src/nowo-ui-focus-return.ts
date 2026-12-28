@@ -202,6 +202,11 @@ export function handOverOpener(from: HTMLDialogElement, to: HTMLDialogElement): 
   (current.replaced ??= new WeakSet()).add(from);
 }
 
+/** 2.94 (ZRM-I1): whether `dialog` was replaced by another one since it opened, without consuming it. */
+export function peekReplaced(dialog: HTMLDialogElement): boolean {
+  return state().replaced?.has(dialog) === true;
+}
+
 /** 2.94: whether `dialog` was replaced by another one since it opened (consumed: true once). */
 export function takeReplaced(dialog: HTMLDialogElement): boolean {
   const replaced = state().replaced;

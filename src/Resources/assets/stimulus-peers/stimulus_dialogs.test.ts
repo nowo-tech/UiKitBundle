@@ -366,14 +366,20 @@ describe('confirm-shared / remote-form-dialog edge cases (2.70)', () => {
         <a id="stack" href="/y" data-nowo-ui-dialog-open="shell" data-nowo-ui-dialog-src="/y" data-nowo-ui-dialog-form>Stack</a></dialog>
       <dialog id="shell" data-controller="remote-form-dialog" data-remote-form-dialog-target="dialog" data-remote-form-dialog-delegate-value="true">
         <div data-remote-form-dialog-target="body"></div></dialog>`);
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(200, '<p>next</p>')));
     const first = document.getElementById('first') as HTMLDialogElement;
     const shell = document.getElementById('shell') as HTMLDialogElement;
     expect(click(document.getElementById('stack')!).defaultPrevented).toBe(true);
+    await tick();
+    await tick();
     expect(first.open).toBe(true);
     shell.close();
     expect(click(document.getElementById('swap')!).defaultPrevented).toBe(true);
     expect(shell.open).toBe(true);
+    // ZRM-L3: closed once the next dialog loaded
+    expect(first.open).toBe(true);
+    await tick();
+    await tick();
     expect(first.open).toBe(false);
   });
 
@@ -385,6 +391,13 @@ describe('confirm-shared / remote-form-dialog edge cases (2.70)', () => {
       </section>`);
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
     expect(click(document.getElementById('swap')!).defaultPrevented).toBe(true);
+    // ZRM-L3: still loading — the first dialog stays
+    expect((document.getElementById('first') as HTMLDialogElement).open).toBe(true);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(200, '<p>next</p>')));
+    (document.querySelector('[data-remote-form-dialog-target="dialog"]') as HTMLDialogElement).close();
+    expect(click(document.getElementById('swap')!).defaultPrevented).toBe(true);
+    await tick();
+    await tick();
     expect((document.getElementById('first') as HTMLDialogElement).open).toBe(false);
   });
 });
