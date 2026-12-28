@@ -184,6 +184,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Empty-state media slot (2.94, names confirmed by Beacon).** The `empty` partial takes `empty_media_template` (+
+  `empty_media_vars`, default `{}`, rendered with `include(empty_media_template, empty_media_vars, with_context = false)`) or `empty_media_html`
+  (pre-rendered markup printed `|raw`, caller-trusted only: never user input); `empty_media_template` wins. The media is the
+  first child of the root in `<div class="nowo-ui-empty__media">` (no `aria-hidden`; the caller sets it) and the root
+  gets `nowo-ui-empty--with-media`, in the `empty` (`View\EmptyState`) form and the 1.x `message` form (there the root
+  becomes a `<div>` holding the media and `<p class="nowo-ui-empty__message">`; without media it is the 1.x `<p>`,
+  byte for byte). `embedded: true` keeps the media inside. CSS (`:where()` only): `--nowo-ui-empty-media-gap`
+  (default `0.75rem`, `margin-block-end`), `display: flex; justify-content: center; max-inline-size: 100%`. No
+  `EmptyState::withMedia()`. The names carry the `empty_` prefix (audit ZRM-L1, confirmed by Beacon) because an
+  include without `with_context = false` passes the caller's variables in; include the partial with
+  `with_context = false`.
+- **Copied state of copy buttons (2.94, owner decision D-20261228-37, names confirmed by Beacon).**
+  `js/nowo-ui-clipboard.js` and the `secret_once` runtime set `data-copied` + `data-copied-label` on the button while
+  the "copied" notice lasts (same timer; a new click restarts it), `data-copy-failed` instead on a failure, with the
+  failed text as `data-copied-label` (the `secret_once` runtime: its `copy_failed` text). The clipboard runtime takes
+  the failed text from the button's new optional `data-nowo-ui-clipboard-failed-label`, else from the new translation
+  `clipboard.copy_failed` ("Could not copy", 7 locales) that the `scripts` partial prints on the `clipboard`
+  <script> (same attribute) and the `code_block` button carries, else English; the button's label shows it for the
+  flash time, as "Copied" does (names confirmed by Beacon). Icon-only buttons with `.nowo-ui-copy__icon` get an optional done icon slot
+  (`.nowo-ui-copy__icon--done`, shown while `[data-copied]`) and a `::after` tooltip from `data-copied-label`. Tokens
+  `--nowo-ui-copy-done-color` (success), `--nowo-ui-copy-done-bg` (transparent), `--nowo-ui-copy-failed-color`
+  (danger). `:where()` selectors only; no transition under `prefers-reduced-motion`. Labels, the `secret_once` live
+  region and `data-failed` are unchanged; no config.
+
+### Fixed
+
+- **Menus clipped by scrollers and cards (owner-reported, Beacon v1.225, TaskBoard list rows).** A `<details>` menu
+  (`menu` partial without `popover`, `<details>` `kebab`) drew its panel `position: absolute` inside the page: a table
+  scroller (`.nowo-ui-table-wrap { overflow-x: auto }`), a card's `overflow` or a `contain` ancestor clipped it, it
+  never flipped up and it lined up with the menu root instead of the toggle. `js/nowo-ui-popover.js` now promotes the
+  panel of an open `<details>` menu to the top layer (`popover="auto"` + `data-nowo-ui-menu-layer`, set by script) and
+  anchors it to the toggle: CSS anchor positioning (`position-area: block-end span-inline-start`,
+  `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`) where supported, else the popover menus'
+  script placement (flip above, inline-end aligned, clamped, re-placed on scroll / resize / panel resize, so items
+  injected while the menu opens are measured); last resort `max-height: min(70vh, 32rem)` with internal scroll, and a
+  panel that fits on neither side goes to the side with more room, shrunk to it. Markup, options,
+  keyboard and focus return unchanged (new module `nowo-ui-menu-layer.ts`). Sheet kebabs on narrow screens and
+  browsers without the Popover API keep the 2.93 behaviour. Turbo (audit ZRM-M1/L2): on `turbo:before-cache` every
+  promoted panel is closed and handed back to its `<details>` (no `popover`, no marker, no inline anchor styles in the
+  snapshot), a restored panel that still carries the marker is cleaned and promoted again, and a menu removed without
+  a toggle (Turbo Stream, Live re-render, a sortable move) drops its entry, observer and listeners; moved while open,
+  it is promoted again — not after a light dismiss or Escape (`beforetoggle` to closed; audit ZRM-v-L1, Firefox ran
+  the resize observer before the `toggle` and kept the kebab open).
+- **Vault Q3a: `data-nowo-ui-dialog-replace` on remote form openers.** A `data-nowo-ui-dialog-form` opener with
+  `data-nowo-ui-dialog-replace` inside an open dialog now replaces that dialog (as link openers do since 2.2) instead
+  of stacking a second one, in `js/nowo-ui-dialog.js` and the `remote-form-dialog` peer (delegated mode and `open`
+  action): the first dialog closes once the next one has loaded its form (audit ZRM-L3: a failed load keeps it, and
+  so does a submit in flight in the first dialog) and hands its focus return over. Without the attribute the dialogs
+  stack as before. A replaced dialog (link or form opener) no longer focuses its own opener as a fallback behind the
+  new modal; the replaced mark has one consumer (ZRM-I1: the session's close for remote form dialogs, the dialog
+  runtime otherwise).
+- **Copy buttons get their own label back (audit ZRM-L4).** After the "copied" or "failed" flash a button comes back
+  with exactly the texts, `title` and `aria-label` it had before the first flash (an absent `aria-label` stays absent),
+  instead of `data-nowo-ui-clipboard-label` or "Copy". Changes a host makes to the button during the 1.6 s flash are
+  reverted when it ends.
+
 ## [2.93.1] - 2026-12-28
 
 ### Fixed

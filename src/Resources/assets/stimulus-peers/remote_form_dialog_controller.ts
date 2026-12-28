@@ -28,6 +28,10 @@
  * and every event is also dispatched as the IIFE's `nowo-ui:remote-form:<name>` on the dialog (cancelable ones count
  * as prevented when either was prevented), so host listeners work whatever the runtime.
  *
+ * Replace (2.94, Vault Q3a): an opener with `data-nowo-ui-dialog-replace` inside another open dialog closes that
+ * dialog once this one loaded its form (session.replaceOnLoad(); kept on a failed load or while it submits) and
+ * hands its focus return over, in both modes, as the IIFE does.
+ *
  * Runtime ownership (2.70): on connect the controller claims its dialog (`data-nowo-ui-runtime-owner="stimulus"`), so
  * js/nowo-ui-dialog.js, when also loaded, leaves the dialog's openers, close buttons and backdrop to the controller;
  * the controller closes on `[data-nowo-ui-dialog-close]` (the partial's ×) itself, and on a
@@ -153,6 +157,8 @@ export default class extends Controller<HTMLElement> {
     }
     if (this.session.open(opener.getAttribute('data-nowo-ui-dialog-src'), opener, openerTitle(opener, opener.getAttribute('data-nowo-ui-dialog-title') ?? undefined))) {
       event.preventDefault();
+      // 2.94 (Vault Q3a): data-nowo-ui-dialog-replace inside another open dialog closes it once this one loaded.
+      this.session.replaceOnLoad(opener);
     }
   }
 
@@ -173,6 +179,7 @@ export default class extends Controller<HTMLElement> {
     }
     if (this.session.open(trigger.getAttribute('href'), trigger, openerTitle(trigger, trigger.dataset.remoteFormDialogTitle))) {
       event.preventDefault();
+      this.session.replaceOnLoad(trigger);
     }
   }
 

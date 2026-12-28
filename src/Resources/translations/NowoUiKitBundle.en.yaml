@@ -87,6 +87,8 @@ dropzone.too_large: "%name% is larger than %size%"
 dropzone.wrong_type: "%name% is not an accepted file type"
 code_block.copy: "Copy code"
 code_block.copied: "Copied"
+# 2.94: failed copy of the clipboard runtime (data-copied-label / button label while data-copy-failed lasts)
+clipboard.copy_failed: "Could not copy"
 secret_once.label: "Secret"
 secret_once.show: "Show"
 secret_once.copy: "Copy"

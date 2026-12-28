@@ -27,7 +27,7 @@
  * are `textContent`; the server's fragment goes through parseFragment() before insertion.
  */
 
-import { bindFocusReturn, isFocusable, rememberOpener, returnFocus } from './nowo-ui-focus-return';
+import { bindFocusReturn, handOverOpener, isFocusable, rememberOpener, returnFocus, takeReplaced } from './nowo-ui-focus-return';
 import { bindMotion, closeDialogWithEffect, finishClosing } from './nowo-ui-motion-core';
 import { importForPage, sanitizeFragment } from './nowo-ui-fragment-filter';
 import { overlayRegistry, type OverlayHandle } from './nowo-ui-overlay';
@@ -480,6 +480,20 @@ const CLOSED = 'closed';
 /** What another copy of the session class exposes through the shared registry. */
 interface ActiveSession {
   abortRequest(): void;
+  /** 2.94 (ZRM-L3): a submit in flight (absent on copies older than 2.94: not busy). */
+  isBusy?(): boolean;
+}
+
+/** 2.94 (ZRM-I1): whether a remote form session drives `dialog` now (it then consumes the replaced mark itself). */
+export function sessionDrives(dialog: HTMLDialogElement): boolean {
+  const active = activeSessions().get(dialog);
+  return active !== undefined && active !== CLOSED;
+}
+
+/** 2.94 (ZRM-L3): whether the session driving `dialog` is submitting. */
+function sessionBusy(dialog: HTMLDialogElement): boolean {
+  const active = activeSessions().get(dialog);
+  return active !== undefined && active !== CLOSED && typeof active.isBusy === 'function' && active.isBusy();
 }
 
 function activeSessions(): WeakMap<HTMLDialogElement, ActiveSession | typeof CLOSED> {
@@ -509,6 +523,8 @@ export class RemoteFormSession {
   private overlay: OverlayHandle | null = null;
   private url: string | null = null;
   private steps = 0;
+  /** 2.94 (ZRM-L3): the [data-nowo-ui-dialog-replace] opener whose enclosing dialog closes once this one loaded. */
+  private pendingReplace: Element | null = null;
   private readonly onClose = (): void => {
     if (this.isActive()) {
       this.closed();
@@ -582,6 +598,20 @@ export class RemoteFormSession {
     return active === undefined || active === this;
   }
 
+  /** Whether a submit is in flight (ZRM-L3: a dialog that is submitting is not replaced). */
+  isBusy(): boolean {
+    return this.busy;
+  }
+
+  /**
+   * 2.94 (Vault Q3a, ZRM-L3): after a successful open(), an opener with [data-nowo-ui-dialog-replace] inside another
+   * open dialog closes that dialog once this one has loaded its form (replaceEnclosing()); a failed load or a close
+   * first keeps it. Without the attribute nothing happens.
+   */
+  replaceOnLoad(opener: Element | null): void {
+    this.pendingReplace = opener?.hasAttribute(REPLACE_ATTR) ? opener : null;
+  }
+
   /** Aborts the request in flight (another session, maybe of another copy of this module, took the dialog over). */
   abortRequest(): void {
     this.controller?.abort();
@@ -608,6 +638,7 @@ export class RemoteFormSession {
       previous.abortRequest();
     }
     activeSessions().set(this.dialog, this);
+    this.pendingReplace = null;
     this.controller?.abort();
     const controller = new AbortController();
     this.controller = controller;
@@ -774,11 +805,15 @@ export class RemoteFormSession {
       this.inject(body, text);
       const autofocus = body.querySelector<HTMLElement>('[autofocus]');
       (autofocus ?? this.title())?.focus();
+      const replace = this.pendingReplace;
+      this.pendingReplace = null;
+      replaceEnclosing(replace, this.dialog);
       this.emit('loaded', { url });
     } catch {
       if (signal.aborted) {
         return;
       }
+      this.pendingReplace = null;
       const status = null;
       this.emit('failed', { stage: 'load', status });
       if (this.followOverride ?? this.settings().followOnLoadError) {
@@ -889,6 +924,7 @@ export class RemoteFormSession {
     this.controller?.abort();
     this.controller = null;
     this.busy = false;
+    this.pendingReplace = null;
     const body = this.body();
     if (body) {
       body.replaceChildren();
@@ -898,7 +934,9 @@ export class RemoteFormSession {
     const opener = this.opener;
     this.opener = null;
     this.url = null;
-    if (!returnFocus(this.dialog) && isFocusable(opener)) {
+    // 2.94: a dialog another one replaced hands its focus return over: its own opener is no fallback.
+    const replaced = takeReplaced(this.dialog);
+    if (!returnFocus(this.dialog) && !replaced && isFocusable(opener)) {
       opener.focus();
     }
     this.overlay?.release();
@@ -919,6 +957,33 @@ export function urlEncoded(data: FormData): URLSearchParams {
     params.append(name, typeof value === 'string' ? value : value.name);
   });
   return params;
+}
+
+/** The opener attribute that swaps the open dialog for the next one instead of stacking (2.2; form openers 2.94). */
+export const REPLACE_ATTR = 'data-nowo-ui-dialog-replace';
+
+/**
+ * 2.94 (Vault Q3a): after `next` opened from `opener`, an opener with [data-nowo-ui-dialog-replace] inside another open
+ * dialog closes that dialog and hands its focus-return target over to `next` (as the plain dialog openers have done
+ * since 2.2), instead of stacking the two. Without the attribute, outside a dialog, or inside `next` itself (a new
+ * step in the same dialog) nothing happens; nor while that dialog is submitting, nor once `next` closed or the opener
+ * left the page. Remote form sessions call it once `next` loaded (replaceOnLoad()). Returns the closed dialog.
+ */
+export function replaceEnclosing(opener: Element | null, next: HTMLDialogElement): HTMLDialogElement | null {
+  if (!opener || !opener.hasAttribute(REPLACE_ATTR)) {
+    return null;
+  }
+  const current = opener.closest('dialog[open]');
+  if (!(current instanceof HTMLDialogElement) || current === next || current.contains(next) || !opener.isConnected || !next.open) {
+    return null;
+  }
+  // ZRM-L3: a dialog whose form is being submitted stays (its answer would land in a closed dialog).
+  if (sessionBusy(current)) {
+    return null;
+  }
+  handOverOpener(current, next);
+  closeDialogWithEffect(current);
+  return current;
 }
 
 /** The title of an opener: an explicit title, else its accessible name, else its text. */

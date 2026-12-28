@@ -38,6 +38,8 @@ type FocusReturnState = {
   pending: Invocation | null;
   targets: WeakMap<HTMLDialogElement, HTMLElement[]>;
   tracking: boolean;
+  /** 2.94: dialogs another one replaced (their close must not focus their own opener). Older copies lack it. */
+  replaced?: WeakSet<HTMLDialogElement>;
 };
 
 const KEY = Symbol.for('nowo-ui.focus-return');
@@ -186,7 +188,10 @@ export function rememberOpener(dialog: HTMLDialogElement, opener: Element | null
   }
 }
 
-/** Moves the focus-return list of `from` to `to` (a dialog replacing another). */
+/**
+ * Moves the focus-return list of `from` to `to` (a dialog replacing another). 2.94: `from` is also marked replaced
+ * (takeReplaced()), so the runtime that closes it does not focus its own opener as a fallback.
+ */
 export function handOverOpener(from: HTMLDialogElement, to: HTMLDialogElement): void {
   const current = state();
   const list = current.targets.get(from);
@@ -194,6 +199,22 @@ export function handOverOpener(from: HTMLDialogElement, to: HTMLDialogElement): 
   if (list) {
     current.targets.set(to, list);
   }
+  (current.replaced ??= new WeakSet()).add(from);
+}
+
+/** 2.94 (ZRM-I1): whether `dialog` was replaced by another one since it opened, without consuming it. */
+export function peekReplaced(dialog: HTMLDialogElement): boolean {
+  return state().replaced?.has(dialog) === true;
+}
+
+/** 2.94: whether `dialog` was replaced by another one since it opened (consumed: true once). */
+export function takeReplaced(dialog: HTMLDialogElement): boolean {
+  const replaced = state().replaced;
+  if (!replaced?.has(dialog)) {
+    return false;
+  }
+  replaced.delete(dialog);
+  return true;
 }
 
 /** Forgets the focus-return list of a dialog. */
@@ -240,6 +261,7 @@ export function resetFocusReturn(): void {
   const current = state();
   current.pending = null;
   current.targets = new WeakMap();
+  current.replaced = new WeakSet();
   if (current.tracking) {
     document.removeEventListener('click', onClickCapture, true);
     current.tracking = false;

@@ -249,7 +249,7 @@ final class AdminComponentsTest extends TestCase
     public function testCodeBlockTooltipAndSteps(): void
     {
         $html = $this->render("{{ include(nowo_ui_partial('code_block'), {code_id: 'c1', language: 'YAML', code: 'a: <b>', wrap: true}) }}");
-        self::assertStringContainsString('<button type="button" class="nowo-ui-btn nowo-ui-btn--outline nowo-ui-btn--sm" data-nowo-ui-clipboard data-nowo-ui-clipboard-target="c1" data-nowo-ui-clipboard-label="Copy code" data-nowo-ui-clipboard-done-label="Copied" aria-label="Copy code" data-nowo-ui-clipboard-reveal hidden>Copy code</button>', $html);
+        self::assertStringContainsString('<button type="button" class="nowo-ui-btn nowo-ui-btn--outline nowo-ui-btn--sm" data-nowo-ui-clipboard data-nowo-ui-clipboard-target="c1" data-nowo-ui-clipboard-label="Copy code" data-nowo-ui-clipboard-done-label="Copied" data-nowo-ui-clipboard-failed-label="Could not copy" aria-label="Copy code" data-nowo-ui-clipboard-reveal hidden>Copy code</button>', $html);
         self::assertStringContainsString('<pre class="nowo-ui-code-block nowo-ui-code-block--wrap" tabindex="0" aria-label="YAML"><code id="c1">a: &lt;b&gt;</code></pre>', $html);
         self::assertMatchesRegularExpression('#<code id="nowo-ui-code-\d+">x</code>#', $this->render("{{ include(nowo_ui_partial('code_block'), {code: 'x'}) }}"));
 

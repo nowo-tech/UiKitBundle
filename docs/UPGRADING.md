@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.94.0](#to-2940)
 - [To 2.93.0](#to-2930)
 - [To 2.92.0](#to-2920)
 - [To 2.91.0](#to-2910)
@@ -199,6 +200,33 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.94.0
+
+From **2.93.x**. Minor, no breaking change; rebuild nothing on the host side (the kit's own assets changed).
+
+- **`<details>` menus open in the top layer.** The panel of an open `menu` (without `popover`) or `<details>` `kebab`
+  becomes a `popover="auto"` while open, anchored to its toggle and flipped when there is no room. Nothing to change in
+  markup. A host stylesheet that positioned that panel itself (`top`, `inset-inline-end`, `z-index` on
+  `.nowo-ui-popover` / `.nowo-ui-menu__panel` inside the menu) no longer applies while it is open; `min-width`,
+  `max-height`, padding and colours still do. A host that relied on the panel being clipped by its card has nothing to
+  do either. Tests that measured the panel's position relative to the `<details>` must measure it against the toggle.
+  While open the promoted panel's rules are not `:where()` and set `margin-block` with `!important`, so a host
+  override of its `max-height` or margin does not apply then; RTL kebabs and host `<details>` menus without a
+  `nowo-ui-menu--start` / `--end` modifier are now aligned to the toggle's inline end.
+- **Remote form openers with `data-nowo-ui-dialog-replace`** inside an open dialog now close that dialog once the new
+  one has loaded (no stacking; a failed load or a submit in flight keeps it). Drop the attribute where stacking was
+  wanted.
+- **Empty-state media names** are `empty_media_template` / `empty_media_vars` / `empty_media_html`. Include the
+  `empty` partial with `with_context = false` (`include(nowo_ui_partial('empty'), {...}, false)`), so variables of
+  the calling template (a `media` of the page, for instance) never reach it.
+- **Empty-state media** (`empty_media_template` / `empty_media_vars` / `empty_media_html`) and the **copied state** of copy buttons
+  (`data-copied`, `data-copy-failed`, `data-copied-label`, `.nowo-ui-copy__icon--done`) are opt-in: without them the
+  markup is unchanged. A failed copy now says "Could not copy" (translation `clipboard.copy_failed`; override
+  per button with `data-nowo-ui-clipboard-failed-label`) on the button for the flash time; a host that prints the
+  `clipboard` <script> itself, not through the `scripts` partial, adds that attribute with the translated text to the
+  <script> tag. The `clipboard` <script> printed by the `scripts` partial gains that attribute. `empty_media_html` is printed raw: pass only markup you built, never user input. Icon-only copy buttons opt
+  in to the done icon and the tooltip by wrapping their icon in `<span class="nowo-ui-copy__icon">`.
 
 ## To 2.93.0
 

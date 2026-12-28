@@ -67,6 +67,8 @@
   - [Memory, fullscreen, accessibility](#memory-fullscreen-accessibility)
   - [Events and API](#events-and-api)
 - [Reading column and wide content (2.48)](#reading-column-and-wide-content-248)
+- [Empty-state media (2.94)](#empty-state-media-294)
+- [Copied state of copy buttons (2.94)](#copied-state-of-copy-buttons-294)
 - [Remote form dialog (2.28)](#remote-form-dialog-228)
   - [Multi-step flows (2.33)](#multi-step-flows-233)
   - [Header names (2.33)](#header-names-233)
@@ -106,6 +108,7 @@
   - [Theming and hooks](#theming-and-hooks)
   - [Testing on a real device](#testing-on-a-real-device)
 - [Overlays and the shell (2.28)](#overlays-and-the-shell-228)
+- [Menus in the top layer (2.94)](#menus-in-the-top-layer-294)
 - [Menu semantics (2.28)](#menu-semantics-228)
   - [Menu toggle badge (2.90)](#menu-toggle-badge-290)
 - [Header priority «more» menu (2.90)](#header-priority-more-menu-290)
@@ -2975,6 +2978,71 @@ Slots: `focus_mode_toggle`, `focus_bar`, `focus_bar_exit`, `focus_bar_fullscreen
 All of these are zero-specificity (`:where`) rules: host CSS wins whatever the order. See
 [THEMING](THEMING.md#reading-column-rail-and-wide-content-248).
 
+## Empty-state media (2.94)
+
+The `empty` partial takes a media block (an illustration, a picture, any custom block) above the text, in both forms
+(`empty: View\EmptyState` and the 1.x `message`):
+
+| Option | Type | |
+| --- | --- | --- |
+| `empty_media_template` | `string\|null` | a template, rendered with `include(empty_media_template, empty_media_vars, with_context = false)` (Twig escapes its output as usual) |
+| `empty_media_vars` | `array` (default `{}`) | the variables of `empty_media_template` — the only ones it sees |
+| `empty_media_html` | `string\|null` | pre-rendered markup, printed `\|raw`. **Caller-trusted only: never pass user input, or anything built from it.** Use `empty_media_template` for anything dynamic |
+
+`empty_media_template` wins when both are given. The media is the **first child** of the root, in
+`<div class="nowo-ui-empty__media">`, and the root gets `nowo-ui-empty--with-media`. The wrapper has no `aria-hidden`:
+a decorative picture sets it itself (`alt=""` / `aria-hidden="true"`). With `embedded: true` the media stays inside the
+flat root. In the `message` form the root becomes `<div class="nowo-ui-empty nowo-ui-empty--with-media">` with the
+media and then `<p class="nowo-ui-empty__message">`; without media that form is the 1.x `<p>` root, byte for byte.
+Spacing: `--nowo-ui-empty-media-gap` ([THEMING](THEMING.md#empty-state-media-and-copied-state-294)). There is no
+`EmptyState::withMedia()`: the media belongs to the page, not to the view model.
+
+The names carry the `empty_` prefix because a plain `include()` hands the partial every variable of the calling
+template: include it with `with_context = false` (the 4th argument `false`, as below), so a `media` or
+`empty_media_html` of the page never reaches it by accident.
+
+```twig
+{{ include(nowo_ui_partial('empty'), {empty: page.empty, empty_media_template: 'empty/_no_projects.svg.twig', empty_media_vars: {size: 96}}, false) }}
+```
+
+## Copied state of copy buttons (2.94)
+
+`js/nowo-ui-clipboard.js` (and the `secret_once` runtime) mark the button while the "copied" notice lasts, with the
+same timer, then remove the marks; a new click restarts the timer:
+
+- success: `data-copied` and `data-copied-label` (the button's done label, `data-nowo-ui-clipboard-done-label`; the
+  secret's `copied` text);
+- failure: `data-copy-failed` instead, for the same time, with the failed text as `data-copied-label`. The
+  `secret_once` runtime uses its translated `copy_failed` text (and its live region). `js/nowo-ui-clipboard.js` uses,
+  in this order: the button's `data-nowo-ui-clipboard-failed-label`; the translated `clipboard.copy_failed`
+  ("Could not copy") that the `scripts` partial prints on the `clipboard` <script> as the same attribute; English
+  "Could not copy". Like "Copied", the text is also the button's label (and `aria-label`) for the flash time. A host
+  that prints the clipboard <script> itself adds
+  `data-nowo-ui-clipboard-failed-label="{{ 'clipboard.copy_failed'|trans({}, 'NowoUiKitBundle') }}"` to it to
+  get the translation; the `code_block` copy button carries it already.
+
+The labels and the `secret_once` live region are unchanged. An **icon-only** copy button shows the state when it holds
+`<span class="nowo-ui-copy__icon">` (its icon) and, optionally, a done icon
+`<span class="nowo-ui-copy__icon nowo-ui-copy__icon--done" aria-hidden="true">` (a check): while `[data-copied]` is set
+the default icon hides and the done icon shows (no transition under `prefers-reduced-motion`), and a small tooltip
+(`::after`, `content: attr(data-copied-label)`) shows the text. Without the done slot the button still shows the colour
+and the tooltip. Colours: `--nowo-ui-copy-done-color` / `--nowo-ui-copy-done-bg` / `--nowo-ui-copy-failed-color`
+([THEMING](THEMING.md#empty-state-media-and-copied-state-294)); every selector is `:where()`. UiKit's own copy buttons
+(`code_block`, `secret_once`) are text buttons, so they print no icon slot.
+
+When the flash ends the button gets back exactly the nodes, texts, `title` and `aria-label` it had before the first
+flash (an absent `aria-label` stays absent), so changes a host makes to the button during the 1.6 s flash are reverted
+when it ends.
+
+```html
+<button type="button" class="nowo-ui-btn nowo-ui-btn--icon" aria-label="Copy link" data-nowo-ui-clipboard
+        data-nowo-ui-clipboard-text="https://example.test/t/42" data-nowo-ui-clipboard-label="Copy link"
+        data-nowo-ui-clipboard-done-label="Link copied">
+  <span class="nowo-ui-copy__icon" aria-hidden="true">…clipboard icon…</span>
+  <span class="nowo-ui-copy__icon nowo-ui-copy__icon--done" aria-hidden="true">…check icon…</span>
+</button>
+```
+
 ## Remote form dialog (2.28)
 
 A form page opened in a native `<dialog>` and posted back with `fetch`: the opener is a plain link to the full page
@@ -3060,6 +3128,22 @@ public function edit(Request $request, Monitor $monitor, RemoteDialogResponder $
   (`--nowo-ui-remote-dialog-phone-inset`, `0` = full screen; [THEMING](THEMING.md#remote-form-dialog-228)).
 - **Partial options:** `id`, `stimulus`, `title`, `size` (default `lg` = wide; `md` for a short form), `labels: {loading, error, load_error}`,
   `invalid_selector`, `follow_on_load_error` (default true), `backdrop_close` (default false), `attr`, `bundle`.
+
+### Replacing the open dialog (2.94)
+
+`data-nowo-ui-dialog-replace` on a remote form opener (`data-nowo-ui-dialog-form`) **inside an open dialog** now
+replaces that dialog instead of stacking a second one, as plain and `data-nowo-ui-dialog-src` link openers have done
+since 2.2 ([PAGE_CONTRACT](PAGE_CONTRACT.md#uikit-22-additions)): once the next dialog has **loaded its form**, the
+enclosing one closes and hands its focus-return target over, so closing the second dialog returns focus to whatever opened the first. Both
+runtimes (`js/nowo-ui-dialog.js` and the `remote-form-dialog` peer, delegated mode and the `open` action) honour it.
+Without the attribute the second dialog stacks as before; an opener inside the dialog it targets (a next step in the
+same shell) simply loads there; a failed open (another origin, no body) or a failed load leaves the first dialog open,
+and so does a submit in flight in the first dialog (its answer would land in a closed dialog).
+
+```twig
+<a href="{{ path('vault_share', {id: item.id}) }}"
+   {{- nowo_ui_html_attrs(nowo_ui_remote_form_opener('share-dialog', 'Share', false, path('vault_share', {id: item.id}))) }} data-nowo-ui-dialog-replace>Share</a>
+```
 
 ### Multi-step flows (2.33)
 
@@ -4532,6 +4616,42 @@ handle.release();                                                               
   was open, stays. Handles of owners removed from the DOM are dropped on the next change, and `pagehide` releases all.
   Without `inert` support the same regions get `aria-hidden="true"`.
 - **Layers:** see [THEMING — Layers](THEMING.md#layers-public-api-228).
+
+## Menus in the top layer (2.94)
+
+A `<details>` menu (the `menu` partial without `popover`, the default; the `kebab` partial without `popover`) used to
+draw its panel `position: absolute` under the toggle, inside the page: a table scroller (`.nowo-ui-table-wrap` has
+`overflow-x: auto`), a card with `overflow`, or any `contain` ancestor clipped it, and it never opened upward. Since 2.94
+`js/nowo-ui-popover.js` (a default runtime) promotes the panel of an open `<details>` menu to the browser **top
+layer** — no markup, option or API change:
+
+- when the `<details>` opens, the panel gets `popover="auto"` and `data-nowo-ui-menu-layer` (`anchor` or `script`, by
+  script) and is shown
+  with `showPopover()`; no `overflow` / `contain` ancestor clips it, inside dialogs, tables and cards alike;
+- it is anchored to its toggle: below it, **inline-end edges aligned** (`nowo-ui-menu--start`: inline-start edges);
+  with CSS anchor positioning (`position-area` + `position-try-fallbacks: flip-block, flip-inline`) where the browser
+  has it, else by script (flipped above without room below, clamped to the viewport, re-placed on scroll / resize and
+  when the panel's size changes); as a last resort the panel is capped at `max-height: min(70vh, 32rem)` and scrolls,
+  and when it still fits on neither side it goes to the side with more room, shrunk to it;
+- the panel stays where it is in the DOM: Tab order, the dialog runtime's outside click / Escape (focus back on the
+  `<summary>`), focus return after a dialog opened from an item, and the context menu that mirrors the kebab are
+  unchanged. The popover's own light dismiss closes the `<details>` too; Escape inside a modal dialog closes the menu
+  first, the dialog stays;
+- items a host injects into the panel just before it opens (a shared `<template>` cloned on the first open, on
+  `click` or on the `<details>` `toggle`) are measured: the placement is redone on the next frame and on any resize;
+- closing the `<details>` hides the popover and removes the attribute and the inline styles;
+- Turbo: on `turbo:before-cache` every promoted panel is closed and handed back, so the snapshot holds the plain
+  markup; a restored panel that still carries `data-nowo-ui-menu-layer` is cleaned and promoted again; a menu removed
+  without a toggle (a Turbo Stream, a Live re-render, a sortable move) drops its listeners, and one moved while open
+  is promoted again;
+- while open the panel's rules are not `:where()` (`margin-block` with `!important`): a host `max-height` or margin
+  for it does not apply then. RTL kebabs and host `<details>` menus without a `--start` / `--end` modifier are aligned
+  to the toggle's inline end.
+
+Left as before: browsers without the Popover API (the 2.93 placement), a `sheet: true` kebab while its bottom sheet
+applies (40rem and below), and `popover: true` menus (already in the top layer, `nowo-ui-popover.ts`). A host stylesheet
+that positions the panel of a `<details>` menu itself (`top` / `inset-inline-end` on `.nowo-ui-popover` or
+`.nowo-ui-menu__panel`) no longer applies while it is open: the top-layer placement wins.
 
 ## Menu semantics (2.28)
 

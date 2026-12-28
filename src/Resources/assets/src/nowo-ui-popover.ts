@@ -27,6 +27,8 @@
  * left empty closes and the focus goes to the last row item. One MutationObserver, on those two attributes only.
  * Markup: `[data-nowo-ui-popover-menu]` root, `[data-nowo-ui-popover-trigger]` toggle, `[data-nowo-ui-popover-panel]`
  * panel. Ported from the symfony-beacon `popover_menu` Stimulus controller. No inline handlers (CSP).
+ * 2.94 (a fix): the <details> menus (`menu` without `popover`, the <details> `kebab`) get their panel promoted to the
+ * top layer while open, anchored to the toggle and flipped (nowo-ui-menu-layer.ts), so no scroller or card clips them.
  */
 
 export const ROOT = '[data-nowo-ui-popover-menu]';
@@ -34,6 +36,7 @@ export const TRIGGER = '[data-nowo-ui-popover-trigger]';
 export const PANEL = '[data-nowo-ui-popover-panel]';
 import { bindFocusReturn } from './nowo-ui-focus-return';
 import { closeWithEffect, finishClosing, isClosing } from './nowo-ui-motion-core';
+import { bindMenuLayer } from './nowo-ui-menu-layer';
 import { placeBeside } from './nowo-ui-popover-core';
 import { announceScript } from './script-banner';
 
@@ -557,6 +560,7 @@ export function bindNowoUiPopover(): void {
   }
   bound = true;
   bindFocusReturn();
+  bindMenuLayer();
   // `toggle` does not bubble: listen in the capture phase. Escape in the capture phase too, so the menu closes
   // before a surrounding dialog handles the key.
   document.addEventListener('toggle', onToggle, true);

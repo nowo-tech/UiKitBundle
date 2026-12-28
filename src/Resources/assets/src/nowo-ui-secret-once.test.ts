@@ -118,6 +118,7 @@ describe('nowo-ui-secret-once', () => {
     await vi.waitFor(() => expect(write).toHaveBeenCalledWith(SECRET));
     await vi.waitFor(() => expect(el('[data-nowo-ui-secret-once-status]').textContent).toBe('Copied!'));
     expect(copyBtn.hasAttribute('data-copied')).toBe(true);
+    expect(copyBtn.getAttribute('data-copied-label')).toBe('Copied!');
     expect(count()).toBe(1);
     // a repeat gets a no-break space so VoiceOver announces it again
     await mod.copy(root());
@@ -155,6 +156,12 @@ describe('nowo-ui-secret-once', () => {
     expect(await mod.copy(root(), copyBtn)).toBe(false);
     expect(el('[data-nowo-ui-secret-once-status]').textContent).toBe('Nope');
     expect(copyBtn.hasAttribute('data-failed')).toBe(true);
+    // 2.94: the shared copied-state names, with the failed text for the tooltip
+    expect(copyBtn.hasAttribute('data-copy-failed')).toBe(true);
+    expect(copyBtn.getAttribute('data-copied-label')).toBe('Nope');
+    vi.advanceTimersByTime(2000);
+    expect(copyBtn.hasAttribute('data-copy-failed')).toBe(false);
+    expect(copyBtn.hasAttribute('data-copied-label')).toBe(false);
   });
 
   it('legacyCopy: no clipboardData or a throwing execCommand is a failure', () => {

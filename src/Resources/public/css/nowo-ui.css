@@ -4876,6 +4876,14 @@ tr[data-nowo-ui-bulk-selected] > th {
   margin-top: 0.5rem;
 }
 
+/* --- Empty state media slot (2.94, partial `empty`: media_template / media). :where() only: no specificity --- */
+:where(.nowo-ui-empty__media) {
+  display: flex;
+  justify-content: center;
+  max-inline-size: 100%;
+  margin-block-end: var(--nowo-ui-empty-media-gap, 0.75rem);
+}
+
 /* --- Avatar group and chip (2.61) --- */
 .nowo-ui-avatar-group {
   display: inline-flex;
@@ -7250,6 +7258,34 @@ th[data-sort-first='desc']:not([aria-sort]) .nowo-ui-sort__hint--desc {
 .nowo-ui-menu--popover > .nowo-ui-menu__toggle {
   cursor: pointer;
   font: inherit;
+}
+
+/* --- <details> menus in the top layer (2.94, a fix; nowo-ui-menu-layer.ts in js/nowo-ui-popover.js) ---
+   An open <details> menu's panel is promoted to a [popover] (data-nowo-ui-menu-layer, set by script) so table
+   scrollers, cards and `contain` ancestors never clip it. Placement: CSS anchor positioning where supported (anchor
+   names set by the script, value `anchor`), else the script's inline coordinates (value `script`, also when the panel
+   fits on neither side); max-height with internal scroll as the last resort. */
+:is(.nowo-ui-menu__panel, .nowo-ui-popover, .nowo-ui-kebab__menu)[popover][data-nowo-ui-menu-layer] {
+  box-sizing: border-box;
+  max-height: min(70vh, 32rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@supports (anchor-name: --a) and (position-try-fallbacks: flip-block) {
+  :is(.nowo-ui-menu__panel, .nowo-ui-popover, .nowo-ui-kebab__menu)[popover][data-nowo-ui-menu-layer='anchor'] {
+    inset: auto;
+    /* its content size (capped by max-height), not the room left in the area: a panel that shrank to fit below would
+       never overflow, so it would never flip */
+    block-size: max-content;
+    margin-block: 0.25rem !important;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .nowo-ui-menu--start > :is(.nowo-ui-menu__panel, .nowo-ui-popover)[popover][data-nowo-ui-menu-layer='anchor'] {
+    position-area: block-end span-inline-end;
+  }
 }
 
 /* 2.90: the toggle's dot or badge (`menu` partial `toggle_badge`). Decorative (aria-hidden): the toggle's visually hidden
@@ -11626,4 +11662,66 @@ form:has(> .nowo-ui-filters-collapse.is-collapsed[data-nowo-ui-motion-ready]):no
     transition: none;
   }
 }
+
+/* --- Copied state of copy buttons (2.94, runtimes clipboard / secret-once). :where() only --- */
+:where(:is([data-nowo-ui-clipboard], [data-nowo-ui-clipboard-copy], [data-nowo-ui-secret-once-copy])[data-copied]) {
+  color: var(--nowo-ui-copy-done-color, var(--nowo-ui-success-text));
+  background-color: var(--nowo-ui-copy-done-bg, transparent);
+}
+
+:where(:is([data-nowo-ui-clipboard], [data-nowo-ui-clipboard-copy], [data-nowo-ui-secret-once-copy])[data-copy-failed]) {
+  color: var(--nowo-ui-copy-failed-color, var(--nowo-ui-danger-text));
+}
+
+/* Icon-only copy buttons: a default icon (.nowo-ui-copy__icon) and an optional done icon (--done). */
+:where(:has(> .nowo-ui-copy__icon)) {
+  position: relative;
+}
+
+:where(.nowo-ui-copy__icon) {
+  display: inline-flex;
+  transition: opacity 0.15s ease;
+}
+
+:where(.nowo-ui-copy__icon--done),
+:where([data-copied]:has(> .nowo-ui-copy__icon--done) > .nowo-ui-copy__icon:not(.nowo-ui-copy__icon--done)) {
+  display: none;
+}
+
+:where([data-copied] > .nowo-ui-copy__icon--done) {
+  display: inline-flex;
+}
+
+/* The icons carry the colour cue themselves: a :where() colour on the button loses to a kit / framework button's own. */
+:where([data-copied] > .nowo-ui-copy__icon) {
+  color: var(--nowo-ui-copy-done-color, var(--nowo-ui-success-text));
+}
+
+:where([data-copy-failed] > .nowo-ui-copy__icon) {
+  color: var(--nowo-ui-copy-failed-color, var(--nowo-ui-danger-text));
+}
+
+:where(:has(> .nowo-ui-copy__icon):is([data-copied], [data-copy-failed])[data-copied-label])::after {
+  position: absolute;
+  inset-block-end: calc(100% + 0.25rem);
+  left: 50%;
+  z-index: 1;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--nowo-ui-text);
+  color: var(--nowo-ui-surface);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  content: attr(data-copied-label);
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.nowo-ui-copy__icon) {
+    transition: none;
+  }
+}
+
 }
