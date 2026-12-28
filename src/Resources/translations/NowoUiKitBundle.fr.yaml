@@ -88,7 +88,7 @@ dropzone.wrong_type: "%name% n’est pas un type de fichier accepté"
 code_block.copy: "Copier le code"
 code_block.copied: "Copié"
 # 2.94: failed copy of the clipboard runtime (data-copied-label / button label while data-copy-failed lasts)
-nowo_ui.clipboard.copy_failed: "Impossible de copier"
+clipboard.copy_failed: "Impossible de copier"
 secret_once.label: "Secret"
 secret_once.show: "Afficher"
 secret_once.copy: "Copier"

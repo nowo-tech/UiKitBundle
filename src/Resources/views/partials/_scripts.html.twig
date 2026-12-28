@@ -16,7 +16,7 @@
   a host that passes `overflow: 'scroll_buttons'` to the tabs partial only adds `tabs-overflow` to script_names itself.
   2.88: so does a configured TabsOverflowResolverInterface (its answer may be any mode, per request), whatever the theme
   default; the one runtime drives both `scroll_buttons` and `more`.
-  2.94: the `clipboard` script carries data-nowo-ui-clipboard-failed-label (the translated nowo_ui.clipboard.copy_failed),
+  2.94: the `clipboard` script carries data-nowo-ui-clipboard-failed-label (the translated clipboard.copy_failed),
   the runtime's failed text when a button has no override of its own.
   2.78: a list with `dialog` (the runtime of the remote form dialog, whose fragments use data-confirm) but without
   `confirm` gets `confirm` appended (once); the default list already holds both.
@@ -45,5 +45,5 @@
     {% set _script_names = _script_names|merge(['focus-mode']) %}
 {% endif %}
 {% for _script in _script_names %}
-    <script src="{{ asset('js/nowo-ui-' ~ _script ~ '.js', 'nowo_ui_kit') }}" defer{% if _nonce %} nonce="{{ _nonce }}"{% endif %}{% if _script == 'clipboard' %} data-nowo-ui-clipboard-failed-label="{{ 'nowo_ui.clipboard.copy_failed'|trans({}, 'NowoUiKitBundle') }}"{% endif %}></script>
+    <script src="{{ asset('js/nowo-ui-' ~ _script ~ '.js', 'nowo_ui_kit') }}" defer{% if _nonce %} nonce="{{ _nonce }}"{% endif %}{% if _script == 'clipboard' %} data-nowo-ui-clipboard-failed-label="{{ 'clipboard.copy_failed'|trans({}, 'NowoUiKitBundle') }}"{% endif %}></script>
 {% endfor %}

@@ -7,7 +7,7 @@ namespace Nowo\UiKitBundle\Tests\Unit\PageContract;
 use PHPUnit\Framework\TestCase;
 
 /**
- * 2.94: the failed text of the clipboard runtime — the translated `nowo_ui.clipboard.copy_failed` on the `clipboard`
+ * 2.94: the failed text of the clipboard runtime — the translated `clipboard.copy_failed` on the `clipboard`
  * <script> (the runtime's default) and on the `code_block` copy button (its own override attribute).
  */
 final class ClipboardFailedLabelTest extends TestCase
@@ -43,8 +43,8 @@ final class ClipboardFailedLabelTest extends TestCase
     {
         foreach (glob(PageContractTwig::root().'/src/Resources/translations/NowoUiKitBundle.*.yaml') ?: [] as $file) {
             $locale = explode('.', basename($file))[1];
-            $text = PageContractTwig::create(['t' => "{{ 'nowo_ui.clipboard.copy_failed'|trans({}, 'NowoUiKitBundle') }}"], locale: $locale)->render('t');
-            self::assertNotSame('nowo_ui.clipboard.copy_failed', $text, $locale);
+            $text = PageContractTwig::create(['t' => "{{ 'clipboard.copy_failed'|trans({}, 'NowoUiKitBundle') }}"], locale: $locale)->render('t');
+            self::assertNotSame('clipboard.copy_failed', $text, $locale);
             if ('en' !== $locale) {
                 self::assertNotSame('Could not copy', $text, $locale);
             }

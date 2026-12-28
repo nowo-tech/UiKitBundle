@@ -10,7 +10,7 @@
  * `data-copied-label` (its done label, the tooltip of icon-only buttons with `.nowo-ui-copy__icon`); a failed copy sets
  * `data-copy-failed` for the same time instead, with the failed text as `data-copied-label` and as the button's label
  * (announced the way "copied" is): the button's `data-nowo-ui-clipboard-failed-label`, else the translated
- * `nowo_ui.clipboard.copy_failed` the `scripts` partial prints on this runtime's <script> (same attribute), else
+ * `clipboard.copy_failed` the `scripts` partial prints on this runtime's <script> (same attribute), else
  * "Could not copy". A new click restarts the timer.
  */
 

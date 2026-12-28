@@ -199,7 +199,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the "copied" notice lasts (same timer; a new click restarts it), `data-copy-failed` instead on a failure, with the
   failed text as `data-copied-label` (the `secret_once` runtime: its `copy_failed` text). The clipboard runtime takes
   the failed text from the button's new optional `data-nowo-ui-clipboard-failed-label`, else from the new translation
-  `nowo_ui.clipboard.copy_failed` ("Could not copy", 7 locales) that the `scripts` partial prints on the `clipboard`
+  `clipboard.copy_failed` ("Could not copy", 7 locales) that the `scripts` partial prints on the `clipboard`
   <script> (same attribute) and the `code_block` button carries, else English; the button's label shows it for the
   flash time, as "Copied" does (names confirmed by Beacon). Icon-only buttons with `.nowo-ui-copy__icon` get an optional done icon slot
   (`.nowo-ui-copy__icon--done`, shown while `[data-copied]`) and a `::after` tooltip from `data-copied-label`. Tokens
