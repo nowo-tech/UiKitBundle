@@ -183,6 +183,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Empty-state media slot (2.94, names confirmed by Beacon).** The `empty` partial takes `media_template` (+
+  `media_vars`, default `{}`, rendered with `include(media_template, media_vars, with_context = false)`) or `media`
+  (pre-rendered markup printed `|raw`, caller-trusted only: never user input); `media_template` wins. The media is the
+  first child of the root in `<div class="nowo-ui-empty__media">` (no `aria-hidden`; the caller sets it) and the root
+  gets `nowo-ui-empty--with-media`, in the `empty` (`View\EmptyState`) form and the 1.x `message` form (there the root
+  becomes a `<div>` holding the media and `<p class="nowo-ui-empty__message">`; without media it is the 1.x `<p>`,
+  byte for byte). `embedded: true` keeps the media inside. CSS (`:where()` only): `--nowo-ui-empty-media-gap`
+  (default `0.75rem`, `margin-block-end`), `display: flex; justify-content: center; max-inline-size: 100%`. No
+  `EmptyState::withMedia()`.
+- **Copied state of copy buttons (2.94, owner decision D-20261228-37, names confirmed by Beacon).**
+  `js/nowo-ui-clipboard.js` and the `secret_once` runtime set `data-copied` + `data-copied-label` on the button while
+  the "copied" notice lasts (same timer; a new click restarts it), `data-copy-failed` instead on a failure (the
+  `secret_once` runtime also fills `data-copied-label` with its `copy_failed` text; the clipboard runtime has no failed
+  text, so it shows the colour only). Icon-only buttons with `.nowo-ui-copy__icon` get an optional done icon slot
+  (`.nowo-ui-copy__icon--done`, shown while `[data-copied]`) and a `::after` tooltip from `data-copied-label`. Tokens
+  `--nowo-ui-copy-done-color` (success), `--nowo-ui-copy-done-bg` (transparent), `--nowo-ui-copy-failed-color`
+  (danger). `:where()` selectors only; no transition under `prefers-reduced-motion`. Labels, the `secret_once` live
+  region and `data-failed` are unchanged; no new string, no config.
+
+### Fixed
+
+- **Menus clipped by scrollers and cards (owner-reported, Beacon v1.225, TaskBoard list rows).** A `<details>` menu
+  (`menu` partial without `popover`, `<details>` `kebab`) drew its panel `position: absolute` inside the page: a table
+  scroller (`.nowo-ui-table-wrap { overflow-x: auto }`), a card's `overflow` or a `contain` ancestor clipped it, it
+  never flipped up and it lined up with the menu root instead of the toggle. `js/nowo-ui-popover.js` now promotes the
+  panel of an open `<details>` menu to the top layer (`popover="auto"` + `data-nowo-ui-menu-layer`, set by script) and
+  anchors it to the toggle: CSS anchor positioning (`position-area: block-end span-inline-start`,
+  `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`) where supported, else the popover menus'
+  script placement (flip above, inline-end aligned, clamped, re-placed on scroll / resize / panel resize, so items
+  injected while the menu opens are measured); last resort `max-height: min(70vh, 32rem)` with internal scroll, and a
+  panel that fits on neither side goes to the side with more room, shrunk to it. Markup, options,
+  keyboard and focus return unchanged (new module `nowo-ui-menu-layer.ts`). Sheet kebabs on narrow screens and
+  browsers without the Popover API keep the 2.93 behaviour.
+- **Vault Q3a: `data-nowo-ui-dialog-replace` on remote form openers.** A `data-nowo-ui-dialog-form` opener with
+  `data-nowo-ui-dialog-replace` inside an open dialog now replaces that dialog (as link openers do since 2.2) instead
+  of stacking a second one, in `js/nowo-ui-dialog.js` and the `remote-form-dialog` peer (delegated mode and `open`
+  action): the first dialog closes once the next one opened and hands its focus return over. Without the attribute
+  the dialogs stack as before. A replaced dialog (link or form opener) no longer focuses its own opener as a fallback
+  behind the new modal (`takeReplaced()` in nowo-ui-focus-return.ts).
+
 ## [2.93.0] - 2026-12-28
 
 ### Added

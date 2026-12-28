@@ -32,6 +32,7 @@ two token blocks of `nowo-ui.css`. A host theme is a short `:root` block.
 - [Public styling hooks (2.91)](#public-styling-hooks-291)
   - [Tree label and badge](#tree-label-and-badge)
   - [App header anchor](#app-header-anchor)
+- [Empty-state media and copied state (2.94)](#empty-state-media-and-copied-state-294)
 - [Dialog sizes (2.29)](#dialog-sizes-229)
 - [Remote form dialog (2.28)](#remote-form-dialog-228)
 - [Detail pages (2.21)](#detail-pages-221)
@@ -679,6 +680,23 @@ be an anchor for the element (for example a fixed header placed after it in the 
 transformed or contained ancestor): `anchor()` then falls back to `--nowo-ui-header-height`, not the runtime value.
 Without anchor positioning, the `edge-tabs` runtime updates `--nowo-ui-header-block-end` when the header is resized,
 not on scroll.
+
+## Empty-state media and copied state (2.94)
+
+Both blocks use `:where()` selectors only (zero specificity): any host rule wins. None of these tokens has a `:root`
+value; each rule reads it with the default as fallback.
+
+| Token | Default | Used for |
+|-------|---------|----------|
+| `--nowo-ui-empty-media-gap` | `0.75rem` | space under the media slot of the `empty` partial (`.nowo-ui-empty__media`, `margin-block-end`) |
+| `--nowo-ui-copy-done-color` | `var(--nowo-ui-success-text)` | a copy button while `[data-copied]` is set (and its `.nowo-ui-copy__icon`) |
+| `--nowo-ui-copy-done-bg` | `transparent` | background of that button |
+| `--nowo-ui-copy-failed-color` | `var(--nowo-ui-danger-text)` | a copy button while `[data-copy-failed]` is set (and its `.nowo-ui-copy__icon`) |
+
+The button colour is a zero-specificity rule: on a kit or framework button (`.nowo-ui-btn`, `.btn`) the button's own
+colour wins, so the visible cue there is the icon colour, the done icon and the tooltip. Raise it in the host theme if
+wanted (e.g. `.nowo-ui-btn[data-copied] { --nowo-ui-btn-text: var(--nowo-ui-copy-done-color); }`). Markup, runtime and
+tooltip: [USAGE](USAGE.md#copied-state-of-copy-buttons-294).
 
 ## Dialog sizes (2.29)
 
