@@ -359,6 +359,34 @@ describe('confirm-shared / remote-form-dialog edge cases (2.70)', () => {
     expect(click(document.getElementById('o')!).defaultPrevented).toBe(true);
     expect(document.querySelector('h2')!.textContent).toBe('Edit Ann');
   });
+
+  it('2.94: a delegated opener with data-nowo-ui-dialog-replace inside another open dialog closes it (no stacking)', async () => {
+    await start(`
+      <dialog id="first" open><a id="swap" href="/x" data-nowo-ui-dialog-open="shell" data-nowo-ui-dialog-src="/x" data-nowo-ui-dialog-form data-nowo-ui-dialog-replace>Next</a>
+        <a id="stack" href="/y" data-nowo-ui-dialog-open="shell" data-nowo-ui-dialog-src="/y" data-nowo-ui-dialog-form>Stack</a></dialog>
+      <dialog id="shell" data-controller="remote-form-dialog" data-remote-form-dialog-target="dialog" data-remote-form-dialog-delegate-value="true">
+        <div data-remote-form-dialog-target="body"></div></dialog>`);
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    const first = document.getElementById('first') as HTMLDialogElement;
+    const shell = document.getElementById('shell') as HTMLDialogElement;
+    expect(click(document.getElementById('stack')!).defaultPrevented).toBe(true);
+    expect(first.open).toBe(true);
+    shell.close();
+    expect(click(document.getElementById('swap')!).defaultPrevented).toBe(true);
+    expect(shell.open).toBe(true);
+    expect(first.open).toBe(false);
+  });
+
+  it('2.94: the open action honours data-nowo-ui-dialog-replace too', async () => {
+    await start(`
+      <section data-controller="remote-form-dialog">
+        <dialog id="first" open><a id="swap" href="/x" data-action="remote-form-dialog#open" data-nowo-ui-dialog-replace>Next</a></dialog>
+        <dialog data-remote-form-dialog-target="dialog"><div data-remote-form-dialog-target="body"></div></dialog>
+      </section>`);
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    expect(click(document.getElementById('swap')!).defaultPrevented).toBe(true);
+    expect((document.getElementById('first') as HTMLDialogElement).open).toBe(false);
+  });
 });
 
 describe('menu group dialogs (2.70, ZAF-L1 / L2 / I7)', () => {

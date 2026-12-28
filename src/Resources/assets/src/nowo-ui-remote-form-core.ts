@@ -27,7 +27,7 @@
  * are `textContent`; the server's fragment goes through parseFragment() before insertion.
  */
 
-import { bindFocusReturn, isFocusable, rememberOpener, returnFocus } from './nowo-ui-focus-return';
+import { bindFocusReturn, handOverOpener, isFocusable, rememberOpener, returnFocus, takeReplaced } from './nowo-ui-focus-return';
 import { bindMotion, closeDialogWithEffect, finishClosing } from './nowo-ui-motion-core';
 import { importForPage, sanitizeFragment } from './nowo-ui-fragment-filter';
 import { overlayRegistry, type OverlayHandle } from './nowo-ui-overlay';
@@ -898,7 +898,9 @@ export class RemoteFormSession {
     const opener = this.opener;
     this.opener = null;
     this.url = null;
-    if (!returnFocus(this.dialog) && isFocusable(opener)) {
+    // 2.94: a dialog another one replaced hands its focus return over: its own opener is no fallback.
+    const replaced = takeReplaced(this.dialog);
+    if (!returnFocus(this.dialog) && !replaced && isFocusable(opener)) {
       opener.focus();
     }
     this.overlay?.release();
@@ -919,6 +921,28 @@ export function urlEncoded(data: FormData): URLSearchParams {
     params.append(name, typeof value === 'string' ? value : value.name);
   });
   return params;
+}
+
+/** The opener attribute that swaps the open dialog for the next one instead of stacking (2.2; form openers 2.94). */
+export const REPLACE_ATTR = 'data-nowo-ui-dialog-replace';
+
+/**
+ * 2.94 (Vault Q3a): after `next` opened from `opener`, an opener with [data-nowo-ui-dialog-replace] inside another open
+ * dialog closes that dialog and hands its focus-return target over to `next` (as the plain dialog openers have done
+ * since 2.2), instead of stacking the two. Without the attribute, outside a dialog, or inside `next` itself (a new
+ * step in the same dialog) nothing happens. Returns the closed dialog.
+ */
+export function replaceEnclosing(opener: Element | null, next: HTMLDialogElement): HTMLDialogElement | null {
+  if (!opener || !opener.hasAttribute(REPLACE_ATTR)) {
+    return null;
+  }
+  const current = opener.closest('dialog[open]');
+  if (!(current instanceof HTMLDialogElement) || current === next || current.contains(next)) {
+    return null;
+  }
+  handOverOpener(current, next);
+  closeDialogWithEffect(current);
+  return current;
 }
 
 /** The title of an opener: an explicit title, else its accessible name, else its text. */
