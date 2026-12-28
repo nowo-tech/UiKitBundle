@@ -377,5 +377,40 @@ describe('nowo-ui-menu-layer (2.94)', () => {
       window.dispatchEvent(new Event('resize'));
       expect(layer.promotedPanels()).toEqual([]);
     });
+    it('ZRM-v-L1: a light dismiss (beforetoggle to closed) is not repaired; its toggle closes the menu', () => {
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      const before = new Event('beforetoggle');
+      Object.defineProperty(before, 'newState', { value: 'closed' });
+      panel.dispatchEvent(before);
+      panel.hidePopover();
+      // Firefox: the observer / a scroll runs before the queued toggle
+      window.dispatchEvent(new Event('scroll'));
+      expect(panel.matches(':popover-open')).toBe(false);
+      expect(layer.promotedPanels()).toEqual([panel]);
+      toggleEvent(panel, 'closed');
+      expect(details.open).toBe(false);
+      expect(layer.promotedPanels()).toEqual([]);
+    });
+
+    it('ZRM-v-L1: a beforetoggle to open clears the mark; unknown panels and other states are ignored', () => {
+      rect(summary, { top: 100, bottom: 120, left: 300, right: 332 });
+      size(panel, 200, 100);
+      open();
+      const fire = (target: Element, state?: string): void => {
+        const event = new Event('beforetoggle');
+        if (state) Object.defineProperty(event, 'newState', { value: state });
+        target.dispatchEvent(event);
+      };
+      fire(panel, 'closed');
+      fire(panel, 'open');
+      fire(panel);
+      fire(summary, 'closed');
+      panel.hidePopover();
+      window.dispatchEvent(new Event('scroll'));
+      // not dismissed any more: treated as a move, promoted again
+      expect(panel.matches(':popover-open')).toBe(true);
+    });
   });
 });

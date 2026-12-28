@@ -44,7 +44,7 @@ const PAGE = (body: string): string => `<!doctype html><html lang="en"><head><me
     .nowo-task-menu .nowo-task-menu__panel { position: static; z-index: auto; min-width: 0; max-width: none; margin: 0 !important; padding: 0 !important; border: 0; background: transparent; box-shadow: none; }
   </style></head><body>${body}</body></html>`;
 
-async function load(page: Page, body: string, noAnchors = false, atUrl = false): Promise<void> {
+async function load(page: Page, body: string, noAnchors = false, atUrl = false, scripts = files.slice(1)): Promise<void> {
   if (atUrl) {
     // a real (routed) URL, so the session history works in every engine (pushState / Back)
     await page.route('http://menu-layer.test/**', (route) => route.fulfill({ contentType: 'text/html', body: PAGE(body) }));
@@ -59,7 +59,7 @@ async function load(page: Page, body: string, noAnchors = false, atUrl = false):
       CSS.supports = ((...args: [string, string?]) => (String(args[0]).startsWith('anchor-name') ? false : native(...(args as [string, string])))) as typeof CSS.supports;
     });
   }
-  for (const file of files.slice(1)) {
+  for (const file of scripts) {
     await page.addScriptTag({ content: readFileSync(file, 'utf8') });
   }
 }
@@ -269,6 +269,42 @@ test.describe('details menus in the top layer (2.94)', () => {
       const { topLayer, hit } = await boxes(restored.locator('summary'), panel);
       expect(topLayer).toBe(true);
       expect(hit).toBe(true);
+    });
+  }
+
+  // Audit ZRM-v-L1: in Firefox the ResizeObserver ran before the queued `toggle` of a light dismiss and promoted the
+  // panel again, so the kebab stayed open. Escape and an outside click must close it (and keep it closed).
+  const kebab = (id: string): string => `
+    <div class="nowo-ui-kebab" data-nowo-ui-kebab data-testid="${id}"><details class="nowo-ui-kebab__details">
+      <summary class="nowo-ui-kebab__summary" aria-label="Actions"><span class="nowo-ui-kebab__dots" aria-hidden="true">⋮</span></summary>
+      <div class="nowo-ui-kebab__menu" role="menu">${['Edit', 'Copy', 'Delete'].map((l) => `<a class="nowo-ui-kebab__item" role="menuitem" href="#k-${l}">${l}</a>`).join('')}</div>
+    </details></div>`;
+  for (const [how, runtimes] of [['Escape', 'popover'], ['outside click', 'popover'], ['Escape', 'dialog + popover'], ['outside click', 'dialog + popover']] as const) {
+    test(`kebab: ${how} closes it and it stays closed (${runtimes})`, async ({ page }) => {
+      await page.setViewportSize({ width: 1100, height: 700 });
+      // with the popover runtime alone only the popover's own light dismiss closes it (the dialog runtime also closes
+      // open <details> menus on Escape / outside click itself)
+      await load(page, `<section class="group"><div class="nowo-ui-table-wrap"><table><tr><td>Row</td><td class="actions">${kebab('kb')}</td></tr></table></div></section><p id="away" style="height: 300px">away</p>`, false, false, runtimes === 'popover' ? files.slice(2) : files.slice(1));
+      const root = page.getByTestId('kb');
+      const details = root.locator('details');
+      const panel = root.locator('.nowo-ui-kebab__menu');
+      // Escape with the focus on an item reproduced it in Firefox about 2 times in 15 before the fix: 12 rounds
+      for (let round = 0; round < 12; round += 1) {
+        await root.locator('summary').click();
+        await expect(panel).toBeVisible();
+        await expect.poll(() => panel.evaluate((p) => p.matches(':popover-open'))).toBe(true);
+        if (how === 'Escape') {
+          await panel.getByRole('menuitem', { name: 'Edit' }).focus();
+          await page.keyboard.press('Escape');
+        } else {
+          await page.mouse.click(40, 600);
+        }
+        await expect.poll(() => details.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+        await page.waitForTimeout(200);
+        expect(await details.evaluate((d) => (d as HTMLDetailsElement).open), `round ${round + 1}: still closed`).toBe(false);
+        await expect(panel).toBeHidden();
+        expect(await panel.evaluate((p) => p.hasAttribute('popover'))).toBe(false);
+      }
     });
   }
 

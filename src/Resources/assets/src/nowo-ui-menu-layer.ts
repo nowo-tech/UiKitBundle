@@ -39,6 +39,8 @@ export const SHEET_QUERY = '(max-width: 40rem)';
 type Promoted = { details: HTMLDetailsElement; toggle: HTMLElement; panel: HTMLElement; anchored: boolean; observer: ResizeObserver | null };
 
 const promoted = new Map<HTMLElement, Promoted>();
+/** ZRM-v-L1: promoted panels the browser is closing (light dismiss, Escape: `beforetoggle` closed), never repaired. */
+const dismissed = new WeakSet<HTMLElement>();
 let counter = 0;
 let lastPress: EventTarget | null = null;
 
@@ -171,12 +173,17 @@ function prune(): void {
 
 /**
  * ZRM-L2: a promoted panel no longer shown while its <details> is still open and in the page was moved (removing a
- * popover from the document hides it, no toggle reaches the <details>): it is handed back and promoted again. Not
- * while a press on its own toggle is pending (that click closes the menu).
+ * popover from the document hides it without any event): it is handed back and promoted again. Not after a
+ * `beforetoggle` to closed (a light dismiss or Escape, ZRM-v-L1: its `toggle` closes the menu), nor while a press on
+ * its own toggle is pending (that click closes the menu).
  */
 function repair(entry: Promoted): void {
   if (detached(entry)) {
     demote(entry.panel);
+    return;
+  }
+  // ZRM-v-L1: a light dismiss (Firefox runs the ResizeObserver before the queued `toggle`): the toggle closes it.
+  if (dismissed.has(entry.panel)) {
     return;
   }
   const press = lastPress;
@@ -263,6 +270,7 @@ export function demote(panel: HTMLElement): void {
     return;
   }
   promoted.delete(panel);
+  dismissed.delete(panel);
   entry.observer?.disconnect();
   if (promoted.size === 0) {
     listen(false);
@@ -306,6 +314,19 @@ function onToggle(event: Event): void {
     }
     if (!entry.details.open) {
       demote(target);
+    }
+  }
+}
+
+/** ZRM-v-L1: marks a promoted panel the browser starts closing (fires synchronously, before any observer). */
+function onBeforeToggle(event: Event): void {
+  const target = event.target;
+  if (target instanceof HTMLElement && promoted.has(target)) {
+    const state = (event as Event & { newState?: string }).newState;
+    if (state === 'closed') {
+      dismissed.add(target);
+    } else if (state === 'open') {
+      dismissed.delete(target);
     }
   }
 }
@@ -356,6 +377,7 @@ export function bindMenuLayer(): void {
   registry[key] = true;
   // `toggle` does not bubble: capture phase (details and popover toggles alike).
   document.addEventListener('toggle', onToggle, true);
+  document.addEventListener('beforetoggle', onBeforeToggle, true);
   document.addEventListener('pointerdown', onPointerDown, true);
   document.addEventListener('click', onClick);
   document.addEventListener('turbo:before-cache', beforeCache);
