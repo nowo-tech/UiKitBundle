@@ -183,6 +183,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Hidden forms inside dialogs and UiKit forms stay hidden ([hidden] is no longer overridden by the form layout rule).
+
 ## [2.93.0] - 2026-12-28
 
 ### Added
