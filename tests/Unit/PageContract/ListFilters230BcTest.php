@@ -44,7 +44,7 @@ final class ListFilters230BcTest extends TestCase
     {
         $file = \dirname(__DIR__, 2).'/Fixtures/bc-2.29/'.$name.'.html';
         self::assertFileExists($file);
-        self::assertSame(FilterStandard272::upgrade((string) file_get_contents($file)), self::renders()[$name](), $name.' must render exactly as UiKit 2.29 printed it (plus the 2.72 labels / icon-only class)');
+        self::assertSame(FilterStandard272::upgrade((string) file_get_contents($file)), TabMark295::strip(self::renders()[$name]()), $name.' must render exactly as UiKit 2.29 printed it (plus the 2.72 labels / icon-only class)');
     }
 
     /**

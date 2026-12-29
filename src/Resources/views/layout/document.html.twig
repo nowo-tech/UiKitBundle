@@ -26,7 +26,7 @@
 {% set _bundle = nowo_ui_bundle|default(null) %}
 {% set _scripts_enabled = nowo_ui_scripts_enabled ?? true %}
 <!DOCTYPE html>
-<html lang="{{ _request ? _request.locale : 'en' }}"{% if nowo_ui_theme.hasTokens() %} data-nowo-ui-host-tokens{% endif %}{{ nowo_ui_attrs('document', _bundle) }}>
+<html lang="{{ _request ? _request.locale : 'en' }}"{% if nowo_ui_theme.hasTokens() %} data-nowo-ui-host-tokens{% endif %}{{ nowo_ui_theme.tabMarkAttribute(_bundle)|raw }}{{ nowo_ui_attrs('document', _bundle) }}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">{{ _font_preload|raw }}{{ _appearance_head|raw }}

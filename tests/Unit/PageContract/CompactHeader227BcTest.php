@@ -44,9 +44,9 @@ final class CompactHeader227BcTest extends TestCase
         $file = \dirname(__DIR__, 2).'/Fixtures/bc-2.26/'.$name.'.html';
         self::assertFileExists($file);
         $expected = (string) file_get_contents($file);
-        self::assertSame($expected, self::renders()[$name](), $name.' must render exactly as UiKit 2.26 printed it');
+        self::assertSame($expected, TabMark295::strip(self::renders()[$name]()), $name.' must render exactly as UiKit 2.26 printed it');
         foreach (self::variants()[$name] ?? [] as $variant => $render) {
-            self::assertSame($expected, $render(), $name.' ('.$variant.') must render exactly as UiKit 2.26 printed it');
+            self::assertSame($expected, TabMark295::strip($render()), $name.' ('.$variant.') must render exactly as UiKit 2.26 printed it');
         }
     }
 

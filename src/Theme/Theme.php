@@ -58,6 +58,16 @@ final readonly class Theme
     public const TABS_OVERFLOW_STEPS = ['page', 'tab'];
 
     /**
+     * 2.95 (`theme.tabs.current_mark`, D-20261228-45): how every tab row marks its current tab, printed as
+     * `<html data-nowo-ui-tab-mark>` by the kit layouts (a host may set the attribute on any ancestor; the nearest wins).
+     * `button` (default) = the current tab filled and bordered; `underline` = a real bottom border (kept in forced colours).
+     */
+    public const TABS_CURRENT_MARKS = ['button', 'underline'];
+
+    /** 2.95: the `<html>` attribute that carries the current-tab mark. */
+    public const TAB_MARK_ATTRIBUTE = 'data-nowo-ui-tab-mark';
+
+    /**
      * 2.93 (`theme.pages.list.card_primary_action`, CARD-PRIMARY): `off` (default, the 2.92 `false` or unset) = the page
      * or kit value decides, unset = no copy; `on` (the 2.92 `true`) = the page or kit value decides, unset = a copy;
      * `never` = no card copy anywhere, whatever the page or kit sets (the header action itself stays).
@@ -139,6 +149,7 @@ final readonly class Theme
      * @param string                                                   $formActionsOrder       2.66: `primary_first` (default since 2.66.1) or `cancel_first` ({@see self::FORM_ACTIONS_ORDERS})
      * @param string                                                   $tabsOverflow           2.80: `none` (default) or `scroll_buttons` ({@see self::TABS_OVERFLOWS})
      * @param string                                                   $tabsOverflowStep       2.88: `page` (default) or `tab` ({@see self::TABS_OVERFLOW_STEPS})
+     * @param string                                                   $tabsCurrentMark        2.95: `button` (default) or `underline` ({@see self::TABS_CURRENT_MARKS})
      */
     public function __construct(
         private string $framework = 'bootstrap5',
@@ -159,6 +170,7 @@ final readonly class Theme
         private string $formActionsOrder = 'primary_first',
         private string $tabsOverflow = 'none',
         private string $tabsOverflowStep = 'page',
+        private string $tabsCurrentMark = 'button',
     ) {
         if (null !== $menuSemantics && !\in_array($menuSemantics, self::MENU_SEMANTICS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme menu_semantics "%s": use null, "menu" or "disclosure".', $menuSemantics));
@@ -174,6 +186,9 @@ final readonly class Theme
         }
         if (!\in_array($tabsOverflowStep, self::TABS_OVERFLOW_STEPS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow_step "%s": use "page" or "tab".', $tabsOverflowStep));
+        }
+        if (!\in_array($tabsCurrentMark, self::TABS_CURRENT_MARKS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs.current_mark "%s": use "button" or "underline".', $tabsCurrentMark));
         }
         $this->classes = $this->normalizeClasses($classes, 'classes');
         $this->pages = $this->normalizePages($pages, 'pages');
@@ -259,7 +274,20 @@ final readonly class Theme
         /** @var array<string, array<string, mixed>> $pages */
         $pages = $theme['pages'] ?? [];
 
-        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null), self::tabsOverflowOption($theme['tabs_overflow'] ?? null), self::tabsOverflowStepOption($theme['tabs_overflow_step'] ?? null));
+        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null), self::tabsOverflowOption($theme['tabs_overflow'] ?? null), self::tabsOverflowStepOption($theme['tabs_overflow_step'] ?? null), self::tabsCurrentMarkOption($theme['tabs'] ?? null));
+    }
+
+    /**
+     * `theme.tabs.current_mark` from the processed config (2.95; missing = `button`).
+     */
+    private static function tabsCurrentMarkOption(mixed $tabs): string
+    {
+        $mark = \is_array($tabs) ? ($tabs['current_mark'] ?? 'button') : 'button';
+        if (!\is_string($mark) || !\in_array($mark, self::TABS_CURRENT_MARKS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs.current_mark "%s": use "button" or "underline".', \is_string($mark) ? $mark : get_debug_type($mark)));
+        }
+
+        return $mark;
     }
 
     /**
@@ -816,6 +844,28 @@ final readonly class Theme
     public function tabsOverflowStep(): string
     {
         return $this->tabsOverflowStep;
+    }
+
+    /**
+     * How every tab row marks its current tab (`theme.tabs.current_mark`, 2.95): `button` (default, filled and
+     * bordered) or `underline` (a real bottom border). The kit layouts print it on `<html data-nowo-ui-tab-mark>`.
+     */
+    public function tabsCurrentMark(): string
+    {
+        return $this->tabsCurrentMark;
+    }
+
+    /**
+     * 2.95: ` data-nowo-ui-tab-mark="<mark>"` for the kit layouts' `<html>`, or '' when the `document` slot attributes
+     * (global or of the bundle) already set it, so the attribute is never printed twice.
+     */
+    public function tabMarkAttribute(?string $bundle = null): string
+    {
+        if (\array_key_exists(self::TAB_MARK_ATTRIBUTE, $this->attributesFor('document', $bundle))) {
+            return '';
+        }
+
+        return ' '.self::TAB_MARK_ATTRIBUTE.'="'.$this->tabsCurrentMark.'"';
     }
 
     /**

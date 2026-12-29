@@ -20,7 +20,7 @@ final class EmptyListBc285Test extends TestCase
 {
     public function testEmptyListDefaultIsByteIdenticalToTwoEightyFive(): void
     {
-        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list.html'), $this->render(null, null));
+        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list.html'), TabMark295::strip($this->render(null, null)));
     }
 
     public function testEmptyListWithoutAnEmptyStateModelIsByteIdenticalToo(): void
@@ -28,7 +28,7 @@ final class EmptyListBc285Test extends TestCase
         $html = PageContractTwig::create()->render('@NowoUiKit/page/list.html.twig', ['page' => new ListPage(new PageHeader('Projects'), [new Column('name')], [])]);
 
         self::assertFalse(str_contains($html, 'data-nowo-ui-list-card'));
-        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list_no_model.html'), $html);
+        self::assertSame((string) file_get_contents(\dirname(__DIR__, 2).'/Fixtures/bc-2.85/empty_list_no_model.html'), TabMark295::strip($html));
     }
 
     public function testTheCardAndTheFlatEmptyStateStillWrapTheEmptyList(): void

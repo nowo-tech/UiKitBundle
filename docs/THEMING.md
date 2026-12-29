@@ -350,6 +350,28 @@ Sortable headers (2.20, partial `sort_header`):
 | `--nowo-ui-tabs-overflow-button-radius` *(2.80)* | `var(--nowo-ui-radius)` (0.375rem, Bootstrap 5's default radius; set `var(--bs-border-radius)` to follow a Bootstrap theme). Applied with `!important`, so the reboot `button { border-radius: 0 }` never wins over the layered stylesheet |
 | `--nowo-ui-locale-tabs-gap` *(2.5)* | `0.75rem` (between the tab list and the panel of the `locale_tabs` partial) |
 | `--nowo-ui-locale-tabs-default` *(2.5)* | `var(--nowo-ui-primary)` (the default-language ★ marker) |
+| `--nowo-ui-tab-underline-color` *(2.95)* | `var(--nowo-ui-tab-active-border, var(--nowo-ui-primary))` (the current-tab underline in `underline` mark mode; keep 3:1 or more against the bar) |
+| `--nowo-ui-tab-underline-width` *(2.95)* | `2px` (a real bottom border, kept in forced colours) |
+| `--nowo-ui-tab-underline-offset` *(2.95)* | `0px` (extra room between the label and the underline) |
+| `--nowo-ui-tabs-secondary-scale` *(2.95)* | `0.875` (inside a mark: the secondary level and `tab_panels` strips use the same mark, padding and font size multiplied by this) |
+
+### Current-tab mark (2.95)
+
+`nowo_ui_kit.theme.tabs.current_mark: button|underline` (default `button`) is printed by the kit layouts as
+`<html data-nowo-ui-tab-mark="…">`; a host may set the attribute on any ancestor (for instance from a per-person
+preference) and the nearest one wins. Inside it every tab row — page tabs, sub-tabs, the `tabs` partial (also with
+`overflow`), locale tabs, `tab_panels` strips in cards, edge tabs — marks its current tab one way (`aria-current` /
+`aria-selected="true"`; `is-active` still counts):
+
+- `button`: filled (`--nowo-ui-tab-pill-active-bg`), bordered (`--nowo-ui-tab-pill-active-border`, else
+  `--nowo-ui-tab-active-border`, else the primary colour), text `--nowo-ui-tab-pill-active-text`, radius
+  `--nowo-ui-tab-pill-radius`; the row has no hairline.
+- `underline`: a bottom border of `--nowo-ui-tab-underline-width` in `--nowo-ui-tab-underline-color`, text
+  `--nowo-ui-tab-active-text`; the row keeps its hairline (`--nowo-ui-tabs-border`). In forced-colours mode the mark is
+  `Highlight`.
+
+Segmented controls are not tabs and never take the mark. Without the attribute (a host layout that does not print
+it) the 2.94 look stays.
 
 ## Pagination
 

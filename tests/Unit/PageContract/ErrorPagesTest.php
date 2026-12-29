@@ -24,7 +24,7 @@ final class ErrorPagesTest extends TestCase
         $html = PageContractTwig::create(['error.html.twig' => self::HOST], request: $request)->render('error.html.twig', ['status_code' => 500, 'status_text' => 'Internal Server Error']);
 
         self::assertStringStartsWith('<!DOCTYPE html>', ltrim($html));
-        self::assertStringContainsString('<html lang="en" data-nowo-ui-theme-storage="nowo-ui-theme">', $html);
+        self::assertStringContainsString('<html lang="en" data-nowo-ui-theme-storage="nowo-ui-theme" data-nowo-ui-tab-mark="button">', $html);
         self::assertStringContainsString('<title>500 — Server error</title>', $html);
         self::assertStringContainsString('<meta name="robots" content="noindex">', $html);
         self::assertMatchesRegularExpression('#<script nonce="n0nce" data-nowo-ui-theme-boot>#', $html);
@@ -103,7 +103,7 @@ final class ErrorPagesTest extends TestCase
         ]]);
 
         $html = $twig->render('e', ['status_code' => 404]);
-        self::assertStringContainsString('<html lang="en" data-nowo-ui-theme-storage="beacon-theme" data-csp-strict-nonce>', $html);
+        self::assertStringContainsString('<html lang="en" data-nowo-ui-theme-storage="beacon-theme" data-nowo-ui-tab-mark="button" data-csp-strict-nonce>', $html);
         self::assertStringNotContainsString('data-nowo-ui-theme-toggle', $html);
         self::assertStringContainsString('>Skip ahead</a>', $html);
         self::assertStringContainsString('<div class="nowo-ui-error-page__card error-page__card" data-host="card" data-nowo-ui-region="error">', $html);

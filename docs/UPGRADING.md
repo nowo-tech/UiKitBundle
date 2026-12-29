@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.95.0](#to-2950)
 - [To 2.94.0](#to-2940)
 - [To 2.93.0](#to-2930)
 - [To 2.92.0](#to-2920)
@@ -200,6 +201,25 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.95.0
+
+From **2.94.x**. Minor, no breaking change in PHP or Twig; rebuild nothing on the host side (the kit's own assets changed).
+
+- **Current-tab mark (visible change on the kit layouts).** The kit layouts now print `<html data-nowo-ui-tab-mark="button">`
+  (`theme.tabs.current_mark`, default `button`), and inside that attribute every tab row marks its current tab the
+  same way: filled and bordered. Pages on `@NowoUiKit/layout/*` (and the kit error pages) therefore show button-style
+  current tabs where 2.94 drew an underline on the primary row. Keep an underline everywhere with
+  `nowo_ui_kit.theme.tabs.current_mark: underline`. A host layout with its own `<html>` gets the mark only when it
+  prints the attribute (`{{ nowo_ui_theme.tabMarkAttribute()|raw }}` or its own value, e.g. a per-person preference);
+  without it nothing changes. Host CSS that drew its own current-tab mark for a row (a different look per level) can
+  go: the secondary level differs only by size (`--nowo-ui-tabs-secondary-scale`, `0.875`). Inside a mark, tab
+  padding comes from `--nowo-ui-tab-py` / `--nowo-ui-tab-px` on every level (scaled on the secondary level and in
+  `tab_panels` strips), and the button radius from `--nowo-ui-tab-pill-radius` (else `--nowo-ui-tab-radius`, else
+  the kit radius). Snapshot tests of full kit pages see the one new `<html>` attribute.
+- **Popover menus re-place themselves when they grow.** Nothing to change. A host script that re-positioned an open
+  `popover: true` menu after a submenu unfolded can drop that code. Open popover menus now close on
+  `turbo:before-cache` (a restored snapshot never shows a stale open menu).
 
 ## To 2.94.0
 

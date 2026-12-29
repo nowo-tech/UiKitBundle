@@ -185,6 +185,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Current-tab mark (2.95, D-20261228-45, for Beacon v1.229).** New `nowo_ui_kit.theme.tabs.current_mark: button|underline`
+  (default `button`), printed by the kit layouts (`document`, so `admin` / `guest`, `status` and the error layout) as
+  `<html data-nowo-ui-tab-mark="…">` (not printed twice when the `document` slot attributes already set it; Twig
+  `nowo_ui_theme.tabsCurrentMark()` / `tabMarkAttribute(bundle)` for host layouts). A host may set
+  `data-nowo-ui-tab-mark` on any ancestor (a per-person preference on `<html>`, one card); the nearest wins. Inside it
+  every tab row marks its current tab ONE way, whatever its level: page tabs and sub-tabs (the `tabs` partial, both
+  levels, with or without `overflow: scroll_buttons | more`), locale tabs, in-card tab strips (`tab_panels`) and edge
+  tabs (the open one); segmented controls are not tabs and keep their look. The current tab is the one with
+  `aria-current` (not `false`) or `aria-selected="true"`; the `is-active` / `nowo-ui-tabs__item--active` classes keep
+  working. `button` = filled and bordered (the `--nowo-ui-tab-pill-active-*` tokens; the border falls back to
+  `--nowo-ui-tab-active-border`, then the primary colour), no row hairline; `underline` = a real bottom border (not a
+  shadow: forced-colours mode keeps it, as `Highlight`), the row on its hairline. The secondary level and in-card strips
+  differ only by size. New tokens: `--nowo-ui-tab-underline-color` (default `--nowo-ui-tab-active-border`, then the
+  primary colour: 3:1 or more against the surface in both kit palettes), `--nowo-ui-tab-underline-width` (`2px`),
+  `--nowo-ui-tab-underline-offset` (`0px`, extra room between the label and the underline),
+  `--nowo-ui-tabs-secondary-scale` (`0.875`). Every rule takes its context through `:where()`; the mode travels as
+  inherited internal custom properties (`--nowo-tab-mark-*`, not tokens). Demo: `/demo/tabs-overflow` shows both marks.
+
+### Fixed
+
+- **Popover menus follow their own size (TB-ROW-MENU-TOP-LAYER, Beacon AI Flow #542).** An open `popover: true` menu
+  (`js/nowo-ui-popover.js`) is placed again whenever its panel's size changes (a submenu or a nested `<details>`
+  unfolds, items are injected): one `ResizeObserver` per open panel runs the same placement as on open (below the
+  toggle, above it when there is no room below, kept inside the viewport horizontally). It is disconnected when the
+  panel closes; on `turbo:before-cache` every open panel is closed, so no observer or window listener outlives a Turbo
+  visit. Without `ResizeObserver` the 2.94 behaviour stays. (The `<details>` menus of 2.94 already did this.)
+
 ## [2.94.0] - 2026-12-28
 
 ### Added

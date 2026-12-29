@@ -17,7 +17,7 @@ final class LayoutRenderTest extends TestCase
         $html = PageContractTwig::create(['child' => self::CHILD.'{% block nowo_ui_navigation %}<nav>NAV</nav>{% endblock %}'])->render('child', ['layout' => '@NowoUiKit/layout/admin.html.twig']);
 
         self::assertStringStartsWith('<!DOCTYPE html>', $html);
-        self::assertStringContainsString('<html lang="en">', $html);
+        self::assertStringContainsString('<html lang="en" data-nowo-ui-tab-mark="button">', $html);
         self::assertStringContainsString('<title>Doc</title>', $html);
         self::assertStringContainsString('<meta name="x" content="head">', $html);
         self::assertMatchesRegularExpression('#<link rel="stylesheet" href="/bundles/nowouikit/css/nowo-ui.css">\s*<link rel="stylesheet" href="/app.css">#', $html);
@@ -54,7 +54,7 @@ final class LayoutRenderTest extends TestCase
 
         $html = $twig->render('child', ['layout' => '@NowoUiKit/layout/admin.html.twig', 'nowo_ui_bundle' => 'NowoXBundle']);
 
-        self::assertStringContainsString('<html lang="es" data-nowo-ui-host-tokens data-app="beacon">', $html);
+        self::assertStringContainsString('<html lang="es" data-nowo-ui-host-tokens data-nowo-ui-tab-mark="button" data-app="beacon">', $html);
         self::assertStringContainsString('<script nonce="abc" data-nowo-ui-theme-boot>', $html);
         self::assertStringContainsString("<style nonce=\"abc\" data-nowo-ui-theme-tokens>\n:root:where(:not([data-theme=dark])) {\n  --nowo-ui-primary: var(--moss);\n}\n</style>", $html);
         self::assertStringContainsString('<body class="nowo-ui-body app-body">', $html);

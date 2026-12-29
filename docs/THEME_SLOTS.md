@@ -730,6 +730,8 @@ nowo_ui_kit:
     context_menus: false               # 2.54: true = kebab / row-action menus also open as the context menu of their row / card
     tabs_overflow: none                # 2.80: scroll_buttons (2.85: or more = priority+ More menu) = tabs partials keep one scrolling row with chevron buttons (partial option `overflow` wins)
     tabs_overflow_step: page           # 2.88: tab = a chevron reveals one tab per click, press-and-hold repeats (partial option `overflow_step` wins)
+    tabs:
+      current_mark: button             # 2.95: button | underline = how every tab row marks its current tab, printed as <html data-nowo-ui-tab-mark> (a host may set it on any ancestor)
     form_actions_order: primary_first  # 2.66 (default primary_first since 2.66.1): primary_first = the 2.65 order (primary, then Cancel); cancel_first = Cancel, then the primary on the right (form scaffold, form_actions partial); dialog rows always Cancel first
     bundles:
       <BundleShortName>:
