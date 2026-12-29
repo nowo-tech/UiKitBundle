@@ -11729,12 +11729,12 @@ form:has(> .nowo-ui-filters-collapse.is-collapsed[data-nowo-ui-motion-ready]):no
  * 2.95 — current-tab mark (D-20261228-45): theme.tabs.current_mark → <html data-nowo-ui-tab-mark="button|underline">
  * ------------------------------------------------------------------------------------------------------------------ */
 
-/* Every tab row inside an element with data-nowo-ui-tab-mark (the kit layouts print it on <html>; a host may set it on
-   any ancestor, the nearest wins) marks its current tab ONE way, whatever its level: page tabs and sub-tabs (the
+/* Every tab row inside an element with data-nowo-ui-tab-mark (the kit layouts print it on <html> only when
+   theme.tabs.current_mark is set; a host may set it on any ancestor, the nearest wins) marks its current tab ONE way, whatever its level: page tabs and sub-tabs (the
    `tabs` partial, both levels, with or without overflow / More), locale tabs, in-card tab strips (`tab_panels`) and
    edge tabs. Segmented controls are not tabs and keep their look. The current tab is the one with aria-current (not
    "false") or aria-selected="true", or the legacy is-active / nowo-ui-tabs__item--active classes.
-   - button (default, and any unknown value): the current tab filled and bordered (pill-* tokens), no row hairline;
+   - button (and any unknown value): the current tab filled and bordered (pill-* tokens), no row hairline;
    - underline: a real bottom border (not a shadow, so forced-colours mode keeps it), the row on a hairline.
    The secondary level and in-card strips differ only by size (--nowo-ui-tabs-secondary-scale, 0.875).
    Tokens: --nowo-ui-tab-active-text / -weight / -border, --nowo-ui-tab-pill-active-bg / -text / -border,

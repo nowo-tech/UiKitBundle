@@ -59,8 +59,9 @@ final readonly class Theme
 
     /**
      * 2.95 (`theme.tabs.current_mark`, D-20261228-45): how every tab row marks its current tab, printed as
-     * `<html data-nowo-ui-tab-mark>` by the kit layouts (a host may set the attribute on any ancestor; the nearest wins).
-     * `button` (default) = the current tab filled and bordered; `underline` = a real bottom border (kept in forced colours).
+     * `<html data-nowo-ui-tab-mark>` by the kit layouts only when configured (null, the default = no attribute, the
+     * 2.94 look; a host may set the attribute on any ancestor, the nearest wins). `button` = the current tab filled and
+     * bordered; `underline` = a real bottom border (kept in forced colours).
      */
     public const TABS_CURRENT_MARKS = ['button', 'underline'];
 
@@ -149,7 +150,7 @@ final readonly class Theme
      * @param string                                                   $formActionsOrder       2.66: `primary_first` (default since 2.66.1) or `cancel_first` ({@see self::FORM_ACTIONS_ORDERS})
      * @param string                                                   $tabsOverflow           2.80: `none` (default) or `scroll_buttons` ({@see self::TABS_OVERFLOWS})
      * @param string                                                   $tabsOverflowStep       2.88: `page` (default) or `tab` ({@see self::TABS_OVERFLOW_STEPS})
-     * @param string                                                   $tabsCurrentMark        2.95: `button` (default) or `underline` ({@see self::TABS_CURRENT_MARKS})
+     * @param string|null                                              $tabsCurrentMark        2.95: null (default, no mark attribute), `button` or `underline` ({@see self::TABS_CURRENT_MARKS})
      */
     public function __construct(
         private string $framework = 'bootstrap5',
@@ -170,7 +171,7 @@ final readonly class Theme
         private string $formActionsOrder = 'primary_first',
         private string $tabsOverflow = 'none',
         private string $tabsOverflowStep = 'page',
-        private string $tabsCurrentMark = 'button',
+        private ?string $tabsCurrentMark = null,
     ) {
         if (null !== $menuSemantics && !\in_array($menuSemantics, self::MENU_SEMANTICS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme menu_semantics "%s": use null, "menu" or "disclosure".', $menuSemantics));
@@ -187,7 +188,7 @@ final readonly class Theme
         if (!\in_array($tabsOverflowStep, self::TABS_OVERFLOW_STEPS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs_overflow_step "%s": use "page" or "tab".', $tabsOverflowStep));
         }
-        if (!\in_array($tabsCurrentMark, self::TABS_CURRENT_MARKS, true)) {
+        if (null !== $tabsCurrentMark && !\in_array($tabsCurrentMark, self::TABS_CURRENT_MARKS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs.current_mark "%s": use "button" or "underline".', $tabsCurrentMark));
         }
         $this->classes = $this->normalizeClasses($classes, 'classes');
@@ -278,11 +279,14 @@ final readonly class Theme
     }
 
     /**
-     * `theme.tabs.current_mark` from the processed config (2.95; missing = `button`).
+     * `theme.tabs.current_mark` from the processed config (2.95; missing or null = null, no mark attribute).
      */
-    private static function tabsCurrentMarkOption(mixed $tabs): string
+    private static function tabsCurrentMarkOption(mixed $tabs): ?string
     {
-        $mark = \is_array($tabs) ? ($tabs['current_mark'] ?? 'button') : 'button';
+        $mark = \is_array($tabs) ? ($tabs['current_mark'] ?? null) : null;
+        if (null === $mark) {
+            return null;
+        }
         if (!\is_string($mark) || !\in_array($mark, self::TABS_CURRENT_MARKS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme tabs.current_mark "%s": use "button" or "underline".', \is_string($mark) ? $mark : get_debug_type($mark)));
         }
@@ -847,21 +851,22 @@ final readonly class Theme
     }
 
     /**
-     * How every tab row marks its current tab (`theme.tabs.current_mark`, 2.95): `button` (default, filled and
-     * bordered) or `underline` (a real bottom border). The kit layouts print it on `<html data-nowo-ui-tab-mark>`.
+     * How every tab row marks its current tab (`theme.tabs.current_mark`, 2.95): null (default: not configured, no
+     * attribute, the 2.94 look), `button` (filled and bordered) or `underline` (a real bottom border). The kit layouts
+     * print a configured mark on `<html data-nowo-ui-tab-mark>`.
      */
-    public function tabsCurrentMark(): string
+    public function tabsCurrentMark(): ?string
     {
         return $this->tabsCurrentMark;
     }
 
     /**
-     * 2.95: ` data-nowo-ui-tab-mark="<mark>"` for the kit layouts' `<html>`, or '' when the `document` slot attributes
-     * (global or of the bundle) already set it, so the attribute is never printed twice.
+     * 2.95: ` data-nowo-ui-tab-mark="<mark>"` for the kit layouts' `<html>`, or '' when no mark is configured or the
+     * `document` slot attributes (global or of the bundle) already set it, so the attribute is never printed twice.
      */
     public function tabMarkAttribute(?string $bundle = null): string
     {
-        if (\array_key_exists(self::TAB_MARK_ATTRIBUTE, $this->attributesFor('document', $bundle))) {
+        if (null === $this->tabsCurrentMark || \array_key_exists(self::TAB_MARK_ATTRIBUTE, $this->attributesFor('document', $bundle))) {
             return '';
         }
 

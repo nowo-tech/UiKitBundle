@@ -188,8 +188,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Current-tab mark (2.95, D-20261228-45, for Beacon v1.229).** New `nowo_ui_kit.theme.tabs.current_mark: button|underline`
-  (default `button`), printed by the kit layouts (`document`, so `admin` / `guest`, `status` and the error layout) as
-  `<html data-nowo-ui-tab-mark="…">` (not printed twice when the `document` slot attributes already set it; Twig
+  (default unset = no attribute, the 2.94 output byte for byte), printed when set by the kit layouts (`document`, so
+  `admin` / `guest`, `status` and the error layout) as `<html data-nowo-ui-tab-mark="…">` (not printed twice when the `document` slot attributes already set it; Twig
   `nowo_ui_theme.tabsCurrentMark()` / `tabMarkAttribute(bundle)` for host layouts). A host may set
   `data-nowo-ui-tab-mark` on any ancestor (a per-person preference on `<html>`, one card); the nearest wins. Inside it
   every tab row marks its current tab ONE way, whatever its level: page tabs and sub-tabs (the `tabs` partial, both

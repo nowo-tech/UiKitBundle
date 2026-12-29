@@ -357,8 +357,8 @@ Sortable headers (2.20, partial `sort_header`):
 
 ### Current-tab mark (2.95)
 
-`nowo_ui_kit.theme.tabs.current_mark: button|underline` (default `button`) is printed by the kit layouts as
-`<html data-nowo-ui-tab-mark="…">`; a host may set the attribute on any ancestor (for instance from a per-person
+`nowo_ui_kit.theme.tabs.current_mark: button|underline` (unset by default: no attribute, the 2.94 look) is printed
+by the kit layouts, when set, as `<html data-nowo-ui-tab-mark="…">`; a host may set the attribute on any ancestor (for instance from a per-person
 preference) and the nearest one wins. Inside it every tab row — page tabs, sub-tabs, the `tabs` partial (also with
 `overflow`), locale tabs, `tab_panels` strips in cards, edge tabs — marks its current tab one way (`aria-current` /
 `aria-selected="true"`; `is-active` still counts):

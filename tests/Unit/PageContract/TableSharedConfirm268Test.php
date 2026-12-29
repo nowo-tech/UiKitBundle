@@ -52,8 +52,8 @@ final class TableSharedConfirm268Test extends TestCase
         $file = \dirname(__DIR__, 2).'/Fixtures/bc-2.67/table-confirm-per-row.html';
         self::assertFileExists($file);
         $expected = (string) file_get_contents($file);
-        self::assertSame($expected, TabMark295::strip(self::render(self::page(3))));
-        self::assertSame($expected, TabMark295::strip(self::render(self::page(3), 'per_row')));
+        self::assertSame($expected, self::render(self::page(3)));
+        self::assertSame($expected, self::render(self::page(3), 'per_row'));
     }
 
     public function testFiftyRowsPrintOneDialogInsteadOfFifty(): void
@@ -170,7 +170,7 @@ final class TableSharedConfirm268Test extends TestCase
             file_put_contents($file, $html);
         }
         self::assertFileExists($file);
-        self::assertSame((string) file_get_contents($file), TabMark295::strip($html));
+        self::assertSame((string) file_get_contents($file), $html);
     }
 
     public function testAnExplicitIdWithDifferentContentStillThrowsInSharedMode(): void

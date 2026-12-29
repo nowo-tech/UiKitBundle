@@ -14,8 +14,8 @@ use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * 2.95 (D-20261228-45): `theme.tabs.current_mark` (button|underline, default button) is printed by the kit layouts as
- * `<html data-nowo-ui-tab-mark>`; nowo-ui.css marks the current tab of every tab row from the nearest such attribute.
+ * 2.95 (D-20261228-45): `theme.tabs.current_mark` (button|underline; default null = not printed, the 2.94 output byte
+ * for byte) is printed by the kit layouts as `<html data-nowo-ui-tab-mark>` when configured; nowo-ui.css marks the current tab of every tab row from the nearest such attribute.
  */
 final class TabsCurrentMark295Test extends TestCase
 {
@@ -31,19 +31,23 @@ final class TabsCurrentMark295Test extends TestCase
         return (new Processor())->processConfiguration(new Configuration(), [$config]);
     }
 
-    public function testConfigurationAndThemeDefaultToButton(): void
+    public function testConfigurationAndThemeDefaultToNoMark(): void
     {
         self::assertSame(['button', 'underline'], Theme::TABS_CURRENT_MARKS);
-        self::assertSame(['current_mark' => 'button'], self::process([])['theme']['tabs']);
-        self::assertSame('button', Theme::fromConfig('bootstrap5', self::process([])['theme'])->tabsCurrentMark());
-        self::assertSame('button', Theme::fromConfig('bootstrap5', [])->tabsCurrentMark(), 'a theme array without tabs (e.g. StubHost) is button');
-        self::assertSame('button', Theme::fromConfig('bootstrap5', ['tabs' => 'x'])->tabsCurrentMark());
-        self::assertSame('button', (new Theme())->tabsCurrentMark());
+        self::assertSame(['current_mark' => null], self::process([])['theme']['tabs']);
+        self::assertNull(Theme::fromConfig('bootstrap5', self::process([])['theme'])->tabsCurrentMark());
+        self::assertNull(Theme::fromConfig('bootstrap5', [])->tabsCurrentMark(), 'a theme array without tabs (e.g. StubHost) has no mark');
+        self::assertNull(Theme::fromConfig('bootstrap5', ['tabs' => 'x'])->tabsCurrentMark());
+        self::assertNull((new Theme())->tabsCurrentMark());
+        self::assertSame('', (new Theme())->tabMarkAttribute());
+
+        $button = self::process(['theme' => ['tabs' => ['current_mark' => 'button']]])['theme'];
+        self::assertSame('button', Theme::fromConfig('bootstrap5', $button)->tabsCurrentMark());
 
         $underline = self::process(['theme' => ['tabs' => ['current_mark' => 'underline']]])['theme'];
         self::assertSame('underline', Theme::fromConfig('bootstrap5', $underline)->tabsCurrentMark());
         self::assertSame(' data-nowo-ui-tab-mark="underline"', Theme::fromConfig('bootstrap5', $underline)->tabMarkAttribute());
-        self::assertSame(' data-nowo-ui-tab-mark="button"', (new Theme())->tabMarkAttribute('NowoXBundle'));
+        self::assertSame(' data-nowo-ui-tab-mark="button"', (new Theme(tabsCurrentMark: 'button'))->tabMarkAttribute('NowoXBundle'));
     }
 
     public function testUnknownMarksAreRefused(): void
@@ -67,12 +71,12 @@ final class TabsCurrentMark295Test extends TestCase
 
     public function testADocumentSlotAttributeIsNeverPrintedTwice(): void
     {
-        self::assertSame('', (new Theme(attributes: ['document' => ['data-nowo-ui-tab-mark' => 'underline']]))->tabMarkAttribute());
-        $bundle = new Theme(bundles: ['NowoXBundle' => ['attributes' => ['document' => ['data-nowo-ui-tab-mark' => 'underline']]]]);
+        self::assertSame('', (new Theme(attributes: ['document' => ['data-nowo-ui-tab-mark' => 'underline']], tabsCurrentMark: 'button'))->tabMarkAttribute());
+        $bundle = new Theme(bundles: ['NowoXBundle' => ['attributes' => ['document' => ['data-nowo-ui-tab-mark' => 'underline']]]], tabsCurrentMark: 'button');
         self::assertSame('', $bundle->tabMarkAttribute('NowoXBundle'));
         self::assertSame(' data-nowo-ui-tab-mark="button"', $bundle->tabMarkAttribute());
 
-        $html = PageContractTwig::create(['child' => self::CHILD], ['attributes' => ['document' => ['data-nowo-ui-tab-mark' => 'underline']]])
+        $html = PageContractTwig::create(['child' => self::CHILD], ['attributes' => ['document' => ['data-nowo-ui-tab-mark' => 'underline']], 'tabs' => ['current_mark' => 'button']])
             ->render('child', ['layout' => '@NowoUiKit/layout/admin.html.twig']);
         self::assertStringContainsString('<html lang="en" data-nowo-ui-tab-mark="underline">', $html);
         self::assertSame(1, substr_count($html, 'data-nowo-ui-tab-mark'));
@@ -91,7 +95,11 @@ final class TabsCurrentMark295Test extends TestCase
     #[DataProvider('layouts')]
     public function testKitLayoutsPrintTheMarkOnHtml(string $layout): void
     {
-        $button = PageContractTwig::create(['child' => self::CHILD])->render('child', ['layout' => $layout]);
+        $unset = PageContractTwig::create(['child' => self::CHILD])->render('child', ['layout' => $layout]);
+        self::assertStringContainsString('<html lang="en">', $unset);
+        self::assertStringNotContainsString('data-nowo-ui-tab-mark', $unset);
+
+        $button = PageContractTwig::create(['child' => self::CHILD], ['tabs' => ['current_mark' => 'button']])->render('child', ['layout' => $layout]);
         self::assertStringContainsString('<html lang="en" data-nowo-ui-tab-mark="button">', $button);
 
         $underline = PageContractTwig::create(['child' => self::CHILD], ['tabs' => ['current_mark' => 'underline']])->render('child', ['layout' => $layout]);
