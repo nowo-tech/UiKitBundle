@@ -13,7 +13,7 @@
 {% set _nonce = _request ? _request.attributes.get('csp_nonce') : null %}
 {% set _bundle = nowo_ui_bundle|default(null) %}
 <!DOCTYPE html>
-<html lang="{{ _request ? _request.locale : 'en' }}"{% if nowo_ui_theme.hasTokens() %} data-nowo-ui-host-tokens{% endif %}>
+<html lang="{{ _request ? _request.locale : 'en' }}"{% if nowo_ui_theme.hasTokens() %} data-nowo-ui-host-tokens{% endif %}{{ nowo_ui_theme.tabMarkAttribute(_bundle)|raw }}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

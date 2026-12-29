@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.95.0](#to-2950)
 - [To 2.94.0](#to-2940)
 - [To 2.93.0](#to-2930)
 - [To 2.92.0](#to-2920)
@@ -200,6 +201,32 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.95.0
+
+From **2.94.x**. Minor, no breaking change in PHP or Twig; rebuild nothing on the host side (the kit's own assets changed).
+
+- **Current-tab mark (opt-in).** Nothing changes until you opt in: `theme.tabs.current_mark` is unset by default, the
+  kit layouts then print no `data-nowo-ui-tab-mark` and every page renders as in 2.94, byte for byte. Set
+  `nowo_ui_kit.theme.tabs.current_mark: button` (filled and bordered) or `underline` to have the kit layouts print
+  `<html data-nowo-ui-tab-mark="…">`; a host layout with its own `<html>` prints `{{ nowo_ui_theme.tabMarkAttribute()|raw }}`
+  or its own value (e.g. a per-person preference), on `<html>` or any ancestor. Inside a mark every tab row marks its
+  current tab the same way: host CSS that drew its own current-tab mark per level can go (the secondary level differs
+  only by size, `--nowo-ui-tabs-secondary-scale`, `0.875`); tab padding comes from `--nowo-ui-tab-py` /
+  `--nowo-ui-tab-px` on every level (scaled on the secondary level and in `tab_panels` strips), the button radius from
+  `--nowo-ui-tab-pill-radius` (else `--nowo-ui-tab-radius`, else the kit radius) and the button border falls back to
+  `--nowo-ui-tab-active-border`, then the primary colour; in button mode the row has no hairline (in forced colours the
+  overflow / More rows keep their `CanvasText` hairline).
+- **Tailwind and Bootstrap hosts with a mark.** Inside a mark the tab's padding, border, radius and secondary font
+  size and the current tab's colours are `!important`, so framework utilities (`px-3 py-2 text-sm`, `border-b-2`) and
+  Bootstrap's `.nav-tabs .nav-link.active` no longer change them; restyle the mark through the `--nowo-ui-tab-*`
+  tokens, not with utilities in the `tab` / `tab_active` slots. With `theme.tabs.current_mark` set, the Tailwind
+  current tab no longer prints `border-b-2`. A host that prints `data-nowo-ui-tab-mark` itself should also set
+  `theme.tabs.current_mark` (any value; its own attribute still wins on `<html>` or a nearer ancestor) to drop that
+  utility; without it the `!important` box already neutralises it.
+- **Popover menus re-place themselves when they grow.** Nothing to change. A host script that re-positioned an open
+  `popover: true` menu after a submenu unfolded can drop that code. Open popover menus now close on
+  `turbo:before-cache` (a restored snapshot never shows a stale open menu).
 
 ## To 2.94.0
 

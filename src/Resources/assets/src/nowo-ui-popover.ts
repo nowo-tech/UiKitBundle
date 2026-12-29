@@ -29,6 +29,10 @@
  * panel. Ported from the symfony-beacon `popover_menu` Stimulus controller. No inline handlers (CSP).
  * 2.94 (a fix): the <details> menus (`menu` without `popover`, the <details> `kebab`) get their panel promoted to the
  * top layer while open, anchored to the toggle and flipped (nowo-ui-menu-layer.ts), so no scroller or card clips them.
+ * 2.95 (TB-ROW-MENU-TOP-LAYER): an open panel is placed again when its size changes (a submenu or a nested <details>
+ * unfolds, items are injected): one ResizeObserver per open panel runs `placePopover()` (below, above when there is no
+ * room below, kept inside the viewport horizontally). It is disconnected when the panel closes or leaves the page, and on
+ * `turbo:before-cache` every open panel is closed (so no observer or window listener outlives a Turbo visit).
  */
 
 export const ROOT = '[data-nowo-ui-popover-menu]';
@@ -107,6 +111,39 @@ let openFocus: 'first' | 'last' = 'first';
 /** Panels opened through this runtime (the `toggle` event), most recent last. */
 const openPanels: HTMLElement[] = [];
 
+/** 2.95: the ResizeObserver of each open panel (re-places it when it grows or shrinks). */
+const resizeObservers = new Map<HTMLElement, ResizeObserver>();
+
+/** 2.95: watches an open panel's size and places it again against its toggle on every change. */
+function watchSize(panel: HTMLElement, trigger: HTMLElement): void {
+  if (resizeObservers.has(panel) || typeof ResizeObserver !== 'function') {
+    return;
+  }
+  const observer = new ResizeObserver(() => {
+    // A panel removed from the page while open (Turbo Stream, re-render) is dropped with its observer.
+    if (!panel.isConnected) {
+      forget(panel);
+      return;
+    }
+    if (openPanels.includes(panel) && isShown(panel)) {
+      placePopover(trigger, panel);
+    }
+  });
+  observer.observe(panel);
+  resizeObservers.set(panel, observer);
+}
+
+/** 2.95: stops watching a panel's size (closed, forgotten). */
+function unwatchSize(panel: HTMLElement): void {
+  resizeObservers.get(panel)?.disconnect();
+  resizeObservers.delete(panel);
+}
+
+/** 2.95: the panels whose size is watched (tests). */
+export function watchedPanels(): HTMLElement[] {
+  return [...resizeObservers.keys()];
+}
+
 /** The toggle of a panel: the root's trigger, else any `[popovertarget="<id>"]`. */
 export function triggerOf(panel: HTMLElement): HTMLElement | null {
   const fromRoot = panel.closest(ROOT)?.querySelector<HTMLElement>(TRIGGER);
@@ -159,6 +196,7 @@ function forget(panel: HTMLElement): void {
   if (index !== -1) {
     openPanels.splice(index, 1);
   }
+  unwatchSize(panel);
   triggerOf(panel)?.setAttribute('aria-expanded', 'false');
   if (openPanels.length === 0) {
     window.removeEventListener('scroll', onMove, true);
@@ -189,6 +227,7 @@ function onToggle(event: Event): void {
     trigger?.setAttribute('aria-expanded', 'true');
     if (trigger) {
       placePopover(trigger, panel);
+      watchSize(panel, trigger);
     }
     if (isMenu(panel)) {
       moveFocus(panel, openFocus);
@@ -552,6 +591,23 @@ export function disconnectMenuState(): void {
   observer = null;
 }
 
+/**
+ * 2.95: before Turbo caches the page, every open panel closes (its ResizeObserver disconnected, the window scroll /
+ * resize listeners removed), so a snapshot holds closed menus and nothing outlives the visit.
+ */
+export function beforeCache(): void {
+  [...openPanels].forEach((panel) => {
+    if (typeof panel.hidePopover === 'function') {
+      try {
+        panel.hidePopover();
+      } catch {
+        // already hidden (InvalidStateError)
+      }
+    }
+    forget(panel);
+  });
+}
+
 let bound = false;
 
 export function bindNowoUiPopover(): void {
@@ -569,6 +625,7 @@ export function bindNowoUiPopover(): void {
   document.addEventListener('click', onClick);
   // 2.90: `auto` badges and dynamic header items; again after a Turbo visit swapped the body.
   document.addEventListener('turbo:load', refreshMenuState);
+  document.addEventListener('turbo:before-cache', beforeCache);
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', observeMenuState, { once: true });
   } else {

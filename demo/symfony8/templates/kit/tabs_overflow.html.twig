@@ -1,7 +1,8 @@
 {#
   UiKit 2.80 demo: tab overflow buttons (2.88: tab-by-tab step and the per-request mode rows) (`tabs` partial `overflow: 'scroll_buttons'`, js/nowo-ui-tabs-overflow.js).
   Both levels with many tabs, the three tab styles (data-tab-style on a wrapper), right-to-left, and the default
-  wrapping row for comparison. The opt-in runtime is merged into script_names below.
+  wrapping row for comparison; 2.95: the two current-tab marks (data-nowo-ui-tab-mark on a wrapper). The opt-in
+  runtime is merged into script_names below.
 #}
 {% extends 'kit/_showcase.html.twig' %}
 {% set nowo_ui_document_title = 'Tab overflow · UiKit 2.80' %}
@@ -51,6 +52,18 @@
         </div>
         <div dir="rtl" data-testid="more-rtl">
             {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (more, RTL)', level: 'secondary', overflow: 'more', more_label: 'More (RTL)'}) }}
+        </div>
+
+        <h2>Current-tab mark (2.95): button and underline</h2>
+        {# theme.tabs.current_mark prints <html data-nowo-ui-tab-mark>; any ancestor may override it, the nearest wins.
+           Both levels mark the current tab the same way and differ only by size. #}
+        <div data-nowo-ui-tab-mark="button" data-testid="mark-button">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (button mark)', overflow: 'scroll_buttons'}) }}
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (button mark)', level: 'secondary'}) }}
+        </div>
+        <div data-nowo-ui-tab-mark="underline" data-testid="mark-underline">
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: primary, aria_label: 'Project sections (underline mark)', overflow: 'scroll_buttons'}) }}
+            {{ include(nowo_ui_partial('tabs', 'DemoPlatformCatalogue'), {bundle: 'DemoPlatformCatalogue', items: secondary, aria_label: 'Settings sections (underline mark)', level: 'secondary'}) }}
         </div>
 
         <h2>Tab by tab (2.88): overflow_step "tab"</h2>
