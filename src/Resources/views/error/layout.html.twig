@@ -34,7 +34,7 @@
 {% set _theme_storage = _error_cfg.theme_storage|default('nowo-ui-theme') %}
 {% set _error_status = status_code|default(0) %}
 <!DOCTYPE html>
-<html lang="{{ _request ? _request.locale : 'en' }}" data-nowo-ui-theme-storage="{{ _theme_storage }}"{% if nowo_ui_theme.hasTokens() %} data-nowo-ui-host-tokens{% endif %}{{ nowo_ui_theme.tabMarkAttribute()|raw }}{{ nowo_ui_html_attrs(_error_cfg.html_attributes|default({})) }}{{ nowo_ui_attrs('document') }}>
+<html lang="{{ _request ? _request.locale : 'en' }}" data-nowo-ui-theme-storage="{{ _theme_storage }}"{% if nowo_ui_theme.hasTokens() %} data-nowo-ui-host-tokens{% endif %}{{ (_error_cfg.html_attributes|default({}))['data-nowo-ui-tab-mark'] is defined ? '' : nowo_ui_theme.tabMarkAttribute()|raw }}{{ nowo_ui_html_attrs(_error_cfg.html_attributes|default({})) }}{{ nowo_ui_attrs('document') }}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">{{ _font_preload|raw }}{{ _appearance_head|raw }}

@@ -31,7 +31,7 @@
  * top layer while open, anchored to the toggle and flipped (nowo-ui-menu-layer.ts), so no scroller or card clips them.
  * 2.95 (TB-ROW-MENU-TOP-LAYER): an open panel is placed again when its size changes (a submenu or a nested <details>
  * unfolds, items are injected): one ResizeObserver per open panel runs `placePopover()` (below, above when there is no
- * room below, kept inside the viewport horizontally). It is disconnected when the panel closes, and on
+ * room below, kept inside the viewport horizontally). It is disconnected when the panel closes or leaves the page, and on
  * `turbo:before-cache` every open panel is closed (so no observer or window listener outlives a Turbo visit).
  */
 
@@ -120,6 +120,11 @@ function watchSize(panel: HTMLElement, trigger: HTMLElement): void {
     return;
   }
   const observer = new ResizeObserver(() => {
+    // A panel removed from the page while open (Turbo Stream, re-render) is dropped with its observer.
+    if (!panel.isConnected) {
+      forget(panel);
+      return;
+    }
     if (openPanels.includes(panel) && isShown(panel)) {
       placePopover(trigger, panel);
     }

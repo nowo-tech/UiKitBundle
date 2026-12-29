@@ -373,6 +373,12 @@ preference) and the nearest one wins. Inside it every tab row — page tabs, sub
 Segmented controls are not tabs and never take the mark. Without the attribute (a host layout that does not print
 it) the 2.94 look stays.
 
+Specificity: only the ancestor context is wrapped in `:where()`; the inner `:is()` lists weigh (0,2,0) per tab and
+(0,4,0) for the current tab. The tab's box (padding, border, radius, the secondary font size) and the current tab's
+colours are `!important` (as the 2.80 overflow strip), so framework rules — Tailwind utilities, Bootstrap
+`.nav-tabs .nav-link.active` — never change the mark: restyle it through the tokens above. In forced colours the
+button mode still shows the `CanvasText` hairline of overflow / More rows (a system colour the kit cannot hide there).
+
 ## Pagination
 
 `partials/_pagination.html.twig` (`.nowo-ui-pagination__link`). Since 1.13 its `<ul class="pagination">`

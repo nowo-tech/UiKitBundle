@@ -112,11 +112,25 @@ describe('nowo-ui-popover: re-placed on resize (2.95)', () => {
     size(panel, 120, 80);
     rect(trigger, { top: 150, bottom: 182, right: 200 });
     panel.showPopover = vi.fn();
-    panel.matches = (selector: string) => selector !== ':popover-open' && Element.prototype.matches.call(panel, selector);
+    const matches = Element.prototype.matches;
+    vi.spyOn(panel, 'matches').mockImplementation((selector: string) => selector !== ':popover-open' && matches.call(panel, selector));
     toggle(panel, 'open');
     panel.style.top = '';
     observers[0]!.callback();
     expect(panel.style.top).toBe('');
+  });
+
+  it('forgets a panel removed from the page while open (Turbo Stream, re-render): observer gone, toggle collapsed', () => {
+    toggle(panel, 'open');
+    expect(mod.isOpen(panel)).toBe(true);
+    panel.remove();
+    panel.style.top = '';
+    observers[0]!.callback();
+    expect(panel.style.top).toBe('');
+    expect(mod.isOpen(panel)).toBe(false);
+    expect(observers[0]!.disconnected).toBe(true);
+    expect(mod.watchedPanels()).toEqual([]);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('watches a loose panel through its popovertarget toggle; a panel without a toggle is not watched', () => {

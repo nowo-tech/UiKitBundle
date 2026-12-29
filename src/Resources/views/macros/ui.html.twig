@@ -230,7 +230,8 @@ nowo-ui-tabs
 nowo-ui-tabs__item{% if active %} nowo-ui-tabs__item--active{% endif %}
 {%- set f = _self.resolve_fw(framework) -%}
 {%- if f in ['bootstrap', 'bootstrap5', 'bootstrap4', 'tabler'] %} nav-link{% if active %} active{% endif %}
-{%- elseif f == 'tailwind' %} px-3 py-2 text-sm no-underline{% if active %} border-b-2{% endif %}
+{%- elseif f == 'tailwind' %} px-3 py-2 text-sm no-underline
+{%- if active and not (nowo_ui_theme is defined and nowo_ui_theme and nowo_ui_theme.tabsCurrentMark is defined and nowo_ui_theme.tabsCurrentMark() is not null) %} border-b-2{% endif %}
 {%- elseif f == 'foundation' %} tabs-title{% if active %} is-active{% endif %}
 {%- endif -%}
 {%- endmacro %}

@@ -202,8 +202,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   differ only by size. New tokens: `--nowo-ui-tab-underline-color` (default `--nowo-ui-tab-active-border`, then the
   primary colour: 3:1 or more against the surface in both kit palettes), `--nowo-ui-tab-underline-width` (`2px`),
   `--nowo-ui-tab-underline-offset` (`0px`, extra room between the label and the underline),
-  `--nowo-ui-tabs-secondary-scale` (`0.875`). Every rule takes its context through `:where()`; the mode travels as
-  inherited internal custom properties (`--nowo-tab-mark-*`, not tokens). Demo: `/demo/tabs-overflow` shows both marks.
+  `--nowo-ui-tabs-secondary-scale` (`0.875`). Only the ancestor context (`[data-nowo-ui-tab-mark]`) is wrapped in
+  `:where()`; the inner `:is()` lists keep their weight, (0,2,0) per tab and (0,4,0) for the current tab. The tab's box
+  (padding, border, radius, secondary font size) and the current tab's colours are `!important`, as the 2.80 overflow
+  strip does against framework rules, so Tailwind utilities and Bootstrap `.nav-tabs .nav-link.active` never change
+  the mark; with a mark configured the Tailwind current tab no longer prints `border-b-2` (unset: the 2.94 classes).
+  The mode travels as inherited internal custom properties (`--nowo-tab-mark-*`, not tokens). In forced colours the
+  button mode keeps the `CanvasText` hairline that overflow / More rows draw. The error layout does not print the
+  attribute when `error_pages.html_attributes` sets it. Demo: `/demo/tabs-overflow` shows both marks.
 
 ### Fixed
 
@@ -211,7 +217,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   (`js/nowo-ui-popover.js`) is placed again whenever its panel's size changes (a submenu or a nested `<details>`
   unfolds, items are injected): one `ResizeObserver` per open panel runs the same placement as on open (below the
   toggle, above it when there is no room below, kept inside the viewport horizontally). It is disconnected when the
-  panel closes; on `turbo:before-cache` every open panel is closed, so no observer or window listener outlives a Turbo
+  panel closes, or when the panel left the page while open (the panel is forgotten, its toggle collapsed); on `turbo:before-cache` every open panel is closed, so no observer or window listener outlives a Turbo
   visit. Without `ResizeObserver` the 2.94 behaviour stays. (The `<details>` menus of 2.94 already did this.)
 
 ## [2.94.0] - 2026-12-28

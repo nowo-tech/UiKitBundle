@@ -113,11 +113,33 @@ final class TabsCurrentMark295Test extends TestCase
         self::assertMatchesRegularExpression('#<html lang="en" data-nowo-ui-theme-storage="[^"]+" data-nowo-ui-tab-mark="underline">#', $html);
     }
 
+    public function testErrorLayoutSkipsTheMarkWhenItsHtmlAttributesSetIt(): void
+    {
+        $html = PageContractTwig::create(['e' => "{% extends '@NowoUiKit/error/status.html.twig' %}"], ['tabs' => ['current_mark' => 'button']], request: Request::create('https://app.example/x'), errorPages: ['html_attributes' => ['data-nowo-ui-tab-mark' => 'underline']])
+            ->render('e', ['status_code' => 500]);
+        self::assertSame(1, substr_count($html, 'data-nowo-ui-tab-mark'));
+        self::assertStringContainsString('data-nowo-ui-tab-mark="underline"', $html);
+    }
+
+    /** ZRV-L1: with a mark configured, the Tailwind current tab loses `border-b-2` (the mark owns the border); unset, the 2.94 classes. */
+    public function testTailwindCurrentTabDropsItsBorderUtilityUnderAMark(): void
+    {
+        $include = "{{ include('@NowoUiKit/partials/_tabs.html.twig', {items: [{label: 'A', href: '/a', current: true}, {label: 'B', href: '/b'}], aria_label: 'T'}) }}";
+        $unset = PageContractTwig::create(['t' => $include], framework: 'tailwind')->render('t');
+        self::assertStringContainsString('class="nowo-ui-tabs__item nowo-ui-tabs__item--active px-3 py-2 text-sm no-underline border-b-2"', $unset);
+        $marked = PageContractTwig::create(['t' => $include], ['tabs' => ['current_mark' => 'underline']], framework: 'tailwind')->render('t');
+        self::assertStringNotContainsString('border-b-2', $marked);
+        self::assertStringContainsString('class="nowo-ui-tabs__item nowo-ui-tabs__item--active px-3 py-2 text-sm no-underline"', $marked);
+        self::assertStringContainsString('class="nowo-ui-tabs__item px-3 py-2 text-sm no-underline"', $marked);
+    }
+
     /** The stylesheet: :where() context, inherited internal properties, a real border, forced colours, no segmented controls. */
     public function testStylesheetMarksEveryTabRowFromTheNearestAttribute(): void
     {
         $css = (string) file_get_contents(\dirname(__DIR__, 3).'/src/Resources/public/css/nowo-ui.unlayered.css');
-        $block = substr($css, (int) strpos($css, '2.95 — current-tab mark'));
+        $start = (int) strpos($css, '2.95 — current-tab mark');
+        $block = substr($css, $start, (int) strpos($css, ' * Motion: one scale') - $start);
+        self::assertStringContainsString('@media (forced-colors: active)', $block, 'the block ends before the Motion section');
 
         self::assertStringContainsString(":where([data-nowo-ui-tab-mark]) {\n", $block);
         self::assertStringContainsString(":where([data-nowo-ui-tab-mark='underline']) {\n", $block);
@@ -135,9 +157,13 @@ final class TabsCurrentMark295Test extends TestCase
         }
         // The underline is a border (kept in forced colours), never only a shadow; forced colours use system colours.
         self::assertStringContainsString('--nowo-tab-mark-widths: 0 0 var(--nowo-ui-tab-underline-width, 2px);', $block);
-        self::assertStringContainsString('border-width: var(--nowo-tab-mark-widths);', $block);
+        self::assertStringContainsString('border-width: var(--nowo-tab-mark-widths) !important;', $block);
         self::assertStringContainsString('@media (forced-colors: active)', $block);
-        self::assertStringContainsString('border-color: Highlight;', $block);
+        self::assertStringContainsString('border-color: Highlight !important;', $block);
+        // ZRV-L1: framework rules never change the mark (box and current colours win like the 2.80 overflow strip).
+        foreach (['border-style: solid !important;', 'border-color: var(--nowo-tab-mark-color) !important;', 'background: var(--nowo-tab-mark-bg) !important;', 'color: var(--nowo-tab-mark-text) !important;', 'font-size: calc(var(--nowo-ui-tab-font-size, 1em) * var(--nowo-ui-tabs-secondary-scale, 0.875)) !important;'] as $declaration) {
+            self::assertStringContainsString($declaration, $block, $declaration);
+        }
         // Page tabs, sub-tabs, locale tabs, in-card strips, overflow / More rows, edge tabs; not segmented controls.
         foreach (['.nowo-ui-tabs__item', '.nowo-ui-tabs--secondary', '.nowo-ui-tab-panels__tab', '.nowo-ui-locale-tabs__nav', '[data-nowo-ui-tabs-overflow-strip]', '.nowo-ui-tabs-more', '.nowo-ui-edge-tab__link'] as $selector) {
             self::assertStringContainsString($selector, $block, $selector);
