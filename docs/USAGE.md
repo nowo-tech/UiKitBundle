@@ -575,7 +575,7 @@ New classes only — nothing changes for markup that does not use them.
   default 38px — WebKit selects are otherwise taller). Compact (34px, `--nowo-ui-control-height-compact`):
   `.nowo-ui-filter-bar--compact` or `[data-ui-density="compact"]` on an ancestor.
   Helpers: `__field` (`--search` wider), `__help` (visually hidden help kept for `aria-describedby`), `__actions`,
-  `__actions--pager` (pager + Filter + Clear never split), `__pager`, `__submit`, `__clear`.
+  `__actions--pager` (pager + Filter + Clear, one line while they fit), `__pager`, `__submit`, `__clear`.
 - **`table.nowo-ui-data-table`**: one header / cell contract for list tables (uppercase muted headers, row hover,
   no border on the last row; works next to `.nowo-ui-table` / Bootstrap `.table`). Tokens
   `--nowo-ui-table-head-py`, `--nowo-ui-table-cell-py`, `--nowo-ui-table-cell-px`, `--nowo-ui-table-font-size`,

@@ -105,7 +105,7 @@
             {% endif %}
             {% if _field %}
                 {% set _attr = _attr|merge(_field.attributes) %}
-                {% if _field.placeholder is not null %}
+                {% if _field.placeholder is not null and (_inside or not (_choice and child.vars.expanded)) %}
                     {% set _attr = _attr|merge({placeholder: _pretranslated ? _field.placeholder|nowo_ui_trans : _field.placeholder|nowo_ui_translatable}) %}
                 {% endif %}
                 {% if _field.class %}

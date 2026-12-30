@@ -47,6 +47,26 @@ final class ListFiltersStandard272Test extends TestCase
         self::assertSame([], (new ListPage(new PageHeader('Orders')))->filtersMore);
     }
 
+    /**
+     * 2.96.1: with labels above, the boxes of an expanded choice are a <div>, which has no placeholder.
+     */
+    public function testAnExpandedChoiceGetsNoPlaceholderAttribute(): void
+    {
+        $form = static fn (): FormView => PageContractTwig::forms()->createNamedBuilder('f', FormType::class, null, ['method' => 'GET'])
+            ->add('q', SearchType::class, ['required' => false])
+            ->add('status', ChoiceType::class, ['required' => false, 'expanded' => true, 'multiple' => true, 'choices' => ['Paid' => 'paid']])
+            ->getForm()->createView();
+        $render = static fn (string $names): string => PageContractTwig::create()->render('@NowoUiKitBundle/page/_list_filters.html.twig', ['page' => new ListPage(new PageHeader('Orders'), filters: $form(), filterFields: [new FilterField('q', 'Number'), new FilterField('status', 'Any status')], filtersNames: $names)]);
+        $above = new Crawler($render('above'));
+        self::assertCount(1, $above->filter('input[placeholder="Number"]'));
+        self::assertCount(1, $above->filter('#f_status'));
+        self::assertCount(0, $above->filter('div[placeholder]'));
+        // inside, it is the closed text of the one-line field
+        $inside = new Crawler($render('inside'));
+        self::assertSame('Any status', $inside->filter('[data-nowo-ui-filter-choices-value]')->text());
+        self::assertCount(0, $inside->filter('div[placeholder]'));
+    }
+
     public function testListPageRejectsInvalidFiltersMore(): void
     {
         foreach ([['a b'], [''], ['x,y']] as $more) {

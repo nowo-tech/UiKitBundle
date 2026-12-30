@@ -187,6 +187,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Filter and Clear keep their text inside the button.** With labels above, the group of the "N per page" field, Filter
+  and Clear did not wrap, so in long languages, on narrow screens or with larger text the buttons shrank under their own
+  text and the page could scroll sideways. The group now wraps, and with text buttons it takes two columns of the grid
+  from 48rem, so the three fit on one line without borrowing `nowo-ui-filters__header-actions`.
+- A long pager option (names inside) and the fields and buttons of `filter_bar` with larger text stay within the form on
+  a phone.
+- With labels above, a `FilterField` placeholder on an `expanded` choice no longer prints a `placeholder` attribute on a
+  `<div>`.
+- With labels above and Symfony's plain form theme, the boxes of an `expanded` choice have space around their texts.
+- With names inside and Bootstrap linked after the layered stylesheet, the symbol of a money or percent field stays
+  beside its input in a narrow field.
+
 ## [2.96.0] - 2026-12-30
 
 ### Added

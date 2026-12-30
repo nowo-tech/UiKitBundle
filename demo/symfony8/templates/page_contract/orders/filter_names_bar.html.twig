@@ -4,8 +4,8 @@
 {% block nowo_ui_content %}
     <h1>Filter bar with names inside</h1>
     {% include '@NowoUiKit/partials/_filter_bar.html.twig' with {
-        filter_names: 'inside',
-        filter_pager: 'per_page',
+        filter_names: names,
+        filter_pager: pager,
         filter_fields: {
             q: {placeholder: 'Search customers…'},
             status: {placeholder: 'Any status', several: '%count% statuses'},

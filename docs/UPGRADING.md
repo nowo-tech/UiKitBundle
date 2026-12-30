@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.96.1](#to-2961)
 - [To 2.96.0](#to-2960)
 - [To 2.95.0](#to-2950)
 - [To 2.94.0](#to-2940)
@@ -202,6 +203,16 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.96.1
+
+From **2.96.0**. Patch, no change in PHP. Run `assets:install` (or your deploy's equivalent): the stylesheet changed.
+
+- **List filters with labels above, a `pager` field and text buttons**: the pager, Filter and Clear take two columns of
+  the grid from 48rem and wrap when they do not fit. If you gave the pager field the row class
+  `nowo-ui-filters__header-actions` to get those two columns, you can remove it; keeping it does no harm.
+- Icon-only buttons keep their single column. If your own CSS set `flex-wrap` on `.nowo-ui-filter-bar__actions--pager`
+  or on its buttons to work around the cut texts, remove it.
 
 ## To 2.96.0
 

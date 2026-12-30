@@ -1,0 +1,147 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * UiKit 2.96.1: the "N per page" field, Filter and Clear of a list filter with text buttons, on
+ * /page-contract/default/orders/filter-names?actions=text. No text leaves its button and nothing leaves the form, in the
+ * seven languages, from 320 to 1280 px and with larger text, with the names above or inside the fields.
+ */
+const URL = '/page-contract/default/orders/filter-names?actions=text';
+const FORM = 'form[data-nowo-ui-filters]';
+const BAR = '.nowo-ui-filter-sheet__form';
+
+/** filters.filter, filters.clear_filters, filter_bar.apply and filter_bar.reset of the kit. */
+const TEXTS: Record<string, [string, string, string, string]> = {
+  en: ['Filter', 'Clear filters', 'Apply', 'Reset'],
+  es: ['Filtrar', 'Limpiar filtros', 'Aplicar', 'Restablecer'],
+  de: ['Filtern', 'Filter zurücksetzen', 'Anwenden', 'Zurücksetzen'],
+  fr: ['Filtrer', 'Effacer les filtres', 'Appliquer', 'Réinitialiser'],
+  it: ['Filtra', 'Cancella filtri', 'Applica', 'Reimposta'],
+  nl: ['Filteren', 'Filters wissen', 'Toepassen', 'Herstellen'],
+  pt: ['Filtrar', 'Limpar filtros', 'Aplicar', 'Repor'],
+};
+const WIDTHS = [320, 360, 390, 600, 768, 1280];
+const ZOOMS = [100, 130, 200];
+
+/** Everything that is out of its place, for every language and text size. */
+const misplaced = (page: Page, selector: string, texts: Array<[string, string, string]>): Promise<string[]> =>
+  page.locator(selector).evaluate(
+    (form, [languages, zooms]) => {
+      const submit = form.querySelector<HTMLElement>('button[type="submit"]')!;
+      const group = submit.parentElement!;
+      const found: string[] = [];
+      const right = (e: Element): number => e.getBoundingClientRect().right;
+      for (const zoom of zooms) {
+        document.documentElement.style.setProperty('font-size', `${zoom}%`, 'important');
+        for (const [language, filter, clear] of languages) {
+          const link = group.querySelector<HTMLElement>(':scope > a')!;
+          submit.textContent = filter;
+          link.textContent = clear;
+          const edge = right(form) + 1;
+          for (const button of [submit, link]) {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const text = range.getBoundingClientRect();
+            const box = button.getBoundingClientRect();
+            if (text.left < box.left || text.right > box.right || text.top < box.top || text.bottom > box.bottom) {
+              found.push(`${language} ${zoom} %: “${button.textContent}” leaves its button by ${Math.round(text.right - box.right)}px`);
+            }
+          }
+          const items = [...group.children].map((e) => e.getBoundingClientRect());
+          if (items.some((b) => b.right > edge)) {
+            found.push(`${language} ${zoom} %: the actions leave the form by ${Math.round(Math.max(...items.map((b) => b.right)) - edge)}px`);
+          }
+          const pager = group.querySelector('select');
+          if (pager && right(pager) > edge) {
+            found.push(`${language} ${zoom} %: the pager leaves the form by ${Math.round(right(pager) - edge)}px`);
+          }
+          if (items.some((a, i) => items.some((b, k) => i < k && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))) {
+            found.push(`${language} ${zoom} %: two actions overlap`);
+          }
+        }
+      }
+      return found;
+    },
+    [texts, ZOOMS] as [Array<[string, string, string]>, number[]],
+  );
+
+/** With a phone sheet (a host option) the bar opens in it; without its script it stays in the page. */
+async function show(page: Page, url: string, width: number, sheet: boolean): Promise<void> {
+  await page.setViewportSize({ width, height: 800 });
+  if (!sheet) {
+    await page.route(/nowo-ui-filter-sheet[^/]*\.js/, (route) => route.abort());
+  }
+  await page.goto(url);
+  const open = page.locator('[data-nowo-ui-filter-sheet-open]');
+  if (sheet && width < 768) {
+    await open.click();
+  } else {
+    await expect(open).toBeHidden();
+  }
+}
+
+test.describe('text actions of the filters (2.96.1)', () => {
+  const list = Object.entries(TEXTS).map(([language, t]): [string, string, string] => [language, t[0], t[1]]);
+  const bar = Object.entries(TEXTS).map(([language, t]): [string, string, string] => [language, t[2], t[3]]);
+  for (const names of ['above', 'inside']) {
+    for (const width of WIDTHS) {
+      for (const sheet of width < 768 ? [true, false] : [true]) {
+        test(`names ${names} at ${width}px${sheet ? '' : ' without the sheet'}: no text leaves its button`, async ({ page }) => {
+          for (const pager of ['short', 'long', 'none']) {
+            await show(page, `${URL}&names=${names}&pager=${pager}`, width, sheet);
+            expect(await misplaced(page, FORM, list), `list, pager ${pager}`).toEqual([]);
+          }
+          await show(page, `${URL}&names=${names}&view=bar`, width, sheet);
+          expect(await misplaced(page, BAR, bar), 'filter_bar').toEqual([]);
+        });
+      }
+    }
+  }
+
+  for (const host of [false, true]) {
+    test(`above, the pager and the buttons fit one line of the grid${host ? ' for a host that borrows the header actions class' : ''}`, async ({ page }) => {
+      for (const width of [768, 1024, 1280]) {
+        await show(page, `${URL}&names=above`, width, true);
+        const problems = await page.locator(FORM).evaluate(
+          (form, [languages, borrowed]) => {
+            const submit = form.querySelector<HTMLElement>('button[type="submit"]')!;
+            const group = submit.parentElement!;
+            if (borrowed) {
+              // such a host hides the label of its pager
+              group.firstElementChild!.classList.add('nowo-ui-filters__header-actions');
+              group.querySelector('label')!.classList.add('visually-hidden');
+            }
+            return languages.flatMap(([language, filter, clear]) => {
+              submit.textContent = filter;
+              group.querySelector(':scope > a')!.textContent = clear;
+              const bottoms = [...group.children].map((e) => Math.round(e.getBoundingClientRect().bottom));
+              const outside = [...group.children].some((e) => e.getBoundingClientRect().right > form.getBoundingClientRect().right + 1);
+              return Math.max(...bottoms) - Math.min(...bottoms) > 2 || outside ? [`${language}: ${bottoms.join(' ')}`] : [];
+            });
+          },
+          [list, host] as [Array<[string, string, string]>, boolean],
+        );
+        expect(problems, `${width}px`).toEqual([]);
+      }
+    });
+  }
+
+  test('above, a pager and icon buttons stay on one line in a narrow column', async ({ page }) => {
+    for (const width of [768, 900, 1024, 1150, 1280]) {
+      await show(page, URL.replace('?actions=text', '?names=above'), width, true);
+      const tops = await page.locator(`${FORM} button[type="submit"]`).evaluate((b) => [...b.parentElement!.children].map((e) => Math.round(e.getBoundingClientRect().bottom)));
+      expect(Math.max(...tops) - Math.min(...tops), `${width}px`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test('above, the boxes of an expanded choice of the plain form theme have space around their texts', async ({ page }) => {
+    await show(page, `${URL}&names=above`, 1280, true);
+    const gaps = await page.locator(`${FORM} > .nowo-ui-filters__field`).first().evaluate((field) => {
+      // what form_div_layout.html.twig prints
+      field.innerHTML = '<label>Status</label><div id="s"><input type="checkbox" id="s0"><label for="s0">Paid</label><input type="checkbox" id="s1"><label for="s1">Sent</label></div>';
+      const [a, paid, b] = [...field.querySelectorAll('#s > *')].map((e) => e.getBoundingClientRect());
+      return [paid.left - a.right, b.left - paid.right];
+    });
+    expect(gaps[0]).toBeGreaterThan(3);
+    expect(gaps[1]).toBeGreaterThan(8);
+  });
+});
