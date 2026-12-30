@@ -21,6 +21,12 @@ use InvalidArgumentException;
  * - `pager: true` renders the field compact (natural width) as the first item of the actions group, right before the
  *   Filter / Clear buttons (class `nowo-ui-filters__pager` + `rowClass`, e.g. a host's own pager class): meant for a
  *   "N per page" select. A field cannot be both.
+ *
+ * 2.96, only with the names inside the fields (`ListPage::filtersNames` / `theme.pages.list.filters.names`: `inside`):
+ * - `placeholder` is what the field shows at rest: the placeholder of a text field, the first option of an optional
+ *   select or the closed text of a one-line field for several values ("Any status").
+ * - `several`: closed text of that one-line field with more than one value, with `%count%` ("%count% statuses").
+ * - `label`: a shorter name drawn inside the border ("From"); default the field's own label.
  */
 final readonly class FilterField
 {
@@ -40,6 +46,8 @@ final readonly class FilterField
         public array $rowAttributes = [],
         public bool $more = false,
         public bool $pager = false,
+        public Label|string|null $several = null,
+        public Label|string|null $label = null,
     ) {
         if ($more && $pager) {
             throw new InvalidArgumentException(\sprintf('FilterField "%s" cannot be both "more" and "pager".', $name));

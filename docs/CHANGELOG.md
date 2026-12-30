@@ -186,6 +186,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Names inside the filter fields (2.96, opt-in).** `nowo_ui_kit.theme.pages.list.filters.names: inside` (default
+  `above` = the 2.95 output, byte for byte), or per page `ListPage(filtersNames: 'inside')`, or per bar the `filter_bar`
+  option `filter_names: 'inside'`. No label shows above a field: a text field shows its placeholder, an optional select
+  its first option, and dates, selects that always have a value and other controls their short name inside the border.
+  The label stays in the page as the accessible name, which always contains the visible text. Fields fill the width and
+  wrap only when the next one does not fit; the two days of a period stay together; "N per page", Filter and Clear close
+  the last line next to its last field. New partials `_filter_field`, `_filter_rows` and `_filter_choices` for pages that
+  draw their own bar, Twig functions `nowo_ui_filter_field()` / `nowo_ui_filter_groups()`, class
+  `nowo-ui-filter-fields` and tokens `--nowo-ui-filters-field-min`, `--nowo-ui-filters-gap`,
+  `--nowo-ui-filter-name-color`, `--nowo-ui-filter-choices-max`, `--nowo-ui-filter-choices-z`. `FilterField` gets
+  `several` and `label`; `filter_bar` gets `filter_fields` and `filter_pager`.
+- **One-line field for several values (2.96).** An `expanded` choice in such a bar is a `<details>` that reads "Any
+  status", the only name ticked or "3 statuses". It works without JavaScript; the runtime `filter-choices` keeps the text
+  in step and closes it with Escape, a click outside or the focus leaving. The two partials print the script (with the
+  CSP nonce) only when there is such a field. New text `filters.several` in the 7 languages.
+- **Test helper for filter bars (2.96).** `Test\FilterBarNames` and the trait `Test\FilterBarNamesAssertions`
+  (`assertFilterFieldNames()`, `assertFilterFieldNamesInEveryLocale()`) fail on a label above a field, a field without a
+  name, a generic word alone, one text on two fields, a raw key, or an accessible name that does not contain the visible
+  one. `PageContractTestCase` runs it on every page with a filter bar when `filterNamesChecked()` returns true.
+
+### Changed
+
+- The development image takes Node.js 22 from `node:22-alpine`, the version CI uses (it was the one of the Alpine
+  release).
+- Tests: the template guard against reading the debug flag also sees `app['debug']`, `attribute(app, 'debug')` and
+  `app.getDebug()`; the tree byte comparison only ignores the label and badge hooks on their own spans.
+
 ## [2.95.0] - 2026-12-29
 
 ### Added

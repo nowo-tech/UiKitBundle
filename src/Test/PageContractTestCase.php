@@ -37,7 +37,7 @@ use Twig\RuntimeLoader\FactoryRuntimeLoader;
 
 /**
  * Shared page contract test (REQ-UI-003 "Contract tests"). A UI bundle extends it once, returns one
- * {@see PageFixture} per page from {@see self::pageFixtures()} and gets eight tests per page, rendered with a real
+ * {@see PageFixture} per page from {@see self::pageFixtures()} and gets nine tests per page, rendered with a real
  * Twig environment (UiKit views + the bundle's views, translator with the bundle catalogues, Symfony Form when
  * installed) against a **stub host layout** and a **stub theme** ({@see StubHost}):
  *
@@ -59,11 +59,16 @@ use Twig\RuntimeLoader\FactoryRuntimeLoader;
  *    `theme.form_actions_order` ({@see self::formActionsOrder()}; UiKit default `primary_first`), a dialog, full-page
  *    confirm or wizard row keeps Cancel / Back first.
  *
+ * 9. (2.96, opt-in with {@see self::filterNamesChecked()}) every filter field of the page says inside what it filters,
+ *    in every language of the kit ({@see FilterBarNames}).
+ *
  * The assertion helpers are protected so a bundle can reuse them in its own tests. PHPUnit is not a runtime
  * dependency of UiKit: bundles need `phpunit/phpunit` (and `symfony/form` for form pages) in `require-dev`.
  */
 abstract class PageContractTestCase extends TestCase
 {
+    use FilterBarNamesAssertions;
+
     /** UiKit page scaffolds (`@NowoUiKit/page/<name>.html.twig`). */
     public const SCAFFOLDS = ['list', 'show', 'form', 'settings', 'dashboard', 'confirm', 'wizard', 'auth'];
 
@@ -146,6 +151,17 @@ abstract class PageContractTestCase extends TestCase
             return;
         }
         $this->assertFormActionsOrder($this->renderPage($fixture));
+    }
+
+    #[DataProvider('contractPages')]
+    public function testPageFilterFieldsSayWhatTheyFilter(PageFixture $fixture): void
+    {
+        if (!static::filterNamesChecked() || !static::filterBarNames()->hasBar($this->renderPage($fixture)->html)) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+        $this->assertFilterFieldNamesInEveryLocale(fn (string $locale): string => $this->renderLocalizedPage($fixture, 'none', $locale)->html);
     }
 
     /**
@@ -244,6 +260,16 @@ abstract class PageContractTestCase extends TestCase
     }
 
     /**
+     * Filter names rule (2.96, opt-in): return true and {@see self::testPageFilterFieldsSayWhatTheyFilter()} renders every
+     * page that has a filter bar in the seven languages of the kit and fails on a label above a field, a field without a
+     * name, a text shared by two fields or a raw key ({@see FilterBarNames}).
+     */
+    protected static function filterNamesChecked(): bool
+    {
+        return false;
+    }
+
+    /**
      * `theme.form_actions_order` of the stub theme (2.66.1): null (default) = the UiKit default (`primary_first`);
      * return `cancel_first` to render and check the pages the way a host with that option sees them.
      */
@@ -291,7 +317,7 @@ abstract class PageContractTestCase extends TestCase
      */
     protected function createTwig(string $framework = 'none'): Environment
     {
-        return $this->buildEnvironment($framework)[0];
+        return $this->buildEnvironment($framework, static::locale())[0];
     }
 
     /**
@@ -299,7 +325,12 @@ abstract class PageContractTestCase extends TestCase
      */
     protected function renderPage(PageFixture $fixture, string $framework = 'none'): RenderedPage
     {
-        [$twig, $translator] = $this->buildEnvironment($framework);
+        return $this->renderLocalizedPage($fixture, $framework, static::locale());
+    }
+
+    private function renderLocalizedPage(PageFixture $fixture, string $framework, string $locale): RenderedPage
+    {
+        [$twig, $translator] = $this->buildEnvironment($framework, $locale);
         $seen = [];
         $actionForms = [];
         self::prepareFormViews($fixture->context, $seen, $actionForms);
@@ -653,7 +684,7 @@ abstract class PageContractTestCase extends TestCase
     /**
      * @return array{0: Environment, 1: DataCollectorTranslator}
      */
-    private function buildEnvironment(string $framework): array
+    private function buildEnvironment(string $framework, string $locale): array
     {
         $views = __DIR__.'/../Resources/views';
         $filesystem = new FilesystemLoader();
@@ -675,7 +706,6 @@ abstract class PageContractTestCase extends TestCase
             ['strict_variables' => true, 'autoescape' => 'html', 'cache' => false],
         );
 
-        $locale = static::locale();
         $translator = new Translator($locale);
         $translator->addLoader('yaml', new YamlFileLoader());
         $translator->addLoader('xlf', new XliffFileLoader());

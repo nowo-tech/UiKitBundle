@@ -599,7 +599,7 @@ as the UiKit partial (documented in the header comment of each template) and sho
 | `code_block` *(2.61)* | `partials/_code_block.html.twig` | `code`, `language`, `code_id`, `wrap`, `attr` | code with a copy button (runtime `clipboard`) |
 | `dropzone` *(2.61)* | `partials/_dropzone.html.twig` | `field` (FileType `FormView`), `prompt`, `hint`, `max_bytes`, `attr` | file drop over a file input (runtime `dropzone`) |
 | `error_summary` *(2.61)* | `partials/_error_summary.html.twig` | `form` (`FormView`), `title`, `heading_level`, `attr` | errors of an invalid form with links to the fields |
-| `filter_bar` *(2.61)* | `partials/_filter_bar.html.twig` | `form` (`FormView`), `filter_id`, `title`, `heading_level`, `active_count`, `reset_href`, `submit_label`, `reset_label`, `close_label`, `attr`; blocks `filter_bar_extra`, `filter_bar_actions` | list filters, a bottom sheet on phones (runtime `filter-sheet`) |
+| `filter_bar` *(2.61)* | `partials/_filter_bar.html.twig` | `form` (`FormView`), `filter_id`, `title`, `heading_level`, `active_count`, `reset_href`, `submit_label`, `reset_label`, `close_label`, `attr`, 2.96: `filter_names` (`above` / `inside`), `filter_fields` (name => `{label, placeholder, several, attr, row_attr}`), `filter_pager` (field name, first in the actions); blocks `filter_bar_extra`, `filter_bar_actions` | list filters, a bottom sheet on phones (runtime `filter-sheet`) |
 | `form_fieldset` *(2.61)* | `partials/_form_fieldset.html.twig` | `field` (`FormView`), `legend`, `inline`, `boxed`, `attr` | choice group under a legend |
 | `option_cards` *(2.64)* | `partials/_option_cards.html.twig` | `field` (expanded ChoiceType `FormView`), `options_meta` (by choice value: `{description, meta, icon, badges, content \| content_template + content_context, attr}`), `columns` (1–4), `variant` (`basic` \| `icon`), `legend` (or `false`), `legend_sr_only`, `errors`, `attr`, `bundle`; slots `option_cards`, `option_cards_legend`, `option_cards_grid`, `option_card`, `option_card_input`, `option_card_icon`, `option_card_header`, `option_card_title`, `option_card_meta`, `option_card_description`, `option_card_badges`, `option_card_content` | clickable radio / checkbox cards over the form's own controls, selected state by `:has(:checked)` |
 | `secret_once` *(2.69)* | `partials/_secret_once.html.twig` | `secret` (printed once, as text), `label`, `hint`, `secret_id`, `revealed`, `clear_on_hide`, `clear_after`, `wipe_on_leave`, `labels`, `attr` | one-time secret with hide / reveal and copy, never duplicated in the HTML (runtime `secret-once`; [USAGE](USAGE.md#one-time-secrets-269)) |
@@ -741,7 +741,7 @@ nowo_ui_kit:
     pages:
       <list|show|form|settings|dashboard|confirm|wizard|auth>: { framework_defaults: bool, classes: …, attributes: … }
       list: { header_actions_in_filters: bool, card_primary_action: off|on|never, empty_embedded: bool }   # list page type only
-      list: { filters: { display, submit_icon, clear_icon, submit_class, clear_class, grid, fold: { enabled, cookie, cookie_path, icons, testids, morph } } }   # 2.30, list only
+      list: { filters: { display, submit_icon, clear_icon, submit_class, clear_class, grid, names, fold: { enabled, cookie, cookie_path, icons, testids, morph } } }   # 2.30, list only
 ```
 
 ## Contract-test allow-lists

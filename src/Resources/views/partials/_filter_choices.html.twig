@@ -1,0 +1,30 @@
+{#
+  Several values of one filter in a one-line field (2.96): closed it reads the text at rest ("Any status"), the only
+  name ticked or how many are ("3 statuses"); open, it lists the boxes. A <details>, so it works without JavaScript;
+  js/nowo-ui-filter-choices.js (printed by the list_filters and filter_bar partials; a page that includes this one by
+  itself adds `filter-choices` to `script_names`) keeps the closed text in step with the boxes and closes it with Escape
+  (focus back on it), with a click outside and when the focus leaves it.
+
+      {{ include('@NowoUiKitBundle/partials/_filter_choices.html.twig', {field: form.status, any: 'Any status', several: '%count% statuses'}, false) }}
+
+  Required:
+    - field: FormView of an expanded choice (`expanded: true`, usually with `multiple: true`)
+  Optional:
+    - any (View\Label|string): text with nothing ticked. Without it (or with "Any" alone) the name shows before the value
+    - several (View\Label|string): text with more than one box ticked, with %count% (default filters.several)
+    - label (View\Label|string): the name (default the field's label)
+    - naming: the result of nowo_ui_filter_field() when the caller has it (partials/_filter_field.html.twig)
+#}
+{% set _naming = naming ?? nowo_ui_filter_field(field, {name: label ?? null, placeholder: any ?? null, several: several ?? null}) %}
+<details class="nowo-ui-filter-choices" data-nowo-ui-filter-choices data-nowo-ui-filter-choices-any="{{ _naming.any }}" data-nowo-ui-filter-choices-several="{{ _naming.several }}">
+    <summary class="nowo-ui-filter-choices__summary">
+        <span class="{{ _naming.label_class }}">{{ _naming.name }}<span class="visually-hidden">:</span></span>
+        <span class="nowo-ui-filter-choices__value" data-nowo-ui-filter-choices-value>{{ _naming.value }}</span>
+        <span class="nowo-ui-filter-choices__chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="nowo-ui-filter-choices__panel" role="group" aria-label="{{ _naming.name }}"{% if _naming.described_by %} aria-describedby="{{ _naming.described_by }}"{% endif %}>
+        {{ form_widget(field, {attr: _naming.attr|filter((v, k) => k is not same as('placeholder'))}) }}
+        {{ form_errors(field) }}
+        {{ form_help(field) }}
+    </div>
+</details>

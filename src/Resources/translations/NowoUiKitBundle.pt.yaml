@@ -125,6 +125,7 @@ filters.any: Qualquer
 filters.filter: "Filtrar"
 filters.clear_filters: "Limpar filtros"
 filters.more: "Mais filtros"
+filters.several: "%count% selecionados"
 multi_select.remove: Remover
 multi_select.no_results: Sem resultados
 date_range.from: De

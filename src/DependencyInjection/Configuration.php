@@ -1032,6 +1032,11 @@ final class Configuration implements ConfigurationInterface
                             ->defaultFalse()
                             ->info('2.65: below 48rem the filters card folds behind a "Filters (n)" button that opens it in a native modal <dialog> bottom sheet (the filter_bar sheet: macros/filter_sheet.html.twig, runtime filter-sheet, appended to the scripts partial by itself). false = the 2.64 output.')
                         ->end()
+                        ->enumNode('names')
+                            ->values([ListFiltersOptions::NAMES_ABOVE, ListFiltersOptions::NAMES_INSIDE])
+                            ->defaultValue(ListFiltersOptions::NAMES_ABOVE)
+                            ->info('2.96: where a filter shows its name. inside = no label above a field (its placeholder, its first option or a short name inside its border names it), the fields fill the rows and the actions close the last line; also the default of the filter_bar partial. ListPage::filtersNames wins. above = the 2.95 output.')
+                        ->end()
                     ->end()
                 ->end()
             ->end();

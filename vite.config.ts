@@ -90,6 +90,7 @@ type Entry =
   | 'bulk-select'
   | 'table-view'
   | 'filter-sheet'
+  | 'filter-choices'
   | 'form-busy'
   | 'secret-once'
   | 'tabs-overflow'
@@ -692,6 +693,22 @@ const configs: Record<Entry, { build: object }> = {
         output: {
           format: 'iife' as const,
           entryFileNames: 'js/nowo-ui-filter-sheet.js',
+        },
+      },
+      minify: true,
+      sourcemap: false,
+    },
+  },
+  // 2.96 names inside the filter fields: the one-line field for several values
+  'filter-choices': {
+    build: {
+      outDir: 'src/Resources/public',
+      emptyOutDir: false,
+      rollupOptions: {
+        input: 'src/Resources/assets/src/nowo-ui-filter-choices.ts',
+        output: {
+          format: 'iife' as const,
+          entryFileNames: 'js/nowo-ui-filter-choices.js',
         },
       },
       minify: true,

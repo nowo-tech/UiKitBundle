@@ -1,0 +1,16 @@
+{# 2.96: the filter_bar partial with the names inside its fields, on a page that is not a list scaffold. #}
+{% extends layout ?? 'page_contract/layouts/admin.html.twig' %}
+
+{% block nowo_ui_content %}
+    <h1>Filter bar with names inside</h1>
+    {% include '@NowoUiKit/partials/_filter_bar.html.twig' with {
+        filter_names: 'inside',
+        filter_pager: 'per_page',
+        filter_fields: {
+            q: {placeholder: 'Search customers…'},
+            status: {placeholder: 'Any status', several: '%count% statuses'},
+            channel: {placeholder: 'Any channel'},
+        },
+        reset_href: clear,
+    } %}
+{% endblock %}

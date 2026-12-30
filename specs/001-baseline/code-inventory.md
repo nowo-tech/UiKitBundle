@@ -131,6 +131,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | Source file | Spec section | Requirement IDs |
 | --- | --- | --- |
 | `Twig/ThemeExtension.php` | Page contract Twig API: `nowo_ui_class` / `attrs` / `partial` / `tokens` / `page_header` / `script_names` / `action_form` / `form` / `form_hidden` / `header_actions` / `font_preload` / `visible_when` (2.23), filters `nowo_ui_trans` / `nowo_ui_translatable` | FR-THEME-002, FR-PAGEHEADER-001, FR-SCRIPTS-001, FR-FORM-001, FR-FORM-002, FR-HEADERACTIONS-001, FR-FONTPRELOAD-001, FR-I18N-002, FR-VISIBLEWHEN-001 |
+| `Twig/FilterFieldNaming.php` | How a filter field shows its name, and the groups of a bar (2.96) | FR-FILTERNAMES-002, FR-FILTERNAMES-003 |
 | `Twig/ActionIconsExtension.php` | Globals `nowo_ui_kit_action_icons` / `nowo_ui_kit_action_variants` from `action_icons` / `action_variants`, name grammar, kind list | FR-THEME-002 |
 | `Twig/AppearanceExtension.php` | `nowo_ui_appearance()`, `_css()`, `_style(nonce)`, `_presets(mode)` (only when appearance is enabled) | FR-APPEARANCE-005 |
 | `Twig/AreaNavExtension.php` | `nowo_ui_area_nav(area, context)` | FR-AREANAV-001 |
@@ -161,6 +162,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `View/Table.php` | Data table model (columns, rows, caption, sort, responsive cards, 2.34 `rowAttributes`) | FR-LIST-001, FR-SORT-002 |
 | `View/Column.php` | Table column (priority, required, 2.20 sort key / first / type / value key) | FR-LIST-001, FR-SORT-002 |
 | `View/FilterField.php` | Filter field options (width, row attributes; 2.72 `more` / `pager` placement) | FR-LIST-001 |
+| `View/FilterWords.php` | Generic words and self-named values of filters (2.96) | FR-FILTERNAMES-002, FR-FILTERNAMES-005 |
 | `View/EmptyState.php` | Empty state of a list | FR-LIST-001 |
 | `View/Pagination.php` | Pagination shape (`fromArray`, `fromPagerfanta`, `fromKnp`, `fromTotal`, compact variant; 2.23 modes `pager` / `infinite` / `responsive`, `withMode()`) | FR-PAGINATION-001, FR-PAGINATION-002 |
 | `View/PaginationRequest.php` | Load-more request helpers (2.77: `isLoadMore()` on `X-Nowo-Ui-Pagination`, `vary()`) | FR-PAGINATION-002 |
@@ -184,6 +186,8 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | Source file | Spec section | Requirement IDs |
 | --- | --- | --- |
 | `Test/PageContractTestCase.php` | Shared REQ-UI-003 page contract test for UI bundles | FR-TESTKIT-001, FR-FORMACTIONS-001 |
+| `Test/FilterBarNames.php` | Problems of the names of a rendered filter bar (2.96) | FR-FILTERNAMES-005 |
+| `Test/FilterBarNamesAssertions.php` | PHPUnit assertions over it, per language | FR-FILTERNAMES-005 |
 | `Test/PageFixture.php` | One page fixture (template + context) | FR-TESTKIT-001 |
 | `Test/RenderedPage.php` | Rendered page with contract assertions and missing translation ids | FR-TESTKIT-001, FR-FORMACTIONS-001 |
 | `Test/StubHost.php` | Stub host layouts and marker theme | FR-TESTKIT-001 |
@@ -693,7 +697,12 @@ Produced by `pnpm run build` (`vite.config.ts`, one `VITE_ENTRY` per IIFE; `buil
 | `Resources/views/partials/_dropzone.html.twig` | File dropzone partial | FR-DROPZONE-001 |
 | `Resources/assets/src/nowo-ui-dropzone.ts` | Dropzone runtime | FR-DROPZONE-001 |
 | `Resources/views/partials/_filter_bar.html.twig` | Filter bar partial | FR-FILTERSHEET-001 |
+| `Resources/views/partials/_filter_field.html.twig` | One filter field with its name inside (2.96) | FR-FILTERNAMES-002 |
+| `Resources/views/partials/_filter_rows.html.twig` | Rows of such fields, periods together, actions with the last one | FR-FILTERNAMES-003 |
+| `Resources/views/partials/_filter_choices.html.twig` | One-line field for several values | FR-FILTERNAMES-004 |
+| `Resources/views/partials/_filter_choices_script.html.twig` | Its script tag, with the CSP nonce | FR-FILTERNAMES-004 |
 | `Resources/assets/src/nowo-ui-filter-sheet.ts` | Filter sheet runtime (`filter_bar`, 2.65 `list_filters`) | FR-FILTERSHEET-001, FR-FILTERSHEET-002 |
+| `Resources/assets/src/nowo-ui-filter-choices.ts` | One-line field runtime: text, Escape, click outside (2.96) | FR-FILTERNAMES-004 |
 | `Resources/views/partials/_error_summary.html.twig` | Error summary partial | FR-FORMBUSY-001 |
 | `Resources/assets/src/nowo-ui-form-busy.ts` | Form busy and error summary focus runtime | FR-FORMBUSY-001 |
 | `Resources/views/partials/_table_view.html.twig` | Table view controls partial | FR-TABLEVIEW-001 |
@@ -720,6 +729,7 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | `Resources/public/js/nowo-ui-bulk-select.js` | `assets/src/nowo-ui-bulk-select.ts` | FR-BUILD-001, FR-BULK-001 |
 | `Resources/public/js/nowo-ui-dropzone.js` | `assets/src/nowo-ui-dropzone.ts` | FR-BUILD-001, FR-DROPZONE-001 |
 | `Resources/public/js/nowo-ui-filter-sheet.js` | `assets/src/nowo-ui-filter-sheet.ts` | FR-BUILD-001, FR-FILTERSHEET-001 |
+| `Resources/public/js/nowo-ui-filter-choices.js` | `assets/src/nowo-ui-filter-choices.ts` | FR-BUILD-001, FR-FILTERNAMES-004 |
 | `Resources/public/js/nowo-ui-form-busy.js` | `assets/src/nowo-ui-form-busy.ts` | FR-BUILD-001, FR-FORMBUSY-001 |
 | `Resources/public/js/nowo-ui-table-view.js` | `assets/src/nowo-ui-table-view.ts` | FR-BUILD-001, FR-TABLEVIEW-001 |
 | `Resources/public/js/nowo-ui-tooltip.js` | `assets/src/nowo-ui-tooltip.ts` | FR-BUILD-001, FR-TOOLTIP-001 |

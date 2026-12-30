@@ -603,6 +603,7 @@ of the list scaffold filter card. Unset (or any key at its default) = the 2.29 m
 | `fold.testids` | bool | `false` | `data-testid` `filters-collapse-toggle` / `filters-collapse-summary` |
 | `fold.morph` | bool | `false` | add the `<morph-icon>` to the toggle |
 | `sheet` | bool | `false` | 2.65: below 48rem the card folds behind "Filters (n)" and opens in the `filter_bar` native `<dialog>` bottom sheet; the `scripts` partial adds the `filter-sheet` runtime by itself ([USAGE](USAGE.md#phone-sheet-265)) |
+| `names` | string | `above` | 2.96: `inside` = no label above a filter, its name is in the field, the fields fill the rows and the actions close the last one; also the default of the `filter_bar` partial (`ListPage::filtersNames` / `filter_names` win) ([USAGE](USAGE.md#names-inside-the-filter-fields-296)) |
 
 Icons: canonical names or set-specific ones (`tabler:filter`; letters, digits, `_ : . -`). Class lists: printable
 characters (printed escaped). Usage and per-call options: [USAGE](USAGE.md#list-scaffold-filter-options-230).

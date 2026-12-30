@@ -16,6 +16,9 @@
 - [List scaffold filter options (2.30)](#list-scaffold-filter-options-230)
   - [Phone sheet (2.65)](#phone-sheet-265)
 - [List filters standard (2.72)](#list-filters-standard-272)
+- [Names inside the filter fields (2.96)](#names-inside-the-filter-fields-296)
+  - [A bar of your own](#a-bar-of-your-own)
+  - [Test it](#test-it)
 - [Sortable column headers (2.20)](#sortable-column-headers-220)
   - [Server-side lists](#server-side-lists)
   - [Client-side tables](#client-side-tables)
@@ -741,6 +744,122 @@ new ListPage(
 
 ![List filters standard, desktop](images/demo/kit-list-filters-standard-desktop.webp)
 ![List filters standard, phone sheet](images/demo/kit-list-filters-standard-phone.webp)
+
+## Names inside the filter fields (2.96)
+
+A filter bar without labels above its fields: every field says inside what it filters, and the accessible name stays.
+Opt-in, for the whole host, for one list or for one bar:
+
+```yaml
+nowo_ui_kit:
+    theme:
+        pages:
+            list: { filters: { names: inside } }   # default: above
+```
+
+```php
+new ListPage($header, $columns, $rows, $form->createView(),
+    filtersClearHref: $this->generateUrl('order_index'),
+    filterFields: [
+        new FilterField('q', 'Number or customer'),
+        new FilterField('type', 'Any type'),
+        new FilterField('status', 'Any status', several: '%count% statuses'),
+        new FilterField('per_page', pager: true),
+    ],
+    filtersNames: 'inside',
+);
+```
+
+What each kind of field shows:
+
+| Field | In the form type | Shows |
+|---|---|---|
+| Text | `SearchType`, `label: 'Search'` + `FilterField('q', 'Number or customer')` | its placeholder; without one, its label |
+| Optional select | `ChoiceType`, `required: false`, `placeholder: 'Any type'` (or the `FilterField` placeholder) | its first option, "Any type"; when that is only "Any", the name before it: "Type Any" |
+| Select that always has a value | `ChoiceType`, `label: 'Sort by'` | the name inside the border: "Sort by Newest first" |
+| Rows per page | `ChoiceType` with options "25 per page" + `FilterField('per_page', pager: true)` | its value, next to the buttons |
+| Date | `DateType`, `widget: 'single_text'`, `label: 'From'` | the name inside the border: "From dd/mm/yyyy" |
+| Period | two of them named `from` / `to`, `since` / `until`, `start` / `end`, `after` / `before`, or ending so (`issued_from` / `issued_to`) | both days, always together |
+| Several values | `ChoiceType`, `expanded: true`, `multiple: true` + `FilterField('status', 'Any status', several: '%count% statuses')` | one line: "Any status", "Paid" or "3 statuses"; it opens the list |
+| Check box | `CheckboxType`, `label: 'Archived too'` | the box and its text, framed like a field |
+
+- `FilterField::label` draws a shorter name than the form's label. `width` (`xs`, `sm`, `md`, `lg`, `full`) is the base
+  width; every field grows to fill its row.
+- The fields wrap when the next one does not fit. The pager, Filter and Clear share the last line with the last field; if
+  the bar ends with a period, the last single field goes after it to be the one next to them. At widths where not even
+  one field and the actions fit (320 px), the actions go under it.
+- Tokens: `--nowo-ui-filters-field-min` (base width, `11.5rem`), `--nowo-ui-filters-gap`, `--nowo-ui-filter-name-color`,
+  `--nowo-ui-filter-choices-max` (height of an open list), `--nowo-ui-filter-choices-z`.
+
+The `filter_bar` partial takes the same options:
+
+```twig
+{{ include(nowo_ui_partial('filter_bar'), {
+    form: form,
+    filter_names: 'inside',
+    filter_pager: 'per_page',
+    filter_fields: {
+        q: {placeholder: 'Number or customer'},
+        status: {placeholder: 'Any status', several: '%count% statuses'},
+        from: {label: 'From'},
+    },
+    reset_href: path('order_index'),
+}, false) }}
+```
+
+### A bar of your own
+
+A page that draws its own `<form>` uses the rows, or one field at a time. The class `nowo-ui-filter-fields` on the form
+or on any container lays them out:
+
+```twig
+{{ form_start(form, {attr: {class: 'nowo-ui-filter-fields'}}) }}
+    {{ include('@NowoUiKitBundle/partials/_filter_rows.html.twig', {
+        form: form,
+        fields: {q: {placeholder: 'Number or customer'}},
+        actions: include('@NowoUiKitBundle/partials/_filter_actions.html.twig', {clear_href: path('order_index')}, false),
+    }, false) }}
+{{ form_end(form) }}
+
+{{ include('@NowoUiKitBundle/partials/_filter_field.html.twig', {field: form.from, options: {label: 'From'}}, false) }}
+{{ include('@NowoUiKitBundle/partials/_filter_choices.html.twig', {field: form.status, any: 'Any status', several: '%count% statuses'}, false) }}
+```
+
+The one-line field is a `<details>`: it opens, closes and submits without JavaScript. `js/nowo-ui-filter-choices.js`
+updates its text and closes it with Escape (the focus returns to it), a click outside or the focus leaving. The
+`list_filters` and `filter_bar` partials print that script when they need it; a bar of your own adds `filter-choices` to
+`script_names`.
+
+### Test it
+
+`Test\FilterBarNames` reads the rendered HTML and lists what is wrong: a label above a field, a field without a name, a
+generic word alone ("Any", "Todos"), the same text on two fields, a raw translation key, or an accessible name that does
+not contain the visible one. In a host or a kit, with the trait:
+
+```php
+use Nowo\UiKitBundle\Test\FilterBarNamesAssertions;
+
+final class OrderFiltersTest extends WebTestCase
+{
+    use FilterBarNamesAssertions;
+
+    public function testEveryFilterSaysWhatItFilters(): void
+    {
+        $client = self::createClient();
+        $this->assertFilterFieldNamesInEveryLocale(static function (string $locale) use ($client): string {
+            $client->request('GET', '/'.$locale.'/orders');
+
+            return (string) $client->getResponse()->getContent();
+        });
+    }
+}
+```
+
+`assertFilterFieldNamesInEveryLocale($render, ['en', 'es'])` limits the languages (default: the seven of the kit);
+`assertFilterFieldNames($html)` checks one page. In a kit, `PageContractTestCase` does it for every page with a filter
+bar once `filterNamesChecked()` returns true. The helper reads HTML and class names, not CSS: a label that your own
+stylesheet hides counts as visible unless its class is in `new FilterBarNames(hiddenClasses: […])`, and a name of your
+own inside a field needs `insideClasses` (override `filterBarNames()`).
 
 ## Sortable column headers (2.20)
 
@@ -5282,6 +5401,7 @@ Opt-in runtimes (add them to `script_names` or print them after `nowo_ui_partial
 | Runtime | For |
 |---|---|
 | `filter-sheet` | `filter_bar`: the phone sheet; 2.65: also `list_filters` with `theme.pages.list.filters.sheet` (then appended by the `scripts` partial itself) |
+| `filter-choices` | the one-line field for several values (2.96); `list_filters` and `filter_bar` print it by themselves |
 | `bulk-select` | `bulk_bar` / `bulk_toggle` |
 | `table-view` | `table_view`: density and columns |
 | `tooltip` | `tooltip`: placement, Escape, touch |

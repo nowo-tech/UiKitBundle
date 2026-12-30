@@ -3207,7 +3207,7 @@ form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filters-more {
    and form fields. Dropping the native appearance and the intrinsic min-width lets it fill its field. Scoped to iOS
    (`-webkit-touch-callout`) and to the kit's form / filter containers; no markup change. */
 @supports (-webkit-touch-callout: none) {
-  :is(.nowo-ui-filters, .nowo-ui-filter-bar, form.nowo-ui-form, .nowo-ui-dialog__body form) input[type='date'] {
+  :is(.nowo-ui-filters, .nowo-ui-filter-bar, .nowo-ui-filter-fields, form.nowo-ui-form, .nowo-ui-dialog__body form) input[type='date'] {
     -webkit-appearance: none;
     appearance: none;
     min-width: 0;
@@ -3922,6 +3922,353 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   .nowo-ui-filter-sheet[data-nowo-ui-filter-sheet-ready] > .nowo-ui-filter-sheet__panel {
     display: none;
   }
+}
+
+/* --- Names inside the filter fields (2.96, theme.pages.list.filters.names: inside, partials/_filter_rows.html.twig) ---
+ * `nowo-ui-filter-fields` on the form (or any container) opts in: no label above a field, the fields fill the width and
+ * wrap only when the next one does not fit. Every item has a real width (its flex basis), so the last item, the last
+ * field plus the actions group, is as wide as both in any language and the two always wrap together. A period is one
+ * item too. Tokens: --nowo-ui-filters-field-min (11.5rem here), --nowo-ui-filters-gap, --nowo-ui-filter-control-height,
+ * --nowo-ui-filter-name-color, --nowo-ui-filter-choices-max (height of the open list), --nowo-ui-filter-choices-z.
+ */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields {
+  /* !important here and on the widths below: the framework classes of the slots (d-grid, grid, form-control, w-full,
+     max-w-xs) and resets of <summary> are not in a layer. */
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--nowo-ui-filters-gap, 0.5rem 0.75rem);
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  inline-size: var(--nowo-ui-filters-field-min, 11.5rem);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  /* the Bootstrap `mb-3` of the form theme's rows: the gap spaces them */
+  margin: 0 !important;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field.nowo-ui-filters__field--xs {
+  inline-size: 8rem;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field.nowo-ui-filters__field--md {
+  inline-size: 14rem;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field.nowo-ui-filters__field--lg {
+  inline-size: 23rem;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field.nowo-ui-filters__field--full {
+  flex-basis: 100%;
+}
+
+/* As wide as the name and the value need, so a long name is not cut while there is room for it. No percentage in the
+   minimum: it counts as 0 in the width of a period or of the last group, which then wraps inside. */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field--named:not([class*='nowo-ui-filters__field--']),
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field--check:not([class*='nowo-ui-filters__field--']) {
+  inline-size: auto;
+  min-inline-size: min(var(--nowo-ui-filters-field-min, 11.5rem), 60vw);
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field :is(input, select, textarea):not([type='checkbox'], [type='radio']) {
+  box-sizing: border-box;
+  inline-size: 100% !important;
+  min-inline-size: 0;
+  max-inline-size: none !important;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields :where(.nowo-ui-filter-field) :where(input:not([type='checkbox'], [type='radio'], [type='color'], [type='range'], [type='file'], [type='hidden']), select:not([multiple], [size])) {
+  block-size: var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem));
+  min-block-size: var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem));
+}
+
+/* The browser's own parts (calendar button, boxes) follow the dark theme, or a dark calendar sits on a dark field. */
+[data-theme='dark'] .nowo-ui-filter-fields {
+  color-scheme: dark;
+}
+
+/* One frame, painted like an input, for a name with its value, a checkbox with its text and a closed list of boxes. */
+.nowo-ui-filter-field__frame,
+.nowo-ui-filter-field--check,
+.nowo-ui-filter-choices__summary {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem));
+  padding-inline: var(--nowo-ui-input-px, 0.6rem);
+  border: 1px solid var(--nowo-ui-input-border, var(--nowo-ui-border-strong));
+  border-radius: var(--nowo-ui-input-radius, var(--nowo-ui-radius));
+  background-color: var(--nowo-ui-input-bg, var(--nowo-ui-surface));
+  color: var(--nowo-ui-input-text, var(--nowo-ui-text));
+  font-size: var(--nowo-ui-input-font-size, inherit);
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field.nowo-ui-filter-field--check {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.nowo-ui-filter-field__frame:focus-within,
+.nowo-ui-filter-field--check:has(:focus-visible),
+.nowo-ui-filter-choices__summary:focus-visible {
+  border-color: var(--nowo-ui-input-focus-border, var(--nowo-ui-primary));
+  outline: 2px solid var(--nowo-ui-focus-ring-color, color-mix(in srgb, var(--nowo-ui-primary) 80%, transparent));
+  outline-offset: 1px;
+}
+
+.nowo-ui-filter-field__frame:has([aria-invalid='true']) {
+  border-color: var(--nowo-ui-danger);
+}
+
+/* !important: the kit's or the host's form-label margins, unlayered or not. */
+.nowo-ui-filter-field__name {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  color: var(--nowo-ui-filter-name-color, var(--nowo-ui-muted));
+  font-size: inherit;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The frame has the border and the focus ring: the control in it draws none, whatever the host's input class paints. */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='color'], [type='range']) {
+  flex: 1 1 auto;
+  inline-size: 9rem !important;
+  block-size: auto;
+  min-block-size: calc(var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem)) - 2px);
+  margin-block: 0 !important;
+  margin-inline: 0 calc(-1 * var(--nowo-ui-input-px, 0.6rem)) !important;
+  padding-block: 0;
+  padding-inline-start: 0;
+  border: 0 !important;
+  outline: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > input:is([type='date'], [type='month'], [type='week']) {
+  flex-shrink: 0;
+  inline-size: 8.75rem !important;
+  max-inline-size: 100% !important;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > input[type='datetime-local'] {
+  inline-size: 13rem !important;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > input[type='time'] {
+  inline-size: 6.5rem !important;
+}
+
+.nowo-ui-filter-field--check > label {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.nowo-ui-filter-field--check > input {
+  flex: none;
+  order: -1;
+  margin: 0;
+}
+
+/* The help of a filter is read by assistive technology only: a line under one field would break the row. An open list
+   of boxes shows its own. */
+.nowo-ui-filter-field :is(.help-text, .form-text, [id$='_help']):not(.nowo-ui-filter-choices *) {
+  position: absolute !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+
+/* From and To: side by side, one under the other only where both do not fit, never apart. */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-period {
+  display: flex;
+  flex: 2 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: inherit;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-last {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: inherit;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields :is(.nowo-ui-filters__actions, .nowo-ui-filter-bar__actions, .nowo-ui-filter-sheet__actions) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: flex-start;
+  min-block-size: var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem));
+  max-inline-size: 100%;
+  margin: 0;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields > .nowo-ui-filters-more {
+  flex: 1 0 100%;
+}
+
+/* "25 per page" in the actions: as wide as its own text. */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field:is(.nowo-ui-filters__actions *, .nowo-ui-filter-bar__actions *, .nowo-ui-filter-sheet__actions *) {
+  flex: 0 1 auto;
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field:is(.nowo-ui-filters__actions *, .nowo-ui-filter-bar__actions *, .nowo-ui-filter-sheet__actions *) select {
+  inline-size: auto !important;
+}
+
+/* Several values in one line: a <details>. */
+.nowo-ui-filter-choices {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.nowo-ui-filter-choices__summary {
+  display: flex !important;
+  cursor: pointer;
+  list-style: none;
+}
+
+.nowo-ui-filter-choices__summary::-webkit-details-marker {
+  display: none;
+}
+
+.nowo-ui-filter-choices__value {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Drawn with borders, so forced colors keep it. */
+.nowo-ui-filter-choices__chevron {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-block-start: -0.25rem;
+  margin-inline-end: 0.125rem;
+  border: solid currentcolor;
+  border-width: 0 0.125rem 0.125rem 0;
+  transform: rotate(45deg);
+}
+
+.nowo-ui-filter-choices[open] > .nowo-ui-filter-choices__summary > .nowo-ui-filter-choices__chevron {
+  margin-block-start: 0.25rem;
+  transform: rotate(225deg);
+}
+
+/* Never wider than its field, so it cannot leave the page sideways; it scrolls inside. */
+.nowo-ui-filter-choices__panel {
+  position: absolute;
+  z-index: var(--nowo-ui-filter-choices-z, var(--nowo-ui-z-popover, 1080));
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline: 0;
+  box-sizing: border-box;
+  max-block-size: var(--nowo-ui-filter-choices-max, min(18rem, 50vh));
+  padding: 0.5rem 0.75rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--nowo-ui-border-strong);
+  border-radius: var(--nowo-ui-radius);
+  background: var(--nowo-ui-surface);
+  color: var(--nowo-ui-text);
+  box-shadow: 0 0.5rem 1.25rem color-mix(in srgb, var(--nowo-ui-text) 18%, transparent);
+}
+
+/* A form theme that prints the boxes and their labels as siblings. */
+.nowo-ui-filter-choices__panel > div:has(> input) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+/* One box per line, also with a form theme that puts the box in its label. */
+.nowo-ui-filter-choices__panel > div > label:has(> input) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nowo-ui-filter-choices__panel label {
+  min-block-size: 1.5rem;
+  margin: 0;
+  padding-block: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+/* Phones and the phone sheet: the open list pushes the page instead of covering it. */
+@media (max-width: 40rem) {
+  .nowo-ui-filter-choices__panel {
+    position: static;
+    margin-block-start: 0.25rem;
+    box-shadow: none;
+  }
+}
+
+.nowo-ui-filter-sheet__dialog-body .nowo-ui-filter-choices__panel {
+  position: static;
+  margin-block-start: 0.25rem;
+  box-shadow: none;
+}
+
+.nowo-ui-filter-sheet__dialog-body :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields :is(.nowo-ui-filter-field, .nowo-ui-filter-period):not(.nowo-ui-filter-period > *, .nowo-ui-filters__actions *, .nowo-ui-filter-sheet__actions *) {
+  flex-basis: 100%;
+}
+
+/* In the sheet the actions stick to its bottom, so they belong to the form, not to the last field. */
+.nowo-ui-filter-sheet__dialog-body :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-last {
+  display: contents;
+}
+
+.nowo-ui-filter-sheet__dialog-body :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-last > :is(.nowo-ui-filters__actions, .nowo-ui-filter-sheet__actions) {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  flex: 1 0 100%;
+  order: 2;
+  max-inline-size: none;
+  margin-inline: -1rem;
+  margin-block-end: -1rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--nowo-ui-border);
+  background: var(--nowo-ui-surface);
 }
 
 /* --- Bulk selection bar (2.61, js/nowo-ui-bulk-select.js) --- */

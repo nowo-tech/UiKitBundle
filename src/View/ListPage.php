@@ -47,6 +47,9 @@ use Symfony\Component\Form\FormView;
  * `emptyEmbedded` (Beacon UX audit v1.200 #20): true renders the empty state flat, as part of the list card (`empty`
  * partial option `embedded`, slot `empty_embedded`), false as a block of its own (2.84); null (default) = the host
  * option `theme.pages.list.empty_embedded` (default false).
+ * `filtersNames` (2.96): `inside` shows the name of every filter inside its field (no label above it) and fills the rows,
+ * `above` keeps the form theme's labels; null (default) = the host option `theme.pages.list.filters.names` (default
+ * `above`).
  */
 final readonly class ListPage
 {
@@ -130,7 +133,11 @@ final readonly class ListPage
         public ?bool $filtersMoreOpen = null,
         public ?bool $cardPrimaryAction = null,
         public ?bool $emptyEmbedded = null,
+        public ?string $filtersNames = null,
     ) {
+        if (null !== $filtersNames && !\in_array($filtersNames, ListFiltersOptions::NAMES, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid ListPage filtersNames "%s" (%s).', $filtersNames, implode('|', ListFiltersOptions::NAMES)));
+        }
         if (null !== $filtersGrid && !\in_array($filtersGrid, ListFiltersOptions::GRID_MODES, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid ListPage filtersGrid "%s" (%s).', $filtersGrid, implode('|', ListFiltersOptions::GRID_MODES)));
         }

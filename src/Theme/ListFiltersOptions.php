@@ -22,6 +22,10 @@ use InvalidArgumentException;
  *   bottom sheet, the same markup and runtime as the `filter_bar` partial (`macros/filter_sheet.html.twig`,
  *   `js/nowo-ui-filter-sheet.js`, appended to the `scripts` partial by itself). Default false: the 2.64 output.
  *
+ * - `names` (2.96): `above` (default: the form theme's labels, the 2.95 output) or `inside` (no label above a field: its
+ *   placeholder, its first option or a short name inside its border names it, the fields fill the rows, the two days of
+ *   a period stay together and the actions close the last line); `ListPage::filtersNames` wins.
+ *
  * Immutable and request-independent (worker safe).
  */
 final readonly class ListFiltersOptions
@@ -35,13 +39,20 @@ final readonly class ListFiltersOptions
     /** Grid modes a page may pick per call (`ListPage::filtersGrid`); the host option also takes a track list. */
     public const GRID_MODES = [self::GRID_AUTO_FIT, self::GRID_AUTO_FILL];
 
+    public const NAMES_ABOVE = 'above';
+
+    public const NAMES_INSIDE = 'inside';
+
+    /** Where a filter field shows its name (`ListPage::filtersNames`, 2.96). */
+    public const NAMES = [self::NAMES_ABOVE, self::NAMES_INSIDE];
+
     /** Token (without `--nowo-ui-`) the custom track list is printed as. */
     public const GRID_TOKEN = 'filters-grid-columns';
 
     public const FOLD_COOKIE = 'nowo_ui_filters_collapsed';
 
     /** Keys of the `filters` config map. */
-    private const KEYS = ['display', 'submit_icon', 'clear_icon', 'submit_class', 'clear_class', 'grid', 'fold', 'sheet'];
+    private const KEYS = ['display', 'submit_icon', 'clear_icon', 'submit_class', 'clear_class', 'grid', 'fold', 'sheet', 'names'];
 
     /** Keys of the `filters.fold` config map. */
     private const FOLD_KEYS = ['enabled', 'cookie', 'cookie_path', 'icons', 'testids', 'morph'];
@@ -76,7 +87,11 @@ final readonly class ListFiltersOptions
         public bool $foldTestids = false,
         public bool $foldMorph = false,
         public bool $sheet = false,
+        public string $names = self::NAMES_ABOVE,
     ) {
+        if (!\in_array($names, self::NAMES, true)) {
+            throw new InvalidArgumentException(\sprintf('names "%s" must be %s.', $names, implode(' or ', self::NAMES)));
+        }
         if (null !== $display && !\in_array($display, self::DISPLAYS, true)) {
             throw new InvalidArgumentException(\sprintf('display "%s" must be null, %s.', $display, implode(', ', self::DISPLAYS)));
         }
@@ -141,6 +156,7 @@ final readonly class ListFiltersOptions
             self::bool($fold, 'testids', 'fold.testids'),
             self::bool($fold, 'morph', 'fold.morph'),
             self::bool($config, 'sheet', 'sheet'),
+            self::nullableString($config, 'names') ?? self::NAMES_ABOVE,
         );
     }
 
@@ -212,6 +228,14 @@ final readonly class ListFiltersOptions
         }
 
         return '';
+    }
+
+    /**
+     * Whether the fields show their names inside; `$perCall` (`ListPage::filtersNames`) wins over the host option (2.96).
+     */
+    public function namesInside(?string $perCall = null): bool
+    {
+        return self::NAMES_INSIDE === ($perCall ?? $this->names);
     }
 
     /**

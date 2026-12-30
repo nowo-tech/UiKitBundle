@@ -48,6 +48,7 @@ final class ListFiltersConfigurationTest extends TestCase
                 'morph' => false,
             ],
             'sheet' => false,
+            'names' => 'above',
         ], $config['theme']['pages']['list']['filters']);
         self::assertEquals(new ListFiltersOptions(), Theme::fromConfig('bootstrap5', $config['theme'])->listFilters());
     }
