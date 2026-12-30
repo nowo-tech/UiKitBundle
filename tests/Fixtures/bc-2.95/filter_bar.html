@@ -1,0 +1,46 @@
+    <div id="nowo-ui-filter-bar" class="nowo-ui-filter-sheet" data-nowo-ui-filter-sheet data-nowo-ui-region="filters">
+    <div class="nowo-ui-filter-sheet__bar">
+        <button type="button" class="nowo-ui-btn nowo-ui-btn--outline nowo-ui-filter-sheet__toggle" aria-haspopup="dialog" aria-controls="nowo-ui-filter-bar-dialog" data-nowo-ui-filter-sheet-open>Filters</button>
+        
+    </div>
+    <div class="nowo-ui-filter-sheet__panel" data-nowo-ui-filter-sheet-panel>
+        <form name="filters" method="get" class="nowo-ui-filter-sheet__form">
+            <div class="nowo-ui-filter-sheet__fields">
+                                    <div><label for="filters_q">Q</label><input type="search" id="filters_q" name="filters[q]" /></div>                                    <div><label for="filters_type">Type</label><select id="filters_type" name="filters[type]"><option value=""></option><option value="invoice">Invoice</option></select></div>                                <div class="nowo-ui-filter-sheet__actions">
+                    <button type="submit" class="nowo-ui-btn nowo-ui-btn--outline">Apply</button>
+                    <a class="nowo-ui-btn nowo-ui-btn--link" href="/orders">Reset</a>                    
+                </div>
+            </div>
+        </form>
+    </div>
+    <dialog id="nowo-ui-filter-bar-dialog" class="nowo-ui-filter-sheet__dialog" aria-labelledby="nowo-ui-filter-bar-title" closedby="any" data-nowo-ui-filter-sheet-dialog>
+        <div class="nowo-ui-filter-sheet__dialog-header">
+            <h2 id="nowo-ui-filter-bar-title" class="nowo-ui-filter-sheet__dialog-title">Filters</h2>            <button type="button" class="nowo-ui-btn nowo-ui-btn--icon nowo-ui-filter-sheet__close" title="Close" aria-label="Close" data-nowo-ui-filter-sheet-close><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Close</span>
+            </button>        </div>
+        <div class="nowo-ui-filter-sheet__dialog-body" data-nowo-ui-filter-sheet-slot></div>
+    </dialog>
+</div>
+
+--
+    <div id="fb" class="nowo-ui-filter-sheet" data-nowo-ui-filter-sheet data-nowo-ui-region="filters">
+    <div class="nowo-ui-filter-sheet__bar">
+        <button type="button" class="nowo-ui-btn nowo-ui-btn--outline nowo-ui-filter-sheet__toggle" aria-haspopup="dialog" aria-controls="fb-dialog" data-nowo-ui-filter-sheet-open>Filters</button>
+        
+    </div>
+    <div class="nowo-ui-filter-sheet__panel" data-nowo-ui-filter-sheet-panel>
+        <form name="filters" method="get" class="nowo-ui-filter-sheet__form">
+            <div class="nowo-ui-filter-sheet__fields">
+                                    <div><label for="filters_q">Q</label><input type="search" id="filters_q" name="filters[q]" /></div>                                    <div><label for="filters_type">Type</label><select id="filters_type" name="filters[type]"><option value=""></option><option value="invoice">Invoice</option></select></div>                                <div class="nowo-ui-filter-sheet__actions">
+                    <button type="submit" class="nowo-ui-btn nowo-ui-btn--outline">Apply</button>
+                                        
+                </div>
+            </div>
+        </form>
+    </div>
+    <dialog id="fb-dialog" class="nowo-ui-filter-sheet__dialog" aria-labelledby="fb-title" closedby="any" data-nowo-ui-filter-sheet-dialog>
+        <div class="nowo-ui-filter-sheet__dialog-header">
+            <h2 id="fb-title" class="nowo-ui-filter-sheet__dialog-title">Filters</h2>            <button type="button" class="nowo-ui-btn nowo-ui-btn--icon nowo-ui-filter-sheet__close" title="Close" aria-label="Close" data-nowo-ui-filter-sheet-close><i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Close</span>
+            </button>        </div>
+        <div class="nowo-ui-filter-sheet__dialog-body" data-nowo-ui-filter-sheet-slot></div>
+    </dialog>
+</div>

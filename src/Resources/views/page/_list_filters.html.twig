@@ -49,6 +49,10 @@
     - more (FilterField more: true / page.filtersMore): those rows fold under
       <details class="nowo-ui-filters-more filters-more" data-nowo-ui-filters-more> after the actions; its summary
       shows the number of set hidden filters; open while one is set (page.filtersMoreOpen forces it)
+
+  2.96 names inside the fields (page.filtersNames / theme option `names`: inside; default above = the 2.95 output): the
+  same rows through partials/_filter_rows.html.twig (no label above a field, periods together, the actions in the last
+  item) in a wrapping row (form class nowo-ui-filter-fields) instead of the grid.
 #}
 {% import '@NowoUiKitBundle/macros/filter_sheet.html.twig' as filter_sheet_count %}
 {% set _b = bundle|default(page.bundle) %}
@@ -57,7 +61,8 @@
 {% set _opts = nowo_ui_theme.listFilters() %}
 {% set _display = page.filtersDisplay ?? _opts.display %}
 {% set _fold = page.filtersFold ?? _opts.foldEnabled %}
-{% set _grid_class = _opts.gridClass(page.filtersGrid) %}
+{% set _inside = _opts.namesInside(page.filtersNames) %}
+{% set _grid_class = _inside ? 'nowo-ui-filter-fields' : _opts.gridClass(page.filtersGrid) %}
 {% set _form_attr = {class: nowo_ui_class('filters', _b) ~ (_grid_class ? ' ' ~ _grid_class), role: 'search', 'data-nowo-ui-filters': '', 'data-nowo-ui-region': region|default('filters')}|merge(nowo_ui_theme.attributesFor('filters', _b, {}, _pt)) %}
 {% if _fold and _form_attr.id is not defined %}
     {% set _form_attr = _form_attr|merge({id: 'nowo-ui-filters-' ~ (page.filters.vars.id is not empty ? page.filters.vars.id : 'list')}) %}
@@ -77,7 +82,7 @@
     {%~ if _fold %}
         {{ include('@NowoUiKitBundle/partials/_filters_collapse.html.twig', _opts.foldVariables()|merge({fold_key: page.filtersFoldKey, filter_form: page.filters, controls: _form_attr.id}), false) }}
     {%~ endif %}
-    {% set _more_html = '' %}{% set _more_active = 0 %}{% set _pager_html = '' %}{% for child in page.filters %}
+    {% set _more_html = '' %}{% set _more_active = 0 %}{% set _pager_html = '' %}{% set _inside_fields = {} %}{% set _inside_main = [] %}{% set _inside_more = [] %}{% for child in page.filters %}
         {% if not child.rendered %}
             {% set _field = page.filterFields[child.vars.name] ?? null %}
             {% set _attr = child.vars.attr %}
@@ -109,9 +114,10 @@
                 {% set _row_attr = _row_attr|merge(_field.rowAttributes) %}
                 {% set _row_class = _row_class|merge([_field.width ? 'nowo-ui-filters__field--' ~ _field.width : null, _field.rowClass]) %}
             {% endif %}
-            {% set _is_pager = page.isFilterPager(child.vars.name) %}{% set _is_more = not _is_pager and page.isFilterMore(child.vars.name) %}{% if _is_pager %}{% set _row_class = _row_class|merge(['nowo-ui-filters__pager']) %}{% endif %}{% if _attr.class is defined %}{% set _attr = _attr|merge({class: _attr.class|split(' ')|filter(c => c is not same as(''))|reduce((a, c) => c in a ? a : a|merge([c]), [])|join(' ')}) %}{% endif %}{% set _row = form_row(child, _row_vars|merge({attr: _attr, row_attr: _row_attr|merge({class: _row_class|filter(c => c)|join(' ')|split(' ')|filter(c => c is not same as(''))|reduce((a, c) => c in a ? a : a|merge([c]), [])|join(' ')})})) %}{% if _is_pager %}{% set _pager_html = _pager_html ~ _row %}{% elseif _is_more %}{% set _more_html = _more_html ~ _row %}{% set _more_active = _more_active + (((filter_sheet_count.active_count({children: [child]}) ~ '')|trim) + 0) %}{% endif %}{{ _is_pager or _is_more ? '' : _row|raw }}
+            {% set _is_pager = page.isFilterPager(child.vars.name) %}{% set _is_more = not _is_pager and page.isFilterMore(child.vars.name) %}{% if _is_pager %}{% set _row_class = _row_class|merge(['nowo-ui-filters__pager']) %}{% endif %}{% if _attr.class is defined %}{% set _attr = _attr|merge({class: _attr.class|split(' ')|filter(c => c is not same as(''))|reduce((a, c) => c in a ? a : a|merge([c]), [])|join(' ')}) %}{% endif %}{% set _row_attr = _row_attr|merge({class: _row_class|filter(c => c)|join(' ')|split(' ')|filter(c => c is not same as(''))|reduce((a, c) => c in a ? a : a|merge([c]), [])|join(' ')}) %}{% if _inside %}{% set _inside_options = {attr: _attr, row_attr: _row_attr, label: _field ? _field.label : null, placeholder: _field ? _field.placeholder : null, several: _field ? _field.several : null} %}{% set _inside_fields = _inside_fields|merge({(child.vars.name): _inside_options}) %}{% if _is_more %}{% set _inside_more = _inside_more|merge([child.vars.name]) %}{% elseif not _is_pager %}{% set _inside_main = _inside_main|merge([child.vars.name]) %}{% endif %}{% set _row = _is_pager ? include('@NowoUiKitBundle/partials/_filter_field.html.twig', {field: child, options: _inside_options}, false) : '' %}{% else %}{% set _row = form_row(child, _row_vars|merge({attr: _attr, row_attr: _row_attr})) %}{% endif %}{% if _is_pager %}{% set _pager_html = _pager_html ~ _row %}{% elseif _is_more %}{% set _more_html = _more_html ~ _row %}{% set _more_active = _more_active + (((filter_sheet_count.active_count({children: [child]}) ~ '')|trim) + 0) %}{% endif %}{{ _is_pager or _is_more ? '' : _row|raw }}
         {% endif %}
     {% endfor %}
+{% set _actions_html %}
     <div class="{{ nowo_ui_class('filters_actions', _b) }}{{ _pager_html is not same as('') ? ' nowo-ui-filter-bar__actions nowo-ui-filter-bar__actions--pager' }}"{{ nowo_ui_attrs('filters_actions', _b) }}>{{ _pager_html is same as('') ? '' : _pager_html|raw }}
         {% set _submit = page.filtersSubmit %}
         {% set _submit_label = _submit and _submit.label is not null ? _submit.label|nowo_ui_trans : 'filters.filter'|trans({}, 'NowoUiKitBundle') %}
@@ -157,6 +163,8 @@
             </div>
         {% endif %}
     </div>
+{% endset %}{% if _inside %}{% set _actions_html = include('@NowoUiKitBundle/partials/_filter_rows.html.twig', {form: page.filters, only: _inside_main, fields: _inside_fields, actions: _actions_html}, false) %}{% endif %}{{ _actions_html|raw }}{# (a comment ends the line without printing it) #}
+{% if _inside_more is not empty %}{% set _more_html = include('@NowoUiKitBundle/partials/_filter_rows.html.twig', {form: page.filters, only: _inside_more, fields: _inside_fields}, false) %}{% endif %}
     {%~ if _more_html is not same as('') %}
         {%~ set _more_open = page.filtersMoreOpen ?? (_more_active > 0) %}
         {%~ set _more_label = 'filters.more'|trans({}, 'NowoUiKitBundle') %}
@@ -168,12 +176,15 @@
             {%- if _more_active > 0 %} <span class="nowo-ui-filters-more__count" data-nowo-ui-filters-more-count><span aria-hidden="true">{{ _more_active }}</span><span class="visually-hidden">{{ 'filter_bar.active'|trans({'%count%': _more_active}, 'NowoUiKitBundle') }}</span></span>{% endif -%}
             {%- if _more_icons %}<span class="nowo-ui-filters-more__chevron filters-more__chevron" aria-hidden="true">{{ include('@NowoUiKitBundle/components/_icon.html.twig', {name: 'chevron_down', label: _more_label}, false)|trim|raw }}</span>{% endif -%}
         </summary>
-        <div class="nowo-ui-filters-more__fields filters-more__fields">
+        <div class="nowo-ui-filters-more__fields filters-more__fields{{ _inside ? ' nowo-ui-filter-fields' }}">
             {{ _more_html|raw }}
         </div>
     </details>
     {%~ endif %}
 {{ form_end(page.filters) }}
+{% if 'data-nowo-ui-filter-choices' in (_actions_html ~ _more_html) %}
+{{ include('@NowoUiKitBundle/partials/_filter_choices_script.html.twig', {}) }}
+{% endif %}
 {% if _sheet %}
     </div>
     {{ filter_sheet.dialog(_sheet_id, _sheet_title, 2, null) }}

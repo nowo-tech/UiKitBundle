@@ -1,0 +1,51 @@
+{#
+  The fields of a filter bar with their names inside (2.96, partials/_filter_field.html.twig), for a page that draws
+  its own bar. They fill the width of the container (class nowo-ui-filter-fields) and wrap only when the next one does
+  not fit; the two days of a period (from / to, since / until, start / end, after / before, also as the end of a name:
+  issued_from / issued_to) are one item, so a new line never splits them; the actions share the last item, so they are
+  never alone on a line while a field fits beside them. A period is too wide to share a phone or tablet line with them:
+  when it would be the last item, the last single field goes after it (in the DOM too, so the tab order is what shows).
+
+      {{ form_start(form, {attr: {class: 'nowo-ui-filter-fields'}}) }}
+          {{ include('@NowoUiKitBundle/partials/_filter_rows.html.twig', {
+              form: form,
+              except: ['per_page'],
+              fields: {status: {placeholder: 'Any status', several: '%count% statuses'}},
+              actions: include('@NowoUiKitBundle/partials/_filter_actions.html.twig', {clear_href: path('orders')}, false),
+          }, false) }}
+      {{ form_end(form) }}
+
+  Required:
+    - form: FormView of the filter form
+  Optional:
+    - only: list of field names to draw, in this order (default: every field not rendered yet, in the form's order;
+      hidden fields and buttons are left to form_end()). Two exceptions: the days of a period are drawn together, and with
+      `actions` the last single field goes after a period that would be the last item
+    - except: list of field names to leave out
+    - fields: field name => options of partials/_filter_field.html.twig
+    - actions: HTML of the actions group (partials/_filter_actions.html.twig), printed as given
+#}
+{% set _fields = fields|default({}) %}
+{% set _actions = actions|default('') %}
+{% set _groups = nowo_ui_filter_groups(form, only ?? null, except ?? [], _actions is not empty) %}
+{% for _group in _groups %}
+    {% set _with_actions = loop.last and _actions is not empty %}
+    {% if _with_actions %}
+<div class="nowo-ui-filter-last">
+    {% endif %}
+    {% if _group|length > 1 %}
+<div class="nowo-ui-filter-period">
+    {% endif %}
+    {% for _child in _group %}
+{{ include('@NowoUiKitBundle/partials/_filter_field.html.twig', {field: _child, options: _fields[_child.vars.name] ?? {}}, false) }}
+    {% endfor %}
+    {% if _group|length > 1 %}
+</div>
+    {% endif %}
+    {% if _with_actions %}
+{{ _actions|raw }}
+</div>
+    {% endif %}
+{% else %}
+{{ _actions|raw }}
+{% endfor %}

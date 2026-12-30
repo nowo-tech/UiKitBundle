@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.96.0](#to-2960)
 - [To 2.95.0](#to-2950)
 - [To 2.94.0](#to-2940)
 - [To 2.93.0](#to-2930)
@@ -201,6 +202,41 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.96.0
+
+From **2.95.x**. Minor, no breaking change in PHP or Twig. Run `assets:install` (or your deploy's equivalent): the
+stylesheet changed and there is a new script, `js/nowo-ui-filter-choices.js`.
+
+- **Nothing changes on screen until you opt in.** `theme.pages.list.filters.names` is `above` by default: list filters
+  and `filter_bar` print the same HTML as in 2.95. Bars a host or a kit draws by itself do not change either: every new
+  CSS rule needs the class `nowo-ui-filter-fields` or `nowo-ui-filter-field…`.
+- **What changes on screen with `names: inside`**, for every list scaffold and `filter_bar` of the host (a page keeps
+  its own choice with `filtersNames` / `filter_names`):
+  - labels above the fields disappear; dates and selects that always have a value show the name inside the border;
+  - an optional select whose empty option is only "Any" shows its name before it. Give it "Any status" (its
+    `placeholder`, or the `FilterField` placeholder) to show only that;
+  - the grid (`grid`, `filtersGrid`) is not used: fields have a base width and grow until the row is full.
+    `FilterField::width` sets that base width, and `full` a whole line;
+  - an `expanded` choice becomes a one-line field that opens a list;
+  - Filter, Clear and the pager move from the end of the form to the line of the last field. They are wrapped with it in
+    `.nowo-ui-filter-last`, so host CSS that selects `form > .nowo-ui-filters__actions` needs the descendant form. When
+    the bar ends with a period, the last single field is drawn after it, next to the actions;
+  - "More filters" takes its own line below them; the help of a field is read by assistive technology only;
+  - the error of a field prints under it in `.nowo-ui-filter-field__errors`, whatever the order your form theme uses, and
+    the `<details>` of a one-line field gets `.nowo-ui-filter-choices--invalid`. A check box keeps the row of your form
+    theme, with its error where that row prints it;
+  - the row blocks of your form theme (`form_row`, `<type>_row`, `_<field>_row`) are used for check boxes only. The label,
+    widget, errors and help blocks still apply to every field.
+- **Kits: leave `filtersNames` (and `filter_names`) unset**, so your lists follow the host: a host that does not opt in
+  sees no change, and one that does gets them all in one look. Require `"nowo-tech/ui-kit-bundle": "^2.96"` and write the
+  fields once for both modes: a real label in the form type, a placeholder that says what the field filters ("Any
+  status", never "Any" or "All"), `several` for an `expanded` choice and pager options that read "25 per page".
+  `FilterField::several` and `label` do nothing with labels above. Then return true from `filterNamesChecked()` in your
+  `PageContractTestCase`: it renders your pages as such a host would. Pass `'inside'` or `'above'` only on a page that
+  needs one look whatever the host says.
+- **Hosts with their own label inside a field**: `new FilterBarNames(insideClasses: ['your-class'])` tells the test
+  helper about it.
 
 ## To 2.95.0
 

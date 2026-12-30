@@ -21,6 +21,11 @@
       scheme renders no link)
     - submit_label / reset_label / close_label (View\Label|string)
     - attr: extra root attributes (no on*; id and the data-nowo-ui-* contract are the partial's)
+    - filter_names (2.96): `inside` shows the name of every field inside it (partials/_filter_rows.html.twig: no label above,
+      the fields fill the rows, periods stay together, the buttons close the last line); `above` = the form theme's
+      labels. Default: the host option theme.pages.list.filters.names (default above)
+    - filter_fields (2.96, with names inside): field name => {label, placeholder, several, attr, row_attr}
+    - filter_pager (2.96, with names inside): name of the "N per page" field, drawn first in the buttons group
   Blocks (embed): filter_bar_extra (content on the button row, e.g. the table view controls), filter_bar_actions
   (more buttons after Apply / Reset).
   2.65: the button, the count and the dialog come from macros/filter_sheet.html.twig (shared with the list_filters
@@ -38,6 +43,15 @@
 {% set _attr = nowo_ui_safe_attrs(attr|default({}), ['id', 'data-nowo-ui-filter-sheet', 'data-nowo-ui-region']) %}
 {% set _extra %}{{ block('filter_bar_extra') }}{% endset %}
 {% set _more_actions %}{{ block('filter_bar_actions') }}{% endset %}
+{% set _inside = (filter_names ?? ((nowo_ui_theme|default(null)) ? nowo_ui_theme.listFilters().names : 'above')) == 'inside' %}
+{% set _pager = _inside and filter_pager|default('') is not empty ? (form.children[filter_pager] ?? null) : null %}
+{% set _actions %}
+                <div class="nowo-ui-filter-sheet__actions{{ _pager ? ' nowo-ui-filter-bar__actions--pager' }}">{{ _pager ? include('@NowoUiKitBundle/partials/_filter_field.html.twig', {field: _pager, options: (filter_fields|default({}))[_pager.vars.name] ?? {}}, false) }}
+                    <button type="submit" class="nowo-ui-btn nowo-ui-btn--outline">{{ (submit_label ?? null) ? submit_label|nowo_ui_trans : 'filter_bar.apply'|trans({}, 'NowoUiKitBundle') }}</button>
+                    {% if _reset %}<a class="nowo-ui-btn nowo-ui-btn--link" href="{{ _reset }}">{{ (reset_label ?? null) ? reset_label|nowo_ui_trans : 'filter_bar.reset'|trans({}, 'NowoUiKitBundle') }}</a>{% endif %}
+                    {{ _more_actions }}
+                </div>
+{% endset %}
 <div id="{{ _id }}" class="nowo-ui-filter-sheet{{ (_attr.class ?? false) ? ' ' ~ _attr.class }}" data-nowo-ui-filter-sheet data-nowo-ui-region="filters"{{ nowo_ui_html_attrs(nowo_ui_attrs_without_class(_attr)) }}>
     <div class="nowo-ui-filter-sheet__bar">
         {{ filter_sheet.toggle(_id, _title, _count) }}
@@ -45,17 +59,23 @@
     </div>
     <div class="nowo-ui-filter-sheet__panel" data-nowo-ui-filter-sheet-panel>
         {{ form_start(form, {attr: form.vars.attr|merge({class: ((form.vars.attr.class ?? '') ~ ' nowo-ui-filter-sheet__form')|trim})}) }}
+            {%~ if _inside %}
+            <div class="nowo-ui-filter-sheet__fields nowo-ui-filter-fields">
+                {% set _rows = include('@NowoUiKitBundle/partials/_filter_rows.html.twig', {form: form, except: _pager ? [_pager.vars.name] : [], fields: filter_fields|default({}), actions: _actions}, false) %}
+                {{ _rows|raw }}
+            </div>
+            {%~ else %}
             <div class="nowo-ui-filter-sheet__fields">
                 {% for _child in form.children|default([]) %}
                     {% if not _child.rendered and 'hidden' not in _child.vars.block_prefixes and 'button' not in _child.vars.block_prefixes %}{{ form_row(_child) }}{% endif %}
                 {% endfor %}
-                <div class="nowo-ui-filter-sheet__actions">
-                    <button type="submit" class="nowo-ui-btn nowo-ui-btn--outline">{{ (submit_label ?? null) ? submit_label|nowo_ui_trans : 'filter_bar.apply'|trans({}, 'NowoUiKitBundle') }}</button>
-                    {% if _reset %}<a class="nowo-ui-btn nowo-ui-btn--link" href="{{ _reset }}">{{ (reset_label ?? null) ? reset_label|nowo_ui_trans : 'filter_bar.reset'|trans({}, 'NowoUiKitBundle') }}</a>{% endif %}
-                    {{ _more_actions }}
-                </div>
+                {{- _actions }}{# (a comment ends the line without printing it) #}
             </div>
+            {%~ endif %}
         {{ form_end(form) }}
+        {%~ if 'data-nowo-ui-filter-choices' in _rows|default('') %}
+        {{ include('@NowoUiKitBundle/partials/_filter_choices_script.html.twig') }}
+        {%~ endif %}
     </div>
     {{ filter_sheet.dialog(_id, _title, heading_level|default(2), close_label ?? null) }}
 </div>

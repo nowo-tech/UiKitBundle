@@ -1,0 +1,35 @@
+{#
+  Several values of one filter in a one-line field (2.96): closed it reads the text at rest ("Any status"), the only
+  name ticked or how many are ("3 statuses"); open, it lists the boxes. A <details>, so it works without JavaScript;
+  js/nowo-ui-filter-choices.js (printed by the list_filters and filter_bar partials; a page that includes this one by
+  itself adds `filter-choices` to `script_names`) keeps the closed text in step with the boxes and closes it with Escape
+  (focus back on it), with a click outside and when the focus leaves it.
+
+      {{ include('@NowoUiKitBundle/partials/_filter_choices.html.twig', {field: form.status, any: 'Any status', several: '%count% statuses'}, false) }}
+
+  The errors of the field print after the <details>, so they show while it is closed; the summary is described by them.
+  The panel takes the focus of a click on its empty part (tabindex -1), so Escape still closes it.
+
+  Required:
+    - field: FormView of an expanded choice (`expanded: true`, usually with `multiple: true`)
+  Optional:
+    - any (View\Label|string): text with nothing ticked. Without it (or with "Any" alone) the name shows before the value
+    - several (View\Label|string): text with more than one box ticked, with %count% (default filters.several)
+    - label (View\Label|string): the name (default the field's label)
+    - naming: internal, for partials/_filter_field.html.twig
+#}
+{% set _naming = naming ?? nowo_ui_filter_field(field, {name: label ?? null, placeholder: any ?? null, several: several ?? null}) %}
+<details class="nowo-ui-filter-choices{{ _naming.invalid ? ' nowo-ui-filter-choices--invalid' }}" data-nowo-ui-filter-choices data-nowo-ui-filter-choices-any="{{ _naming.any }}" data-nowo-ui-filter-choices-several="{{ _naming.several }}">
+    <summary class="nowo-ui-filter-choices__summary"{% if _naming.invalid %} aria-describedby="{{ _naming.error_id }}"{% endif %}>
+        <span class="{{ _naming.label_class }}">{{ _naming.name }}<span class="visually-hidden">:</span></span>
+        <span class="nowo-ui-filter-choices__value" data-nowo-ui-filter-choices-value>{{ _naming.value }}</span>
+        <span class="nowo-ui-filter-choices__chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="nowo-ui-filter-choices__panel" role="group" tabindex="-1" aria-label="{{ _naming.name }}"{% if _naming.described_by %} aria-describedby="{{ _naming.described_by }}"{% endif %}>
+        {{ form_widget(field, {attr: _naming.attr|filter((v, k) => k is not same as('placeholder'))}) }}
+        {{ form_help(field) }}
+    </div>
+</details>
+{% if _naming.invalid %}
+<div class="nowo-ui-filter-field__errors" id="{{ _naming.error_id }}">{{ form_errors(field) }}</div>
+{% endif %}

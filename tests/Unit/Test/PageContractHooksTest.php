@@ -9,9 +9,13 @@ use Nowo\UiKitBundle\Test\PageFixture;
 use Nowo\UiKitBundle\Test\RenderedPage;
 use Nowo\UiKitBundle\View\DashboardPage;
 use Nowo\UiKitBundle\View\KpiTile;
+use Nowo\UiKitBundle\View\ListPage;
 use Nowo\UiKitBundle\View\PageHeader;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\SearchType;
+use Symfony\Component\Form\Forms;
 use Twig\Environment;
 
 /**
@@ -59,6 +63,41 @@ final class PageContractHooksTest extends TestCase
         // 2.66: the form actions order rule is opt-in; off, any row passes
         $case->testPageFormActionsFollowTheConfiguredOrder(new PageFixture('@NowoUiKit/page/dashboard.html.twig'));
         self::assertSame(1, $case->numberOfAssertionsPerformed());
+        // 2.96: so is the filter names rule
+        $case->testPageFilterFieldsSayWhatTheyFilter(new PageFixture('@NowoUiKit/page/dashboard.html.twig'));
+        self::assertSame(2, $case->numberOfAssertionsPerformed());
+    }
+
+    /**
+     * 2.96 {@see PageContractTestCase::filterNamesChecked()}: every page with a filter bar, in the seven languages.
+     */
+    public function testFilterNamesRule(): void
+    {
+        $case = new class('names') extends PageContractTestCase {
+            public static function pageFixtures(): iterable
+            {
+                return [];
+            }
+
+            protected static function filterNamesChecked(): bool
+            {
+                return true;
+            }
+        };
+        $fixture = static function (?string $names): PageFixture {
+            $form = Forms::createFormFactory()->createNamedBuilder('filters', FormType::class, null, ['method' => 'GET'])
+                ->add('q', SearchType::class, ['required' => false, 'translation_domain' => false])->getForm()->createView();
+
+            return new PageFixture('@NowoUiKit/page/list.html.twig', ['page' => new ListPage(new PageHeader('Orders'), filters: $form, filtersNames: $names)]);
+        };
+        $case->testPageFilterFieldsSayWhatTheyFilter($fixture('inside'));
+        // a kit leaves the choice to the host: the rule renders it as a host with names inside
+        $case->testPageFilterFieldsSayWhatTheyFilter($fixture(null));
+        // a page without a filter bar passes
+        $case->testPageFilterFieldsSayWhatTheyFilter(new PageFixture('@NowoUiKit/page/dashboard.html.twig', ['page' => new DashboardPage(new PageHeader('Dashboard'))]));
+
+        $this->expectException(AssertionFailedError::class);
+        $case->testPageFilterFieldsSayWhatTheyFilter($fixture('above'));
     }
 
     private function case(): object

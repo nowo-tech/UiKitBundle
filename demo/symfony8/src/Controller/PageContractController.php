@@ -212,6 +212,60 @@ final class PageContractController extends AbstractController
         )]);
     }
 
+    /**
+     * 2.96 names inside the filter fields (`filtersNames: 'inside'`; `?names=above` for the default): one filter of every
+     * kind. `?view=bar` draws the
+     * same form with the `filter_bar` partial, for pages that are not a list scaffold.
+     */
+    #[Route('/orders/filter-names', name: 'page_contract_orders_names')]
+    #[Route('/{theme}/orders/filter-names', name: 'page_contract_default_orders_names')]
+    public function listNames(Request $request, ?string $theme = null): Response
+    {
+        $perPage = [10, 25, 50];
+        $day = static fn (string $label): array => ['required' => false, 'label' => $label, 'widget' => 'single_text'];
+        $filters = $this->container->get('form.factory')->createNamedBuilder('filters', data: ['sort' => 'new', 'per_page' => 25], options: ['method' => 'GET'])
+            ->add('q', SearchType::class, ['required' => false, 'label' => 'Search'])
+            ->add('status', ChoiceType::class, ['required' => false, 'label' => 'Status', 'expanded' => true, 'multiple' => true, 'choices' => ['Paid' => 'paid', 'Pending' => 'pending', 'Shipped' => 'shipped', 'Refunded' => 'refunded']])
+            ->add('channel', ChoiceType::class, ['required' => false, 'label' => 'Channel', 'choices' => ['Web' => 'web', 'Shop' => 'shop', 'Phone' => 'phone']])
+            ->add('from', DateType::class, $day('From'))
+            ->add('to', DateType::class, $day('To'))
+            ->add('sort', ChoiceType::class, ['label' => 'Sort by', 'choices' => ['Newest first' => 'new', 'Oldest first' => 'old', 'Highest total' => 'total']])
+            ->add('gift', CheckboxType::class, ['required' => false, 'label' => 'Gift-wrapped only'])
+            ->add('shipped_from', DateType::class, $day('Shipped from'))
+            ->add('shipped_to', DateType::class, $day('Shipped to'))
+            ->add('per_page', ChoiceType::class, ['label' => 'Results per page', 'choices' => array_combine(array_map(static fn (int $n): string => $n.' per page', $perPage), $perPage)])
+            ->getForm();
+        $filters->handleRequest($request);
+        $clear = $this->generateUrl($this->route('page_contract_orders_names', $theme), $this->params($theme));
+        if ('bar' === $request->query->get('view')) {
+            return $this->render('page_contract/orders/filter_names_bar.html.twig', ['form' => $filters->createView(), 'clear' => $clear, 'layout' => $this->layout($theme)]);
+        }
+
+        return $this->render('page_contract/orders/index.html.twig', ['page' => new ListPage(
+            $this->header($theme, 'Orders (names inside the filters)', 'No label above a field: each one says inside what it filters.', 'Orders'),
+            [new Column('id', '#', required: true), new Column('customer', 'Customer', required: true), new Column('placed', 'Placed', priority: 3), new Column('status', 'Status'), new Column('total', 'Total', align: 'end')],
+            self::ORDERS,
+            $filters->createView(),
+            pagination: new Pagination(1, 5, 42, route: $this->route('page_contract_orders_names', $theme), routeParams: $this->params($theme)),
+            filtersClearHref: $clear,
+            bundle: $this->bundle($theme),
+            layout: $this->layout($theme),
+            attributes: ['data-testid' => 'orders-names'],
+            filterFields: [
+                new FilterField('q', 'Search customers…'),
+                new FilterField('status', 'Any status', several: '%count% statuses'),
+                new FilterField('channel', 'Any channel'),
+                new FilterField('shipped_from', more: true),
+                new FilterField('shipped_to', more: true),
+                new FilterField('per_page', pager: true),
+            ],
+            filtersDisplay: 'icon',
+            filtersFold: false,
+            // a page that must look so on every host; a kit's page leaves it unset (?names=above shows the other mode)
+            filtersNames: 'above' === $request->query->get('names') ? 'above' : 'inside',
+        )]);
+    }
+
     #[Route('/orders/{id}', name: 'page_contract_order', requirements: ['id' => '\d+'])]
     #[Route('/{theme}/orders/{id}', name: 'page_contract_default_order', requirements: ['id' => '\d+'])]
     public function show(int $id, ?string $theme = null): Response
@@ -379,6 +433,7 @@ final class PageContractController extends AbstractController
 
         return [
             ['title' => 'List', 'scaffold' => 'page/list', 'text' => 'Header actions, filters, sortable table, row actions with confirm dialogs, pagination.', 'href' => $link('page_contract_orders')],
+            ['title' => 'List: names inside the filters', 'scaffold' => 'page/list', 'text' => 'filtersNames: inside. No label above a field, several values in one line, From and To together.', 'href' => $link('page_contract_orders_names')],
             ['title' => 'Show', 'scaffold' => 'page/show', 'text' => 'Detail sections as definition lists plus audit meta.', 'href' => $link('page_contract_order', ['id' => 1042])],
             ['title' => 'Form', 'scaffold' => 'page/form', 'text' => 'Form with save / cancel, secondary actions and a danger zone.', 'href' => $link('page_contract_order_edit', ['id' => 1042])],
             ['title' => 'Dashboard', 'scaffold' => 'page/dashboard', 'text' => 'KPI tiles and a cards grid filled by the page.', 'href' => $link('page_contract_dashboard')],

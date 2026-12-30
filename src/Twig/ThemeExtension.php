@@ -118,6 +118,9 @@ use Twig\TwigFunction;
  * - `nowo_ui_image_crop_attrs(options)` (2.43) — attributes of a file input with the image crop step ({@see ImageCrop})
  * - `nowo_ui_font_preload()` (2.21) — `<link rel="preload" as="font" crossorigin>` tags of `nowo_ui_kit.font_preload`
  *   ({@see FontPreload}; '' when not configured), printed by the document and error layouts
+ * - `nowo_ui_filter_field(field, options = {})` / `nowo_ui_filter_groups(form, only = null, except = [], actions = false)` (2.96, internal) — how a
+ *   filter field shows its name inside itself, and the fields of a bar with the two days of a period together
+ *   ({@see FilterFieldNaming}; used by `partials/_filter_field.html.twig` and `partials/_filter_rows.html.twig`)
  * - `nowo_ui_debug()` (2.91) — `kernel.debug` (false outside a kernel); partials read it instead of `app.debug`
  * - `nowo_ui_base_stylesheet()` (2.51) — whether `nowo_ui_kit.base_stylesheet` is on, i.e. whether the document and
  *   error layouts link `css/nowo-ui-base.css` (the opt-in default theme) before `nowo-ui.css`
@@ -141,6 +144,8 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
     private readonly SidebarStyleResolver $sidebarStyleResolver;
 
     private readonly TabsOverflowMode $tabsOverflowMode;
+
+    private readonly FilterFieldNaming $filterNaming;
 
     /** Public page-header contract (2.3): what the scaffolds render in `nowo_ui_page_header`. */
     public const PAGE_HEADER_TEMPLATE = '@NowoUiKitBundle/page/_page_header.html.twig';
@@ -178,6 +183,7 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
     ) {
         $this->tabsOverflowMode = new TabsOverflowMode($theme, $tabsOverflowResolver, $this->tabsStripId(...));
         $this->uiForms = new UiFormViews($actionForms);
+        $this->filterNaming = new FilterFieldNaming($translator);
         $this->presentationResolver = new HeaderPresentationResolver($requestStack, $header['presentation'], $header['compact_actions']);
         $this->sidebarLayoutResolver = new SidebarLayoutResolver($requestStack, $sidebarLayout);
         $this->sidebarStyleResolver = new SidebarStyleResolver($requestStack, $sidebarStyle);
@@ -236,6 +242,9 @@ final class ThemeExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('nowo_ui_font_preload', fn (): string => $this->fontPreload?->tags() ?? '', ['is_safe' => ['html']]),
             // 2.51: true when nowo_ui_kit.base_stylesheet is on — the layouts link css/nowo-ui-base.css first.
             new TwigFunction('nowo_ui_base_stylesheet', fn (): bool => $this->baseStylesheet),
+            // 2.96: names inside the filter fields, and the periods of a filter bar.
+            new TwigFunction('nowo_ui_filter_field', $this->filterNaming->describe(...)),
+            new TwigFunction('nowo_ui_filter_groups', $this->filterNaming->groups(...)),
             // 2.91: `kernel.debug`, injected (immutable); partials use it instead of `app.debug`, which throws on an
             // AppVariable without setDebug() (bare Twig environments, bundle tests) and `|default` does not catch.
             new TwigFunction('nowo_ui_debug', fn (): bool => $this->debug),

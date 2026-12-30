@@ -424,6 +424,17 @@ minmax(min(100%, var(--nowo-ui-filters-field-min, 12rem)), 1fr)))`.
 | `.nowo-ui-kpis--fill` | — | KPI row keeps `auto-fill` tracks (empty tracks stay); the default `.nowo-ui-kpis` uses `auto-fit` and fills the full width |
 | `.nowo-ui-filters--grid-auto-fit` | — | `ListPage::filtersGrid: 'auto-fit'` over a host track list |
 
+With the names inside the fields (2.96, `names: inside`,
+[USAGE](USAGE.md#names-inside-the-filter-fields-296)) the grid is replaced by rows that fill the width:
+
+| Token | Default | Used for |
+|---|---|---|
+| `--nowo-ui-filters-field-min` | `11.5rem` there | base width of a field; it grows to fill its row |
+| `--nowo-ui-filters-gap` | `0.5rem 0.75rem` there | space between rows and between fields |
+| `--nowo-ui-filter-name-color` | `--nowo-ui-muted` | the name inside the border |
+| `--nowo-ui-filter-choices-max` | `min(18rem, 50vh)` | height of an open list of values, then it scrolls |
+| `--nowo-ui-filter-choices-z` | `--nowo-ui-z-popover` | its layer |
+
 ## Cards, navigation, progress
 
 | Token | Default |

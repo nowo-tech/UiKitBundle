@@ -125,6 +125,7 @@ filters.any: Alle
 filters.filter: "Filteren"
 filters.clear_filters: "Filters wissen"
 filters.more: "Meer filters"
+filters.several: "%count% geselecteerd"
 multi_select.remove: Verwijderen
 multi_select.no_results: Geen resultaten
 date_range.from: Van
