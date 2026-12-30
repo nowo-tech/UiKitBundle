@@ -40,6 +40,7 @@ The same kit re-skinned by a host theme (tokens, class map, one partial override
 - [Quick start](#quick-start)
 - [Page contract (UiKit 2.0)](#page-contract-uikit-20)
 - [Demos](#demos)
+- [Version information](#version-information)
 - [Documentation](#documentation)
 - [Tests and coverage](#tests-and-coverage)
 - [License](#license)
@@ -148,12 +149,20 @@ make -C demo up-symfony8
 # open http://localhost:8092/
 ```
 
+## Version information
+
+| Version | Status |
+| ------- | ------ |
+| 2.x | Supported (`main`): features, fixes and security fixes |
+| < 2.0 | Not supported |
+
+Security support: [.github/SECURITY.md](.github/SECURITY.md).
+
 ## Documentation
 
 - [Installation](docs/INSTALLATION.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Usage](docs/USAGE.md)
-  - [Using it from a DDD / hexagonal application](docs/USAGE.md#using-it-from-a-ddd--hexagonal-application)
 - [Contributing](docs/CONTRIBUTING.md)
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Changelog](docs/CHANGELOG.md)
@@ -167,6 +176,7 @@ make -C demo up-symfony8
 
 ### Additional documentation
 
+- [Using it from a DDD / hexagonal application](docs/USAGE.md#using-it-from-a-ddd--hexagonal-application)
 - [PSR evaluation (REQ-CS-007)](docs/PSR.md)
 - [Theming (`--nowo-ui-*` tokens)](docs/THEMING.md)
 - [Page contract (REQ-UI-003)](docs/PAGE_CONTRACT.md)
@@ -183,15 +193,6 @@ make -C demo up-symfony8
 - [Coverage](docs/COVERAGE.md)
 - [GitHub Actions CI](docs/GITHUB_CI.md)
 
-## Version information
-
-| Version | Status |
-| ------- | ------ |
-| 2.x | Current (`main`) |
-| 1.x | Maintenance (`1.x` branch, fixes only) |
-
-Security support: [.github/SECURITY.md](.github/SECURITY.md).
-
 ## Tests and coverage
 
 Unit tests (`tests/Unit`) and kernel integration tests (`tests/Integration`) run with PHPUnit; the TypeScript runtimes
@@ -199,8 +200,8 @@ and Stimulus peers run with Vitest (happy-dom). Figures below are the CI `Code C
 
 | Suite | Coverage |
 |-------|----------|
-| PHP (PHPUnit) | 100% lines (3255 tests; CI fails under 100%) |
-| TypeScript (Vitest) | 99.25% lines (10165/10241), 99.09% statements, 93.97% branches (gated set, see [COVERAGE.md](docs/COVERAGE.md); thresholds 90% lines / 85% branches) |
+| PHP (PHPUnit) | 100% lines (3532 tests; CI fails under 100%) |
+| TypeScript (Vitest) | 99.3% lines (11238/11317), 99.09% statements, 94.27% branches (gated set, see [COVERAGE.md](docs/COVERAGE.md); thresholds 90% lines / 85% branches) |
 | Python | N/A |
 
 ```bash

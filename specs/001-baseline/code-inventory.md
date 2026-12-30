@@ -1,6 +1,6 @@
 # Code inventory — 100% traceability
 
-**Last audited**: 2026-12-17 (2.87.1: 489 files, +7 sources of 2.81-2.85 mapped in the section Header slot, More tabs and form root errors; 2026-12-01, 2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
+**Last audited**: 2026-12-30 (2.96.1: 507 files; 2.88 to 2.96 folded in; 2026-12-17, 2.87.1: 489 files, +7 sources of 2.81-2.85 mapped in the section Header slot, More tabs and form root errors; 2026-12-01, 2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/ui-kit-bundle`
 
@@ -10,10 +10,10 @@ one row per file. Paths are relative to `src/`. Requirement IDs are defined in [
 
 **Scope**: every file tracked by Git under `src/` (`git ls-files src`), i.e. PHP, TypeScript, Twig, YAML, CSS, SCSS,
 the built JavaScript and the Stimulus peers README. **Excluded**: the co-located Vitest files `*.test.ts` under
-`Resources/assets/` (107 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
+`Resources/assets/` (120 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
 TwigInspectorBundle). `tests/`, `demo/` apps and caches are outside `src/` and out of scope. Built files that live
 under `src/` (the Vite IIFEs, the layered stylesheet and the inline theme-boot copy) are committed (Packagist installs
-no Node toolchain); they are listed in their own table as **outputs** of named sources (`FR-BUILD-*`) and are never
+no Node toolchain); they are listed in their own table as **outputs** of named sources (`FR-BUILD-001` to `FR-BUILD-003`) and are never
 edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no untracked build output).
 
 ## Bundle and dependency injection
@@ -160,6 +160,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `View/ListPage.php` | List scaffold model: filters, table, row actions, pagination, empty state, 2.20 `sorting` / `clientSort`, 2.72 `filtersMore` / `filtersMoreOpen` | FR-LIST-001, FR-SORT-002 |
 | `View/SafeAttributes.php` | 2.34: check of the per-element attribute options (no on*, style, srcdoc, unsafe URLs) | FR-SEC-001 |
 | `View/Table.php` | Data table model (columns, rows, caption, sort, responsive cards, 2.34 `rowAttributes`) | FR-LIST-001, FR-SORT-002 |
+| `View/TreeNodes.php` | 2.89: server half of the tree's DOM ids and drop rules (static, stateless) | FR-TREE-002, FR-TREE-003 |
 | `View/Column.php` | Table column (priority, required, 2.20 sort key / first / type / value key) | FR-LIST-001, FR-SORT-002 |
 | `View/FilterField.php` | Filter field options (width, row attributes; 2.72 `more` / `pager` placement) | FR-LIST-001 |
 | `View/FilterWords.php` | Generic words and self-named values of filters (2.96, internal) | FR-FILTERNAMES-002, FR-FILTERNAMES-005 |
@@ -346,7 +347,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/views/partials/_locale_switcher_legacy.html.twig` | Deprecated (2.19) raw fallback | FR-FORM-003 |
 | `Resources/views/partials/_flashes.html.twig` | Flash messages | FR-PARTIAL-001 |
 | `Resources/views/partials/_toasts.html.twig` | Flashes as a toast stack | FR-PARTIAL-001, FR-JS-001 |
-| `Resources/views/partials/_empty.html.twig` | Empty state | FR-PARTIAL-001, FR-LIST-001 |
+| `Resources/views/partials/_empty.html.twig` | Empty state (2.94 media slot) | FR-PARTIAL-001, FR-LIST-001, FR-EMPTY-001 |
 | `Resources/views/partials/_card.html.twig` | Card / panel | FR-PARTIAL-001 |
 | `Resources/views/partials/_progress.html.twig` | 2.2: native `<progress>` with label and percentage | FR-PROGRESS-001 |
 | `Resources/views/partials/_page_loader.html.twig` | Page loader (veil, orb, minimal visuals) | FR-PARTIAL-001, FR-ORB-002, FR-LOADER-001 |
@@ -417,7 +418,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/assets/src/nowo-ui-theme-core.ts` | Shared theme storage helpers (boot + toggle) | FR-THEMEBOOT-001 |
 | `Resources/assets/src/nowo-ui-theme-boot.ts` | 1.15: pre-paint theme / density / motion boot | FR-THEMEBOOT-001 |
 | `Resources/assets/src/nowo-ui-orb.ts` | Thinking orb auto-mount | FR-ORB-001 |
-| `Resources/assets/src/nowo-ui-clipboard.ts` | Clipboard copy (`data-nowo-ui-clipboard*`) | FR-CLIPBOARD-001 |
+| `Resources/assets/src/nowo-ui-clipboard.ts` | Clipboard copy (`data-nowo-ui-clipboard*`; 2.94 copied and failed state) | FR-CLIPBOARD-001, FR-CLIPBOARD-002 |
 | `Resources/assets/src/nowo-ui-tabs.ts` | In-page tab panels (2.5.2 locale tabs legends) | FR-TABS-001, FR-LOCALE-001 |
 | `Resources/assets/src/nowo-ui-release-core.ts` | Side-effect-free release dialog logic | FR-RELEASE-003 |
 | `Resources/assets/src/nowo-ui-release.ts` | Lazy release dialog IIFE | FR-RELEASE-003 |
@@ -426,6 +427,8 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/assets/src/nowo-ui-dialog.ts` | 2.1: generic native dialog runtime (backdrop close, focus return) | FR-DIALOG-001 |
 | `Resources/assets/src/nowo-ui-focus-return.ts` | 2.52.2: returns focus to the opener (or its menu toggle) when a dialog closes (WCAG 2.4.3) | FR-DIALOG-002 |
 | `Resources/assets/src/nowo-ui-popover.ts` | 2.4: popover menu placement and keyboard (2.90: `auto` badge label mirror, dynamic header items) | FR-MENU-001, FR-HEADERMORE-002, FR-HEADERMORE-004 |
+| `Resources/assets/src/nowo-ui-menu-layer.ts` | 2.94: panel of an open `<details>` menu in the top layer, placed against its toggle (bundled in `nowo-ui-popover.js`) | FR-MENU-002 |
+| `Resources/assets/src/nowo-ui-tree-core.ts` | 2.89: pure helpers of the tree: schema and attribute allow-list of lazy nodes, drop rules, DOM ids (bundled in `nowo-ui-tree.js`) | FR-TREE-002, FR-TREE-003 |
 | `Resources/assets/src/nowo-ui-segmented.ts` | 2.4: segmented radio group synced to its checkbox | FR-SEGMENTED-001 |
 | `Resources/assets/src/nowo-ui-autosubmit.ts` | 2.6: `data-nowo-ui-autosubmit` submits on change | FR-AUTOSUBMIT-001 |
 | `Resources/assets/src/nowo-ui-error-retry-core.ts` | 2.6: error page self-reload countdown logic (2.23 `pathOnlyUrl()`) | FR-ERROR-002, FR-SEC-223 |
@@ -503,12 +506,12 @@ Produced by `pnpm run build` (`vite.config.ts`, one `VITE_ENTRY` per IIFE; `buil
 | `Resources/public/js/nowo-ui-theme.js` | `assets/src/nowo-ui-theme.ts` | FR-BUILD-001, FR-JS-001 |
 | `Resources/public/js/nowo-ui-theme-boot.js` | `assets/src/nowo-ui-theme-boot.ts` | FR-BUILD-001, FR-THEMEBOOT-001 |
 | `Resources/public/js/nowo-ui-orb.js` | `assets/src/nowo-ui-orb.ts` (+ `orb/`) | FR-BUILD-001, FR-ORB-001 |
-| `Resources/public/js/nowo-ui-clipboard.js` | `assets/src/nowo-ui-clipboard.ts` | FR-BUILD-001, FR-CLIPBOARD-001 |
+| `Resources/public/js/nowo-ui-clipboard.js` | `assets/src/nowo-ui-clipboard.ts` | FR-BUILD-001, FR-CLIPBOARD-001, FR-CLIPBOARD-002 |
 | `Resources/public/js/nowo-ui-tabs.js` | `assets/src/nowo-ui-tabs.ts` | FR-BUILD-001, FR-TABS-001 |
 | `Resources/public/js/nowo-ui-release.js` | `assets/src/nowo-ui-release.ts` | FR-BUILD-001, FR-RELEASE-003 |
 | `Resources/public/js/nowo-ui-open-modal.js` | `assets/src/nowo-ui-open-modal.ts` | FR-BUILD-001, FR-OPENMODAL-001 |
 | `Resources/public/js/nowo-ui-dialog.js` | `assets/src/nowo-ui-dialog.ts` | FR-BUILD-001, FR-DIALOG-001 |
-| `Resources/public/js/nowo-ui-popover.js` | `assets/src/nowo-ui-popover.ts` | FR-BUILD-001, FR-MENU-001 |
+| `Resources/public/js/nowo-ui-popover.js` | `assets/src/nowo-ui-popover.ts` | FR-BUILD-001, FR-MENU-001, FR-MENU-002 |
 | `Resources/public/js/nowo-ui-segmented.js` | `assets/src/nowo-ui-segmented.ts` | FR-BUILD-001, FR-SEGMENTED-001 |
 | `Resources/public/js/nowo-ui-autosubmit.js` | `assets/src/nowo-ui-autosubmit.ts` | FR-BUILD-001, FR-AUTOSUBMIT-001 |
 | `Resources/public/js/nowo-ui-error-retry.js` | `assets/src/nowo-ui-error-retry.ts` | FR-BUILD-001, FR-ERROR-002 |
@@ -640,8 +643,8 @@ Produced by `pnpm run build` (`vite.config.ts`, one `VITE_ENTRY` per IIFE; `buil
 | `Resources/public/js/nowo-ui-layout-state.js` | Build output of `nowo-ui-layout-state.ts` | FR-BUILD-001, FR-LAYOUTSTATE-001 |
 | `Resources/views/partials/_tree.html.twig` | Navigation tree following the WAI-ARIA treeview pattern; plain links without JavaScript | FR-TREE-001 |
 | `Resources/views/partials/_tree_items.html.twig` | One recursive level of the tree | FR-TREE-001 |
-| `Resources/assets/src/nowo-ui-tree.ts` | Opt-in keyboard and disclosure runtime of the tree | FR-TREE-001 |
-| `Resources/public/js/nowo-ui-tree.js` | Build output of `nowo-ui-tree.ts` | FR-BUILD-001, FR-TREE-001 |
+| `Resources/assets/src/nowo-ui-tree.ts` | Opt-in keyboard and disclosure runtime of the tree; 2.89 lazy children, drag and drop rules, load errors; 2.92 node context menu event | FR-TREE-001, FR-TREE-002, FR-TREE-003, FR-TREE-004 |
+| `Resources/public/js/nowo-ui-tree.js` | Build output of `nowo-ui-tree.ts` | FR-BUILD-001, FR-TREE-001, FR-TREE-002, FR-TREE-003, FR-TREE-004 |
 | `Resources/views/partials/_edge_tabs_launcher.html.twig` | One launcher tab that folds the page-edge tabs on phones | FR-EDGETAB-002 |
 | `Resources/assets/src/nowo-ui-edge-tabs.ts` | Opt-in script that opens and closes the fold (2.90: header `ResizeObserver` fallback) | FR-EDGETAB-002, FR-HEADERMORE-005 |
 | `Resources/public/js/nowo-ui-edge-tabs.js` | Build output of `nowo-ui-edge-tabs.ts` | FR-BUILD-001, FR-EDGETAB-002 |
@@ -782,9 +785,9 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Navigation | 2 |
 | Theme | 3 |
 | Product tour | 3 |
-| Twig extensions and helpers | 8 |
-| View models (`View/`) | 34 |
-| Test kit for UI bundles (`Test/`) | 6 |
+| Twig extensions and helpers | 9 |
+| View models (`View/`) | 37 |
+| Test kit for UI bundles (`Test/`) | 8 |
 | Symfony config (`Resources/config/`) | 2 |
 | Translations (`Resources/translations/`) | 7 |
 | Twig views — layouts (`Resources/views/layout/`) | 5 |
@@ -799,37 +802,36 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Twig views — partials: shell chrome and feedback | 27 |
 | Twig views — partials: filters, tables, pagination, segmented | 26 |
 | Stylesheets (authored) | 4 |
-| TypeScript — kit IIFE sources (`Resources/assets/src/`) | 30 |
+| TypeScript — kit IIFE sources (`Resources/assets/src/`) | 32 |
 | TypeScript — Thinking Orbs (vendored MIT, `Resources/assets/src/orb/`) | 14 |
 | TypeScript — morphicons (optional, `Resources/assets/morphicons/`) | 1 |
 | Stimulus peers (`Resources/assets/stimulus-peers/`) | 27 |
 | Build outputs (generated, committed, never hand-edited) | 19 |
 | Brand appearance (spec 220) | 6 |
 | Avatar URL policy | 4 |
-| Dates for people (2.75) | 3 |
+| Dates for people | 3 |
 | Error illustration SPI | 2 |
-| Remote form dialog (2.28 / 2.33 / 2.73 / 2.74) | 19 |
+| Remote form dialog (2.28 / 2.33 / 2.73) | 19 |
 | Image input | 8 |
-| Listing ports (framework-free, 2.49) | 5 |
-| Compact header, breadcrumbs, page actions, sidebar layout and style | 15 |
+| Listing ports (framework-free, 2.49) | 7 |
+| Compact header, breadcrumbs, page actions and sidebar layout | 18 |
 | Side panel, rail, tree, edge tabs and layout state | 19 |
 | Shell focus mode (2.55) | 6 |
 | Overlay registry, scroll regions and small helpers | 12 |
 | Default theme stylesheet and token lint | 2 |
-| Components and runtimes of 2.56-2.64 (31 sources) and their 6 built outputs | 37 |
+| Components and runtimes of 2.56-2.64 | 43 |
 | Confirm runtimes, one-time secret and console banner (2.65-2.72) | 9 |
-| Pagination request helper (2.77) | 1 |
 | Tab overflow buttons (2.80) | 3 |
-| Header slot, More tabs, form root errors (2.81-2.85) | 7 |
-| **Total** | **489** |
+| Header slot, More tabs and form root errors (2.81-2.85, audit remediation 2026-12-17) | 7 |
+| **Total** | **507** |
 
-Excluded: co-located Vitest `*.test.ts` (109 files at this audit).
+Excluded: co-located Vitest `*.test.ts` (120 files at this audit).
 
-Audit (2026-11-24, 2.74.0 line; previously 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
+Audit (2026-12-30, 2.96.1 line; previously 2026-12-17 v2.87.1, 2026-11-24 2.74.0, 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
 
 ```bash
-git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 489
-git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 155
-git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 106
-git ls-files src | grep -c '\.test\.ts$'                              # 109 (excluded)
+git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 507
+git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 164
+git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 109
+git ls-files src | grep -c '\.test\.ts$'                              # 120 (excluded)
 ```

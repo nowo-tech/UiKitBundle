@@ -19,6 +19,9 @@
 - [Shell focus mode (2.55)](#shell-focus-mode-255)
 - [Font preload (2.21)](#font-preload-221)
 - [List scaffold filters (2.30)](#list-scaffold-filters-230)
+- [List card primary action (2.93)](#list-card-primary-action-293)
+- [Tab rows (2.80)](#tab-rows-280)
+- [Override the texts](#override-the-texts)
 - [Examples](#examples)
   - [Bootstrap 5 (demo default)](#bootstrap-5-demo-default)
   - [Tailwind](#tailwind)
@@ -630,6 +633,43 @@ nowo_ui_kit:
             list:
                 card_primary_action: never   # off (default) | on | never; true / false still mean on / off
 ```
+
+## Tab rows (2.80)
+
+How the kit draws every row of tabs. The full list of `theme` keys is in
+[THEME_SLOTS](THEME_SLOTS.md#configuration-reference).
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `theme.tabs_overflow` | enum | `none` | 2.80: `none` (tabs wrap), `scroll_buttons` (one scrolling row with chevron buttons) or `more` (2.85: tabs that do not fit move into a More menu). The partial option `overflow` wins |
+| `theme.tabs_overflow_step` | enum | `page` | 2.88: a chevron click of a `scroll_buttons` row moves by a page of whole tabs (`page`) or reveals one tab (`tab`; press and hold repeats). The partial option `overflow_step` wins ([USAGE](USAGE.md#tab-by-tab-overflow_step-288)) |
+| `theme.tabs.current_mark` | enum\|null | `null` | 2.95: how every tab row marks its current tab: `button` (filled and bordered) or `underline` (bottom border), printed by the kit layouts as `<html data-nowo-ui-tab-mark>`. `null` prints nothing. A `data-nowo-ui-tab-mark` nearer to the tabs wins ([THEMING](THEMING.md#current-tab-mark-295)) |
+
+```yaml
+nowo_ui_kit:
+    theme:
+        tabs_overflow: scroll_buttons   # none (default) | scroll_buttons | more
+        tabs_overflow_step: tab         # page (default) | tab
+        tabs:
+            current_mark: underline     # unset (default) | button | underline
+```
+
+## Override the texts
+
+Every text of the kit is in the translation domain `NowoUiKitBundle` (`en`, `es`, `de`, `fr`, `it`, `nl`, `pt`; keys in
+[`src/Resources/translations/`](../src/Resources/translations/)). To change one, put a file with the same domain in
+your application. Your texts win; a key you leave out keeps the text of the kit.
+
+```yaml
+# translations/NowoUiKitBundle.en.yaml
+filters.filter: "Search"
+filters.clear_filters: "Start again"
+```
+
+Keep the placeholders of a text (`%count%`, `%from%`…). For a language the kit does not have, add the file with every
+key you show; a missing key follows the `fallbacks` of your translator. Clear the cache after you add the first file
+(`php bin/console cache:clear`), and list what is missing or changed with
+`php bin/console debug:translation en --domain=NowoUiKitBundle`.
 
 ## Examples
 

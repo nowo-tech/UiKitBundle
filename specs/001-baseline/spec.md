@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-baseline`  
 **Created**: 2026-08-03  
-**Updated**: 2026-11-16 (inventory re-audited, 403/403 production files; 2.24–2.51 surfaces added: brand appearance, remote form dialog, image input, listing ports, compact header, side panel, rail, tree, layout state, base stylesheet; 2.x surfaces added: page contract,
+**Updated**: 2026-12-30 (2.96.1: inventory re-audited, 507/507 production files, surfaces of 2.88 to 2.96 added; 2026-11-16: 2.24–2.51 surfaces added: brand appearance, remote form dialog, image input, listing ports, compact header, side panel, rail, tree, layout state, base stylesheet; 2.x surfaces added: page contract,
 appearance, listing customizer, tour, error pages, Form Types, sortable headers, detail page patterns, font preload)  
 **Status**: Active  
 **Input**: Backfill GitHub Spec Kit baseline documenting 100% of production code in `src/`.
@@ -17,7 +17,7 @@ appearance, listing customizer, tour, error pages, Form Types, sortable headers,
 
 **Package**: `nowo-tech/ui-kit-bundle`  
 **Configuration root**: `nowo_ui_kit`  
-**Target release**: **2.21.x** (baseline kept current with shipped surfaces)
+**Target release**: **2.96.x** (baseline kept current with shipped surfaces)
 
 Canonical **admin UI kit** for Nowo Symfony bundles and host apps:
 
@@ -361,6 +361,7 @@ fonts painted above the fold.
 - **FR-AUTOSUBMIT-001** (2.6): `[data-nowo-ui-autosubmit]` controls submit their form on change (one delegated listener, `requestSubmit()`, `<noscript>` fallback).
 - **FR-PROGRESS-001** (2.2): `_progress` renders a label, a native `<progress>` and the percentage (indeterminate without value), no inline style.
 - **FR-TABS-001**: `_tabs` (link tabs, 2.16 icons and host tab style), `nowo-ui-tabs.ts` in-page panels and the `tabs` peer.
+- **FR-SEC-001** (2.34): `SafeAttributes` checks the per-element attribute options of the view models: no `on*`, `style` or `srcdoc`, no unsafe URL.
 - **FR-CLIPBOARD-001**: `nowo-ui-clipboard.ts` (text or same-origin URL body, flash label) and the `clipboard-copy` peer.
 - **FR-LOCALE-001** (2.5): `_locale_tabs` per-locale panels behind a WAI-ARIA tab list; `LocaleNames` (`nowo_ui_locale_name()` / `nowo_ui_locale_dir()`, ext-intl or the code).
 - **FR-FILTERCOLLAPSE-001** (1.17): `_filters_collapse` + `filters-collapse` peer. See 005 FR-002.
@@ -438,6 +439,21 @@ fonts painted above the fold.
 - **FR-PAGER-002** (2.56): partial `keyset_pager`: Newer / Older links for a list read by cursor, `rel="prev"` / `rel="next"`, optional per-page selector, every URL built by `path()` (never a raw query string echoed).
 - **FR-OPTIONCARD-001** (2.64, REQ-TWIG-005): partial `option_cards` renders clickable radio or checkbox cards over an expanded `ChoiceType` (native controls, selected state by CSS `:has(:checked)`); form theme `form/nowo_ui_option_card_input.html.twig` renders the bare control of one card and is applied by the partial, never registered globally.
 
+### Surfaces of 2.88-2.96
+
+- **FR-TABS-003** (2.88): `theme.tabs_overflow_step` / partial option `overflow_step` (`page` default, `tab` = one tab per press, press and hold repeats). The per-request overflow mode is in [`specs/017-tabs-overflow`](../017-tabs-overflow/spec.md).
+- **FR-TABS-004** (2.95): `theme.tabs.current_mark` (`button`, `underline`; unset = no attribute): the kit layouts print `<html data-nowo-ui-tab-mark>` and every tab row under the nearest mark shows its current tab one way, also in forced colours for `underline`.
+- **FR-TREE-002** (2.89, 2.92): JSON children of the `tree` partial take the keys of the server nodes; labels are text, links and children URLs stay on the page origin, `item_attr` / `link_attr` follow an allow-list, at most 500 rows are read. A node id gives the same DOM id on the server and in the script, and two ids never share one.
+- **FR-TREE-003** (2.89): `draggable`, `drag_kind` and `drop` limit where a node may go, the same for pointer and keyboard and for server and lazy nodes; an unknown value allows nothing. The script emits events and never moves the DOM.
+- **FR-TREE-004** (2.89, 2.92): a failed children request emits the cancelable `nowo-ui:tree:load-error` and shows a Retry row; Shift+F10, the ContextMenu key and a right-click emit the cancelable `nowo-ui:tree:menu`.
+- **FR-HEADERMORE-001** to **005** (2.90): header items that fold into a "more" menu and the badge of a menu toggle: [`specs/022-header-more-menu`](../022-header-more-menu/spec.md).
+- **FR-CARDPRIMARY-001** (2.93): `theme.pages.list.card_primary_action` (`off` default, `on`, `never`); `never` wins over the page and draws no copy in a card, the action of the page header stays. The copy itself: [`specs/021-card-primary-action`](../021-card-primary-action/spec.md).
+- **FR-MENU-002** (2.94): the panel of an open `<details>` menu goes to the browser top layer, placed against its toggle and flipped where it does not fit; markup, keyboard and focus return do not change, and without the Popover API the menu keeps its former place.
+- **FR-EMPTY-001** (2.94): the `empty` partial takes a media as a template (`empty_media_template`, `empty_media_vars`) or as trusted markup (`empty_media_html`); without one its output does not change.
+- **FR-CLIPBOARD-002** (2.94): a copy button carries `data-copied` or `data-copy-failed` with the text of the notice while it lasts, then gets back exactly the texts it had.
+- **FR-FILTERNAMES-001** to **005** (2.96): names inside the filter fields: [`specs/023-filter-field-names`](../023-filter-field-names/spec.md).
+- **FR-FILTERBAR-002** (2.96.1): in the filters of a list the texts of "N per page", Filter, Clear and further actions stay inside their buttons and the group inside the form, from 320 px and with text at 200 %. With labels above, a group with a pager takes two columns from 48rem; `--nowo-ui-filters-actions-span` of the host wins.
+
 ### Release check (optional)
 
 - **FR-RELEASE-001**: Optional `release_check` (off by default): `ReleaseUpdateChecker` compares `current_version` (clean semver) with GitHub `releases/latest` of `github_repo` (`owner/name` only), counts newer non-prerelease releases, caches per repo+version (`cache_ttl`, `cache.app`), soft-fails to `skipped`/`error`; registered only when enabled (requires `symfony/http-client`).
@@ -454,8 +470,8 @@ fonts painted above the fold.
 
 ### Tests & build (non-packaged runtime)
 
-- **FR-TEST-001**: Vitest suites co-located as `*.test.ts` (42 files) cover the IIFE sources, orb, morphicons and peers; PHPUnit under `tests/` covers PHP, partials, scaffolds and BC fixtures.
-- **FR-BUILD-001**: `vite.config.ts` / `pnpm run build` emit seventeen IIFE outputs into `public/js/` (modal, shell, toast, confirm, page-loader, theme, theme-boot, orb, clipboard, tabs, release, open-modal, dialog, popover, segmented, autosubmit, error-retry).
+- **FR-TEST-001**: Vitest suites co-located as `*.test.ts` (120 files) cover the IIFE sources, orb, morphicons and peers; PHPUnit under `tests/` covers PHP, partials, scaffolds and BC fixtures.
+- **FR-BUILD-001**: `vite.config.ts` / `pnpm run build` emit 43 IIFE outputs into `public/js/`, one per entry of the `build` script (among them modal, shell, toast, confirm, page-loader, theme, theme-boot, orb, clipboard, tabs, release, open-modal, dialog, popover, segmented, autosubmit, error-retry).
 - **FR-BUILD-002**: `pnpm run build:css` (`.scripts/build-layered-css.mjs`) generates `nowo-ui.css` from `nowo-ui.unlayered.css`.
 - **FR-BUILD-003**: `pnpm run build:theme-boot` copies the theme-boot IIFE to `views/inline/nowo-ui-theme-boot.js` for inline printing.
 
@@ -473,7 +489,7 @@ fonts painted above the fold.
 
 ## Success criteria
 
-- **SC-001**: Every production file under `src/` (excluding the 82 co-located `*.test.ts`) appears exactly once in [`code-inventory.md`](code-inventory.md) with semantic requirement IDs: **419/419 mapped** (139 PHP, 91 TS, the rest Twig, YAML, CSS, SCSS, built JS and Markdown), audited 2026-11-17.
+- **SC-001**: Every production file under `src/` (excluding the 120 co-located `*.test.ts`) appears exactly once in [`code-inventory.md`](code-inventory.md) with semantic requirement IDs: **507/507 mapped** (164 PHP, 109 TS, the rest Twig, YAML, CSS, SCSS, built JS and Markdown), audited 2026-12-30.
 - **SC-002**: Every FR id used in the inventory is defined in this spec (domain-grouped list above).
 - **SC-003**: PHPUnit + Vitest + `coverage-check` (100% PHP lines) pass in CI; `make release-check` includes `check-no-raw-html-form`.
 - **SC-004**: FrankenPHP demos boot on ports 8092 / 8093 with HTTP 200; the order page passes the Playwright e2e with axe.
@@ -504,5 +520,5 @@ make test-ts         # Vitest
 make phpstan
 make check-no-raw-html-form
 make release-check   # full gate (clean tree, CS, Rector, PHPStan, coverage, Vitest, demos)
-git ls-files src | grep -v '\.test\.ts$' | wc -l   # 403 = inventory total
+git ls-files src | grep -v '\.test\.ts$' | wc -l   # 507 = inventory total
 ```

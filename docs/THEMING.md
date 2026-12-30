@@ -20,6 +20,7 @@ two token blocks of `nowo-ui.css`. A host theme is a short `:root` block.
 - [Option cards (2.64)](#option-cards-264)
 - [Tables](#tables)
 - [Tabs](#tabs)
+  - [Current-tab mark (2.95)](#current-tab-mark-295)
 - [Pagination](#pagination)
 - [Lists](#lists)
 - [List filters grid (2.30)](#list-filters-grid-230)

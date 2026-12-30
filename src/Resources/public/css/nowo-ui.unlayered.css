@@ -3038,13 +3038,15 @@ form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__actions .nowo-ui-fil
 }
 
 /* 2.96.1: the group wraps and its items keep their width: a shrunk button would let its text run out (long languages,
-   large text). The header actions wrap inside their own group. */
+   large text). The header actions wrap inside their own group. border-box: a host without a box-sizing reset adds the
+   padding of a link button to its width. A confirm dialog among the actions keeps its own width. */
 form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filters__actions.nowo-ui-filter-bar__actions--pager {
   flex-wrap: wrap;
   align-items: flex-end;
 }
 
-form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filter-bar__actions--pager > :not(.nowo-ui-filters__header-actions) {
+form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filter-bar__actions--pager > :not(.nowo-ui-filters__header-actions, dialog) {
+  box-sizing: border-box;
   flex-shrink: 0;
   max-inline-size: 100%;
 }
@@ -3059,7 +3061,8 @@ form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__actions .nowo-ui-fil
   max-inline-size: 100%;
 }
 
-form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__header-actions > * {
+form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__header-actions > :not(dialog) {
+  box-sizing: border-box;
   max-inline-size: 100%;
 }
 

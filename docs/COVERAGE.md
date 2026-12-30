@@ -11,7 +11,7 @@
 
 `make coverage-check` / `composer coverage-check` enforce **100%** line coverage on the PHPUnit includable `src/` set (`REQ-TEST-003` / `REQ-TEST-006`).
 
-Latest run (2026-11-24, 2.74.0 branch): **100%** PHP lines (5331/5331, 3016 tests, `tests/Unit` + `tests/Integration`).
+Latest run (2026-12-30, 2.96.1 branch): **100%** PHP lines (6155/6155, 3532 tests, `tests/Unit` + `tests/Integration`).
 
 Published README percentage must match the latest `coverage-output.txt` / CI artifact.
 
@@ -19,7 +19,7 @@ Published README percentage must match the latest `coverage-output.txt` / CI art
 
 `make test-ts` / `pnpm run test:coverage` reports Vitest v8 coverage for the gated set in `vitest.config.ts`: every top-level IIFE source `src/Resources/assets/src/*.ts`, the Stimulus peers listed in `coverage.include` and `morphicons/index.ts` (excluding `*.test.ts`). Thresholds: lines/statements/functions ≥ 90%, branches ≥ 85%.
 
-Latest run (2026-11-24, 2.73.0 branch): **99.2%** lines (9465/9541) / **99.02%** statements (9946/10044) / **99.2%** functions (1867/1882), **93.57%** branches (7280/7780). The 76 uncovered lines are defensive branches spread over about 20 runtimes (combobox, shell, image input, remote form core, sortable…); all above the thresholds.
+Latest run (2026-12-30, 2.96.1 branch): **99.3%** lines (11238/11317) / **99.09%** statements (11882/11991) / **99.33%** functions (2251/2266), **94.27%** branches (8709/9238). The 79 uncovered lines are defensive branches spread over about 20 runtimes (combobox, shell, image input, remote form core, sortable…); all above the thresholds.
 
 Outside the gate: the vendored orb engine (`src/orb/`, see below) and the peers not yet listed in `coverage.include` (`clipboard_copy_controller.ts`, `confirm_dialog_controller.ts`, `release_status_controller.ts`, `toast_stack_controller.ts`).
 

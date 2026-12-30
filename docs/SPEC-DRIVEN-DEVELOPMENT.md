@@ -2,7 +2,7 @@
 
 In this repository, **spec-driven development** has three layers that stay in sync:
 
-1. **GitHub Spec Kit baseline** — [`specs/001-baseline/`](../specs/001-baseline/) ([`spec.md`](../specs/001-baseline/spec.md), [`code-inventory.md`](../specs/001-baseline/code-inventory.md)), initialized with [GitHub Spec Kit](https://github.com/github/spec-kit) (`.specify/`, **Cursor Agent** skills in `.cursor/skills/speckit-*`). The inventory maps **100%** of production code in `src/` (**403/403** files, last audited 2026-11-16); feature specs `specs/002-…` to `specs/009-…` cover the 1.13–2.21 increments. **How to install, initialize, and use Spec Kit:** [`SPEC-KIT.md`](SPEC-KIT.md).
+1. **GitHub Spec Kit baseline** — [`specs/001-baseline/`](../specs/001-baseline/) ([`spec.md`](../specs/001-baseline/spec.md), [`code-inventory.md`](../specs/001-baseline/code-inventory.md)), initialized with [GitHub Spec Kit](https://github.com/github/spec-kit) (`.specify/`, **Cursor Agent** skills in `.cursor/skills/speckit-*`). The inventory maps **100%** of production code in `src/` (**507/507** files, last audited 2026-12-30); feature specs `specs/002-…` to `specs/023-…` cover the increments from 1.13 to 2.96. **How to install, initialize, and use Spec Kit:** [`SPEC-KIT.md`](SPEC-KIT.md).
 2. **Product behavior** — what **UiKitBundle** guarantees to applications that integrate it (see [`USAGE.md`](USAGE.md), [`CONFIGURATION.md`](CONFIGURATION.md), [`INSTALLATION.md`](INSTALLATION.md)). **PHPUnit** and **PHPStan** (and **Vitest**) enforce contracts in CI where applicable.
 3. **Traceability anchors** — stable **`REQ-*`** identifiers in Makefiles and demos (when present) so changes to scripts, ports, and demo workflows stay discoverable from issues and PRs.
 
@@ -17,7 +17,7 @@ There is no separate executable spec language (for example Gherkin); Spec Kit sp
 - [Validating the functional spec](#validating-the-functional-spec)
 - [Requirement identifiers (`REQ-*`)](#requirement-identifiers-req-)
 - [Suggested workflow for contributors](#suggested-workflow-for-contributors)
-- [Relationship to Engram / external checklists](#relationship-to-engram-external-checklists)
+- [Relationship to Engram / external checklists](#relationship-to-engram--external-checklists)
 - [GitHub Spec Kit (summary)](#github-spec-kit-summary)
 - [See also](#see-also)
 
