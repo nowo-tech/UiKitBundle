@@ -19,7 +19,8 @@
     - form: FormView of the filter form
   Optional:
     - only: list of field names to draw, in this order (default: every field not rendered yet, in the form's order;
-      hidden fields and buttons are left to form_end())
+      hidden fields and buttons are left to form_end()). Two exceptions: the days of a period are drawn together, and with
+      `actions` the last single field goes after a period that would be the last item
     - except: list of field names to leave out
     - fields: field name => options of partials/_filter_field.html.twig
     - actions: HTML of the actions group (partials/_filter_actions.html.twig), printed as given

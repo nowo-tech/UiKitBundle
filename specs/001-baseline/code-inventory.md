@@ -131,7 +131,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | Source file | Spec section | Requirement IDs |
 | --- | --- | --- |
 | `Twig/ThemeExtension.php` | Page contract Twig API: `nowo_ui_class` / `attrs` / `partial` / `tokens` / `page_header` / `script_names` / `action_form` / `form` / `form_hidden` / `header_actions` / `font_preload` / `visible_when` (2.23), filters `nowo_ui_trans` / `nowo_ui_translatable` | FR-THEME-002, FR-PAGEHEADER-001, FR-SCRIPTS-001, FR-FORM-001, FR-FORM-002, FR-HEADERACTIONS-001, FR-FONTPRELOAD-001, FR-I18N-002, FR-VISIBLEWHEN-001 |
-| `Twig/FilterFieldNaming.php` | How a filter field shows its name, and the groups of a bar (2.96) | FR-FILTERNAMES-002, FR-FILTERNAMES-003 |
+| `Twig/FilterFieldNaming.php` | How a filter field shows its name, and the groups of a bar (2.96, internal) | FR-FILTERNAMES-002, FR-FILTERNAMES-003 |
 | `Twig/ActionIconsExtension.php` | Globals `nowo_ui_kit_action_icons` / `nowo_ui_kit_action_variants` from `action_icons` / `action_variants`, name grammar, kind list | FR-THEME-002 |
 | `Twig/AppearanceExtension.php` | `nowo_ui_appearance()`, `_css()`, `_style(nonce)`, `_presets(mode)` (only when appearance is enabled) | FR-APPEARANCE-005 |
 | `Twig/AreaNavExtension.php` | `nowo_ui_area_nav(area, context)` | FR-AREANAV-001 |
@@ -162,7 +162,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `View/Table.php` | Data table model (columns, rows, caption, sort, responsive cards, 2.34 `rowAttributes`) | FR-LIST-001, FR-SORT-002 |
 | `View/Column.php` | Table column (priority, required, 2.20 sort key / first / type / value key) | FR-LIST-001, FR-SORT-002 |
 | `View/FilterField.php` | Filter field options (width, row attributes; 2.72 `more` / `pager` placement) | FR-LIST-001 |
-| `View/FilterWords.php` | Generic words and self-named values of filters (2.96) | FR-FILTERNAMES-002, FR-FILTERNAMES-005 |
+| `View/FilterWords.php` | Generic words and self-named values of filters (2.96, internal) | FR-FILTERNAMES-002, FR-FILTERNAMES-005 |
 | `View/EmptyState.php` | Empty state of a list | FR-LIST-001 |
 | `View/Pagination.php` | Pagination shape (`fromArray`, `fromPagerfanta`, `fromKnp`, `fromTotal`, compact variant; 2.23 modes `pager` / `infinite` / `responsive`, `withMode()`) | FR-PAGINATION-001, FR-PAGINATION-002 |
 | `View/PaginationRequest.php` | Load-more request helpers (2.77: `isLoadMore()` on `X-Nowo-Ui-Pagination`, `vary()`) | FR-PAGINATION-002 |

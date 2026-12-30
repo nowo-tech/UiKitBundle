@@ -118,7 +118,7 @@ use Twig\TwigFunction;
  * - `nowo_ui_image_crop_attrs(options)` (2.43) — attributes of a file input with the image crop step ({@see ImageCrop})
  * - `nowo_ui_font_preload()` (2.21) — `<link rel="preload" as="font" crossorigin>` tags of `nowo_ui_kit.font_preload`
  *   ({@see FontPreload}; '' when not configured), printed by the document and error layouts
- * - `nowo_ui_filter_field(field, options = {})` / `nowo_ui_filter_groups(form, only = null, except = [])` (2.96) — how a
+ * - `nowo_ui_filter_field(field, options = {})` / `nowo_ui_filter_groups(form, only = null, except = [], actions = false)` (2.96, internal) — how a
  *   filter field shows its name inside itself, and the fields of a bar with the two days of a period together
  *   ({@see FilterFieldNaming}; used by `partials/_filter_field.html.twig` and `partials/_filter_rows.html.twig`)
  * - `nowo_ui_debug()` (2.91) — `kernel.debug` (false outside a kernel); partials read it instead of `app.debug`

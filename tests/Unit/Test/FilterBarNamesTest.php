@@ -37,7 +37,7 @@ final class FilterBarNamesTest extends TestCase
             .\sprintf($inside, 'sort', 'Sort by').'<select id="sort" name="sort"><option value="n">Newest</option></select>'
             .'<select name="n" aria-label="Per page"><option value="10">10 per page</option><option value="25">25 per page</option></select>'
             .'<label><input type="checkbox" name="mine"> Only mine</label>'
-            .'<span id="lbl">Customer</span><input name="c" placeholder="Customer" aria-labelledby="lbl">',
+            .'<span id="lbl" class="sr-only">Customer</span><input name="c" placeholder="Customer" aria-labelledby="lbl">',
             [],
         ];
         yield 'a label above' => ['<label for="q">Search</label><input id="q" name="q" placeholder="Search">', ['q: its label “Search” shows above the field']];
@@ -53,6 +53,27 @@ final class FilterBarNamesTest extends TestCase
             '<select name="a" aria-label="A"><option value="">Any value</option></select><select name="b" aria-label="B"><option value="">Any value</option></select>',
             ['a, b: “Any value” names 2 fields'],
         ];
+        yield 'generic words' => [
+            implode('', array_map(static fn (string $w): string => '<select name="t" aria-label="T"><option value="">'.$w.'</option></select>', ['Choose…', 'Bitte wählen', 'All of them', 'Tous / Toutes'])),
+            array_map(static fn (string $w): string => 't: a generic word that names no filter: “'.$w.'”', ['Choose…', 'Bitte wählen', 'All of them', 'Tous / Toutes']),
+        ];
+        yield 'lower case and digits are no example' => ['<input name="a" aria-label="buscar" placeholder="buscar"><input name="b" aria-label="iPhone model" placeholder="iPhone model"><input name="c" aria-label="3D model" placeholder="3D model"><input name="d" aria-label="Search example.com" placeholder="Search example.com">', []];
+        yield 'examples' => ['<input name="a" aria-label="a@b.example" placeholder="a@b.example"><input name="b" aria-label="dd/mm/yyyy" placeholder="dd/mm/yyyy"><input name="c" aria-label="2026-12-30" placeholder="2026-12-30">', ['a: its placeholder is an example, not its name: “a@b.example”', 'b: its placeholder is an example, not its name: “dd/mm/yyyy”', 'c: its placeholder is an example, not its name: “2026-12-30”']];
+        yield 'texts above that are not the first label' => [
+            '<span id="l">Customer</span><input name="a" placeholder="Customer" aria-labelledby="l">'
+            .'<div class="form-label">Number</div><input name="b" placeholder="Number" aria-label="Number">'
+            .'<label>Loose</label><label for="zz">Wrong</label>'
+            .'<label class="sr-only" for="c">Type</label><label for="c">Type again</label><input id="c" name="c" placeholder="Type">',
+            ['a: its label “Customer” shows above the field', 'c: its label “Type again” shows above the field', 'Number: a label of no field shows in the bar', 'Loose: a label of no field shows in the bar', 'Wrong: a label of no field shows in the bar'],
+        ];
+        yield 'hidden labels and fields' => [
+            '<label for="a" hidden>Customer</label><input id="a" name="a" placeholder="Customer">'
+            .'<div class="visually-hidden"><label for="b">Number</label></div><input id="b" name="b" placeholder="Number">'
+            .'<div hidden><label for="t">Trap</label><input id="t" name="t"></div>',
+            [],
+        ];
+        yield 'a raw key inside the accessible name' => ['<input name="q" placeholder="Number" aria-label="list.filter.q: Number"><input name="r" placeholder="Name" aria-label="Name, App.filter.r">', ['q: a raw translation key: “list.filter.q”', 'r: a raw translation key: “App.filter.r”']];
+        yield 'camel case key' => ['<input name="q" placeholder="crmKit.filter.q" aria-label="x">', ['q: a raw translation key: “crmKit.filter.q”']];
         yield 'raw keys' => [
             '<input name="q" aria-label="Search" placeholder="list.filter.q"><input name="r" aria-label="list.filter.r" placeholder="Reference">',
             ['q: a raw translation key: “list.filter.q”', 'r: a raw translation key: “list.filter.r”'],
@@ -65,6 +86,10 @@ final class FilterBarNamesTest extends TestCase
         yield 'one-line fields' => [\sprintf($choices, 'Any status', '%count% statuses', 'visually-hidden', 'Paid').str_replace('Status', 'Stage', \sprintf($choices, 'Any', '%count% selected', 'nowo-ui-filter-field__name', 'Won')), []];
         yield 'one-line field, generic' => [\sprintf($choices, 'Any', '%count% selected', 'visually-hidden', 'Paid'), ['s: a generic word that names no filter: “Any”']];
         yield 'one-line field, raw box' => [\sprintf($choices, 'Any status', '%count% statuses', 'visually-hidden', 'status.paid'), ['s: a raw translation key: “status.paid”']];
+        $named = '<details data-nowo-ui-filter-choices data-nowo-ui-filter-choices-any="Any status" data-nowo-ui-filter-choices-several="%%count%% statuses"><summary><span class="visually-hidden">%s<span class="visually-hidden">:</span></span><span>Any status</span></summary><div role="group" aria-label="%s"><label><input type="checkbox" name="s[]">%s</label></div></details>';
+        yield 'one-line field, raw key in the hidden name' => [\sprintf($named, 'list.filter.status', 'Status', 'Paid'), ['s: a raw translation key: “list.filter.status”']];
+        yield 'one-line field, raw key in the name of the list' => [\sprintf($named, 'Status', 'list.filter.status', 'Paid'), ['s: a raw translation key: “list.filter.status”']];
+        yield 'one-line field, box without text' => [\sprintf($named, 'Status', 'Status', ''), ['s: a check box without its text']];
         yield 'date ranges' => ['<div class="nowo-ui-date-range" aria-label="Any date"><label>From <input type="date" name="f"></label></div><div class="nowo-ui-date-range" aria-label="Any"></div>', ['div: a generic word that names no filter: “Any”']];
     }
 
@@ -77,6 +102,20 @@ final class FilterBarNamesTest extends TestCase
         self::assertSame([], $names->problems($other.'<form class="a nowo-ui-filter-fields"><input name="q" placeholder="Search" aria-label="Search"></form>'));
         self::assertSame(['x: its label “Other” shows above the field'], $names->problems($other.'<form method="post"><input name="y"></form>'));
         self::assertSame(['q: nothing inside says what it filters'], $names->problems('<input name="q">'), 'a fragment without a form');
+    }
+
+    public function testAnyElementWithTheClassIsABar(): void
+    {
+        $names = new FilterBarNames();
+        $bar = '<div class="nowo-ui-filter-fields"><label for="a">Above</label><input id="a"></div>';
+        self::assertTrue($names->hasBar($bar));
+        self::assertSame(['a: its label “Above” shows above the field'], $names->problems($bar));
+        // next to a kit form, and once when it is in one
+        $form = '<form data-nowo-ui-filters id="f">%s<input name="q" placeholder="Search" aria-label="Search"></form>';
+        self::assertSame(['a: its label “Above” shows above the field'], $names->problems(\sprintf($form, '').$bar));
+        self::assertSame(['a: its label “Above” shows above the field'], $names->problems(\sprintf($form, $bar)));
+        // a field tied to the form from elsewhere, and a heading of the page as a name
+        self::assertSame(['z: a date without its name inside'], $names->problems('<h1 id="h">Orders</h1>'.\sprintf($form, '<input name="o" placeholder="Orders" aria-labelledby="h">').'<input form="f" type="date" name="z" aria-label="Z"><input form="g" type="date">'));
     }
 
     public function testAHostAddsItsOwnClasses(): void

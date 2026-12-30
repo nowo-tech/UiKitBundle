@@ -1,13 +1,14 @@
 {#
   One field of a filter bar with its name inside (2.96): no label above it. The field decides how
-  (nowo_ui_filter_field(), Twig\FilterFieldNaming):
+  (nowo_ui_filter_field(), internal):
     - a text field shows its placeholder (else its label), an optional select its first option ("Any status"); the
       label stays for assistive technology and the accessible name contains what is shown
     - a date, a compound field, a native multiple select and a select that always has a value (or whose first option is
       only "Any") draw the label inside the border, before the value: "From dd/mm/yyyy"
     - a checkbox keeps its text beside the box, in a frame as tall as the other fields
     - an expanded choice (`expanded: true`) is the one-line field of partials/_filter_choices.html.twig
-  Errors print under the field; the help stays for assistive technology (visible in the open list of a one-line field).
+  Errors print under the field, whatever its kind (a one-line field too, open or closed), in .nowo-ui-filter-field__errors,
+  and describe its control; the help stays for assistive technology (visible in the open list of a one-line field).
 
   Required:
     - field: FormView of the field
@@ -20,21 +21,31 @@
 {% set _naming = nowo_ui_filter_field(field, {name: _options.label ?? null, placeholder: _options.placeholder ?? null, several: _options.several ?? null, attr: _options.attr ?? {}}) %}
 {% set _row_attr = field.vars.row_attr|merge(_options.row_attr ?? {}) %}
 {% set _row_attr = _row_attr|merge({class: ((_row_attr.class ?? '') ~ ' nowo-ui-filter-field nowo-ui-filter-field--' ~ _naming.kind)|trim}) %}
-{% if _naming.kind in ['named', 'choices'] %}
+{% if _naming.kind == 'check' %}
+{{ form_row(field, {attr: _naming.attr, row_attr: _row_attr, label: _naming.label, label_translation_parameters: []}) }}
+{% else %}
 <div{{ nowo_ui_html_attrs(_row_attr) }}>
     {% if _naming.kind == 'choices' %}
     {{ include('@NowoUiKitBundle/partials/_filter_choices.html.twig', {field: field, naming: _naming}, false) }}
     {% else %}
     {% set _attr = _naming.attr|merge(_naming.described_by ? {'aria-describedby': _naming.described_by} : {})|merge(_naming.invalid ? {'aria-invalid': 'true'} : {}) %}
+    {# A form that hides its label for the bar with labels above must not hide the name in the border. #}
+    {% set _label_class = (field.vars.label_attr.class ?? '')|split(' ')|filter(c => c and c not in ['visually-hidden', 'sr-only'])|merge([_naming.label_class])|join(' ') %}
+    {% set _named = _naming.kind == 'named' %}
+    {% if _named %}
     <div class="nowo-ui-filter-field__frame">
-        {{ form_label(field, _naming.label, {label_attr: field.vars.label_attr|merge({class: ((field.vars.label_attr.class ?? '') ~ ' ' ~ _naming.label_class)|trim}), label_translation_parameters: [], required: false}) }}
+    {% endif %}
+        {% if _naming.label %}
+        {{ form_label(field, _naming.label, {label_attr: field.vars.label_attr|merge({class: _label_class}), label_translation_parameters: [], required: false}) }}
+        {% endif %}
         {{ form_widget(field, {attr: _attr}|merge(_naming.placeholder ? {placeholder: _naming.placeholder} : {})) }}
+    {% if _named %}
     </div>
-    {{ form_errors(field) }}
+    {% endif %}
+    {% if _naming.invalid %}
+    <div class="nowo-ui-filter-field__errors" id="{{ _naming.error_id }}">{{ form_errors(field) }}</div>
+    {% endif %}
     {{ form_help(field) }}
     {% endif %}
 </div>
-{% else %}
-{% set _label_attr = field.vars.label_attr|merge({class: ((field.vars.label_attr.class ?? '') ~ ' ' ~ _naming.label_class)|trim}) %}
-{{ form_row(field, {attr: _naming.attr, row_attr: _row_attr, label_attr: _label_attr}|merge(_naming.label ? {label: _naming.label, label_translation_parameters: []} : {})|merge(_naming.placeholder ? {placeholder: _naming.placeholder} : {})) }}
 {% endif %}

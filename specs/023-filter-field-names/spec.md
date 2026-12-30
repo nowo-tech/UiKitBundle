@@ -18,10 +18,12 @@ default output stays that of 2.95.
 ## Requirements
 
 - **FR-FILTERNAMES-001** — `theme.pages.list.filters.names` (`above` default, `inside`), `ListPage::filtersNames` and the
-  `filter_bar` option `filter_names`. With `above` the HTML is that of 2.95, byte for byte.
+  `filter_bar` option `filter_names`. With `above` the HTML is that of 2.95, byte for byte (fixtures
+  `bc-2.95`). A kit leaves both unset and follows the host.
 - **FR-FILTERNAMES-002** — With `inside`, a text field shows its placeholder (else its label), an optional select its
   first option, and a date, a select that always has a value or an optional one with a generic first option its name
-  inside the border. The accessible name exists and contains the visible one.
+  inside the border, whole at every width and text size (on its own line when needed). The error of a field shows under
+  it and describes its control. The accessible name exists and contains the visible one.
 - **FR-FILTERNAMES-003** — Fields fill the width and wrap only when the next one does not fit; the two days of a period
   are one item; the pager and the actions are in the item of the last field, and a period is not that item while the bar
   has a single field. No overflow at 320 px or with the text at 200 %.

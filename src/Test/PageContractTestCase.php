@@ -161,7 +161,7 @@ abstract class PageContractTestCase extends TestCase
 
             return;
         }
-        $this->assertFilterFieldNamesInEveryLocale(fn (string $locale): string => $this->renderLocalizedPage($fixture, 'none', $locale)->html);
+        $this->assertFilterFieldNamesInEveryLocale(fn (string $locale): string => $this->renderLocalizedPage($fixture, 'none', $locale, true)->html);
     }
 
     /**
@@ -261,7 +261,7 @@ abstract class PageContractTestCase extends TestCase
 
     /**
      * Filter names rule (2.96, opt-in): return true and {@see self::testPageFilterFieldsSayWhatTheyFilter()} renders every
-     * page that has a filter bar in the seven languages of the kit and fails on a label above a field, a field without a
+     * page that has a filter bar as on a host with `names: inside`, in the seven languages of the kit, and fails on a label above a field, a field without a
      * name, a text shared by two fields or a raw key ({@see FilterBarNames}).
      */
     protected static function filterNamesChecked(): bool
@@ -328,9 +328,9 @@ abstract class PageContractTestCase extends TestCase
         return $this->renderLocalizedPage($fixture, $framework, static::locale());
     }
 
-    private function renderLocalizedPage(PageFixture $fixture, string $framework, string $locale): RenderedPage
+    private function renderLocalizedPage(PageFixture $fixture, string $framework, string $locale, bool $namesInside = false): RenderedPage
     {
-        [$twig, $translator] = $this->buildEnvironment($framework, $locale);
+        [$twig, $translator] = $this->buildEnvironment($framework, $locale, $namesInside);
         $seen = [];
         $actionForms = [];
         self::prepareFormViews($fixture->context, $seen, $actionForms);
@@ -684,7 +684,7 @@ abstract class PageContractTestCase extends TestCase
     /**
      * @return array{0: Environment, 1: DataCollectorTranslator}
      */
-    private function buildEnvironment(string $framework, string $locale): array
+    private function buildEnvironment(string $framework, string $locale, bool $namesInside = false): array
     {
         $views = __DIR__.'/../Resources/views';
         $filesystem = new FilesystemLoader();
@@ -732,7 +732,7 @@ abstract class PageContractTestCase extends TestCase
         $requestStack = new RequestStack();
         $requestStack->push($request);
         $twig->addExtension(new ThemeExtension(
-            Theme::fromConfig($framework, StubHost::theme() + (null !== static::formActionsOrder() ? ['form_actions_order' => static::formActionsOrder()] : [])),
+            Theme::fromConfig($framework, StubHost::theme() + (null !== static::formActionsOrder() ? ['form_actions_order' => static::formActionsOrder()] : []) + ($namesInside ? ['pages' => ['list' => ['filters' => ['names' => 'inside']]]] : [])),
             ['admin' => StubHost::LAYOUT_ADMIN, 'guest' => StubHost::LAYOUT_GUEST],
             ['breadcrumb_kit' => false, 'collection' => null],
             $collector,

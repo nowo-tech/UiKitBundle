@@ -22,7 +22,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * label is drawn inside the border, before the value: dates, selects that always have a value or whose first option is
  * a generic "Any"), `check` (the text beside the box) and `choices` (an expanded choice: the one-line field).
  *
- * @phpstan-type FieldNaming array{kind: string, label: TranslatableText|null, label_class: string, attr: array<string, mixed>, placeholder: TranslatableText|null, name: string, any: string, several: string, value: string, described_by: string, invalid: bool}
+ * @phpstan-type FieldNaming array{kind: string, label: TranslatableText|null, label_class: string, attr: array<string, mixed>, placeholder: TranslatableText|null, name: string, any: string, several: string, value: string, described_by: string, error_id: string, invalid: bool}
+ *
+ * @internal the partials `_filter_field`, `_filter_rows` and `_filter_choices` are the public API
  */
 final readonly class FilterFieldNaming
 {
@@ -64,7 +66,8 @@ final readonly class FilterFieldNaming
             'any' => '',
             'several' => '',
             'value' => '',
-            'described_by' => self::describedBy($vars),
+            'described_by' => self::describedBy($vars, $attr),
+            'error_id' => (\is_scalar($vars['id'] ?? null) ? (string) $vars['id'] : '').'_errors',
             'invalid' => [] !== self::errors($vars),
         ];
         if ([] !== array_intersect(['checkbox', 'radio'], $prefixes)) {
@@ -328,16 +331,20 @@ final readonly class FilterFieldNaming
     }
 
     /**
-     * Ids of the help and the errors printed under a `named` field, like Symfony's `form_row`.
+     * What the page already describes the field with, then its help and the errors printed under it.
      *
      * @param array<string, mixed> $vars
+     * @param array<string, mixed> $attr
      */
-    private static function describedBy(array $vars): string
+    private static function describedBy(array $vars, array $attr): string
     {
         $id = \is_scalar($vars['id'] ?? null) ? (string) $vars['id'] : '';
-        $ids = \in_array($vars['help'] ?? null, [null, '', false], true) ? [] : [$id.'_help'];
-        foreach (array_keys(self::errors($vars)) as $index) {
-            $ids[] = $id.'_error'.($index + 1);
+        $ids = \is_string($attr['aria-describedby'] ?? null) ? [$attr['aria-describedby']] : [];
+        if (!\in_array($vars['help'] ?? null, [null, '', false], true)) {
+            $ids[] = $id.'_help';
+        }
+        if ([] !== self::errors($vars)) {
+            $ids[] = $id.'_errors';
         }
 
         return implode(' ', $ids);

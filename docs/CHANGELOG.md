@@ -194,8 +194,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   its first option, and dates, selects that always have a value and other controls their short name inside the border.
   The label stays in the page as the accessible name, which always contains the visible text. Fields fill the width and
   wrap only when the next one does not fit; the two days of a period stay together; "N per page", Filter and Clear close
-  the last line next to its last field. New partials `_filter_field`, `_filter_rows` and `_filter_choices` for pages that
-  draw their own bar, Twig functions `nowo_ui_filter_field()` / `nowo_ui_filter_groups()`, class
+  the last line next to its last field. A name that does not fit beside its value takes its own line inside the border, so
+  it is never cut (320 px, text at 200 %). The error of a field shows under it, whatever its kind, and describes its
+  control. A kit leaves the option unset and follows the host. New partials `_filter_field`, `_filter_rows` and `_filter_choices` for pages that draw their own bar, class
   `nowo-ui-filter-fields` and tokens `--nowo-ui-filters-field-min`, `--nowo-ui-filters-gap`,
   `--nowo-ui-filter-name-color`, `--nowo-ui-filter-choices-max`, `--nowo-ui-filter-choices-z`. `FilterField` gets
   `several` and `label`; `filter_bar` gets `filter_fields` and `filter_pager`.
@@ -205,7 +206,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   CSP nonce) only when there is such a field. New text `filters.several` in the 7 languages.
 - **Test helper for filter bars (2.96).** `Test\FilterBarNames` and the trait `Test\FilterBarNamesAssertions`
   (`assertFilterFieldNames()`, `assertFilterFieldNamesInEveryLocale()`) fail on a label above a field, a field without a
-  name, a generic word alone, one text on two fields, a raw key, or an accessible name that does not contain the visible
+  name, generic words alone, one text on two fields, a raw key, or an accessible name that does not contain the visible
   one. `PageContractTestCase` runs it on every page with a filter bar when `filterNamesChecked()` returns true.
 
 ### Changed

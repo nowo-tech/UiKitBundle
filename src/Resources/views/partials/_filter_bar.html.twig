@@ -46,7 +46,7 @@
 {% set _inside = (filter_names ?? ((nowo_ui_theme|default(null)) ? nowo_ui_theme.listFilters().names : 'above')) == 'inside' %}
 {% set _pager = _inside and filter_pager|default('') is not empty ? (form.children[filter_pager] ?? null) : null %}
 {% set _actions %}
-                <div class="nowo-ui-filter-sheet__actions{{ _pager ? ' nowo-ui-filter-bar__actions--pager' }}">{% if _pager %}{{ include('@NowoUiKitBundle/partials/_filter_field.html.twig', {field: _pager, options: (filter_fields|default({}))[_pager.vars.name] ?? {}}, false) }}{% endif %}
+                <div class="nowo-ui-filter-sheet__actions{{ _pager ? ' nowo-ui-filter-bar__actions--pager' }}">{{ _pager ? include('@NowoUiKitBundle/partials/_filter_field.html.twig', {field: _pager, options: (filter_fields|default({}))[_pager.vars.name] ?? {}}, false) }}
                     <button type="submit" class="nowo-ui-btn nowo-ui-btn--outline">{{ (submit_label ?? null) ? submit_label|nowo_ui_trans : 'filter_bar.apply'|trans({}, 'NowoUiKitBundle') }}</button>
                     {% if _reset %}<a class="nowo-ui-btn nowo-ui-btn--link" href="{{ _reset }}">{{ (reset_label ?? null) ? reset_label|nowo_ui_trans : 'filter_bar.reset'|trans({}, 'NowoUiKitBundle') }}</a>{% endif %}
                     {{ _more_actions }}

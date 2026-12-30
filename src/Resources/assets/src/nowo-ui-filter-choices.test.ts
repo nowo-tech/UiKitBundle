@@ -51,6 +51,16 @@ describe('nowo-ui-filter-choices', () => {
     expect(mod.closedText(root())).toBe('');
     get<HTMLInputElement>('a-sent').checked = true;
     expect(mod.closedText(root())).toBe('');
+    // no text to be found: the server's stays
+    get<HTMLInputElement>('a-sent').checked = false;
+    mod.updateChoices(root());
+    expect(text()).toBe('Any status');
+    get('a-paid').after(' Paid ');
+    mod.updateChoices(root());
+    expect(text()).toBe('Paid');
+    get('a-paid').setAttribute('aria-label', 'Settled');
+    mod.updateChoices(root());
+    expect(text()).toBe('Settled');
     root().querySelector('[data-nowo-ui-filter-choices-value]')?.remove();
     expect(() => mod.updateChoices(root())).not.toThrow();
   });

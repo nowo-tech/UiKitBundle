@@ -213,7 +213,8 @@ final class PageContractController extends AbstractController
     }
 
     /**
-     * 2.96 names inside the filter fields (`filtersNames: 'inside'`): one filter of every kind. `?view=bar` draws the
+     * 2.96 names inside the filter fields (`filtersNames: 'inside'`; `?names=above` for the default): one filter of every
+     * kind. `?view=bar` draws the
      * same form with the `filter_bar` partial, for pages that are not a list scaffold.
      */
     #[Route('/orders/filter-names', name: 'page_contract_orders_names')]
@@ -260,7 +261,8 @@ final class PageContractController extends AbstractController
             ],
             filtersDisplay: 'icon',
             filtersFold: false,
-            filtersNames: 'inside',
+            // a page that must look so on every host; a kit's page leaves it unset (?names=above shows the other mode)
+            filtersNames: 'above' === $request->query->get('names') ? 'above' : 'inside',
         )]);
     }
 

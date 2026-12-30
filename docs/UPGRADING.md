@@ -222,10 +222,15 @@ stylesheet changed and there is a new script, `js/nowo-ui-filter-choices.js`.
   - Filter, Clear and the pager move from the end of the form to the line of the last field. They are wrapped with it in
     `.nowo-ui-filter-last`, so host CSS that selects `form > .nowo-ui-filters__actions` needs the descendant form. When
     the bar ends with a period, the last single field is drawn after it, next to the actions;
-  - "More filters" takes its own line below them; the help of a field is read by assistive technology only.
-- **Kits**: pass `filtersNames: 'inside'` on your list pages to have it on every host, with `"nowo-tech/ui-kit-bundle":
-  "^2.96"`. Give every field a placeholder that says what it filters ("Any status", never "Any" or "All"), and a pager
-  whose options read "25 per page". Then return true from `filterNamesChecked()` in your `PageContractTestCase`.
+  - "More filters" takes its own line below them; the help of a field is read by assistive technology only;
+  - every error prints under its field in `.nowo-ui-filter-field__errors`, whatever the order your form theme uses.
+- **Kits: leave `filtersNames` (and `filter_names`) unset**, so your lists follow the host: a host that does not opt in
+  sees no change, and one that does gets them all in one look. Require `"nowo-tech/ui-kit-bundle": "^2.96"` and write the
+  fields once for both modes: a real label in the form type, a placeholder that says what the field filters ("Any
+  status", never "Any" or "All"), `several` for an `expanded` choice and pager options that read "25 per page".
+  `FilterField::several` and `label` do nothing with labels above. Then return true from `filterNamesChecked()` in your
+  `PageContractTestCase`: it renders your pages as such a host would. Pass `'inside'` or `'above'` only on a page that
+  needs one look whatever the host says.
 - **Hosts with their own label inside a field**: `new FilterBarNames(insideClasses: ['your-class'])` tells the test
   helper about it.
 

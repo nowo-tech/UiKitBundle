@@ -243,10 +243,57 @@ final class FilterNamesInside296Test extends TestCase
         $form = PageContractTwig::forms()->createNamedBuilder('f', FormType::class, null, ['method' => 'GET'])->add('from', DateType::class, ['widget' => 'single_text', 'help' => 'Issue date.'])->getForm();
         $form->get('from')->addError(new FormError('Not a date.'));
         $c = new Crawler($this->render($form->createView()->children['from']));
-        self::assertSame('f_from_help f_from_error1', $c->filter('input')->attr('aria-describedby'));
+        self::assertSame('f_from_help f_from_errors', $c->filter('input')->attr('aria-describedby'));
         self::assertSame('true', $c->filter('input')->attr('aria-invalid'));
-        self::assertSame('Not a date.', $c->filter('.nowo-ui-filter-field__frame + ul #f_from_error1')->text());
+        self::assertSame('Not a date.', $c->filter('.nowo-ui-filter-field__frame + #f_from_errors')->text());
         self::assertCount(1, $c->filter('#f_from_help'));
+    }
+
+    public function testTheErrorOfEveryKindShowsUnderItsFieldAndDescribesIt(): void
+    {
+        $form = PageContractTwig::forms()->createNamedBuilder('f', FormType::class, null, ['method' => 'GET'])
+            ->add('status', ChoiceType::class, ['expanded' => true, 'multiple' => true, 'help' => 'Drafts are not listed.', 'choices' => ['Paid' => 'paid']])
+            ->add('stage', ChoiceType::class, ['expanded' => true, 'multiple' => true, 'choices' => ['Won' => 'won']])
+            ->add('type', ChoiceType::class, ['required' => false, 'placeholder' => 'Any type', 'choices' => ['Invoice' => 'invoice'], 'attr' => ['aria-describedby' => 'note']])
+            ->add('from', DateType::class, ['widget' => 'single_text'])
+            ->getForm()->submit(['status' => ['gone', 'paid'], 'stage' => ['gone'], 'type' => 'gone', 'from' => 'x']);
+        $c = new Crawler($this->list($form->createView(), [new FilterField('status', 'Any status')]));
+        foreach (['status' => 'summary', 'stage' => 'summary', 'type' => 'select', 'from' => 'input'] as $name => $control) {
+            $errors = $c->filter('.nowo-ui-filter-field > #f_'.$name.'_errors.nowo-ui-filter-field__errors');
+            self::assertCount(1, $errors, $name);
+            self::assertNotSame('', trim($errors->text()), $name);
+            self::assertCount(0, $c->filter('details #f_'.$name.'_errors'), $name);
+            self::assertCount(1, $c->filter($control.'[aria-describedby~="f_'.$name.'_errors"]'), $name);
+        }
+        self::assertCount(2, $c->filter('details.nowo-ui-filter-choices--invalid'));
+        self::assertSame('note f_type_errors', $c->filter('#f_type')->attr('aria-describedby'));
+        self::assertSame('f_status_help f_status_errors', $c->filter('#f_status')->closest('[role="group"]')?->attr('aria-describedby'));
+        // valid: no trace of it
+        $valid = new Crawler($this->list(self::orders(), self::fields()));
+        self::assertCount(0, $valid->filter('[id$="_errors"], .nowo-ui-filter-choices--invalid, summary[aria-describedby]'));
+    }
+
+    /**
+     * A kit's page follows the host: the same fields and the same form in both modes.
+     */
+    public function testTheSameFieldsServeBothModes(): void
+    {
+        $with = [new FilterField('from', label: 'Since'), new FilterField('status', several: '%count% statuses')];
+        $plain = [new FilterField('from'), new FilterField('status')];
+        self::assertSame($this->list(self::orders(), $plain, names: 'above'), $this->list(self::orders(), $with, names: 'above'));
+        // a form that hides a label for the bar with labels above still shows it in the border
+        $c = new Crawler($this->render(self::field(DateType::class, ['widget' => 'single_text', 'label' => 'From', 'label_attr' => ['class' => 'visually-hidden mine']])));
+        self::assertSame('mine nowo-ui-filter-field__name', $c->filter('label')->attr('class'));
+    }
+
+    public function testTheDefaultFilterBarIsTheOneOf295ByteForByte(): void
+    {
+        $form = PageContractTwig::forms()->createNamedBuilder('filters', FormType::class, null, ['method' => 'GET'])
+            ->add('q', SearchType::class, ['required' => false])
+            ->add('type', ChoiceType::class, ['required' => false, 'choices' => ['Invoice' => 'invoice']])
+            ->getForm();
+        $html = $this->twig()->render(self::BAR, ['form' => $form->createView(), 'reset_href' => '/orders'])."\n--\n".$this->twig()->render(self::BAR, ['form' => $form->createView(), 'filter_id' => 'fb']);
+        self::assertStringEqualsFile(PageContractTwig::root().'/tests/Fixtures/bc-2.95/filter_bar.html', $html);
     }
 
     public function testFieldsThatNeverShowAPlaceholderDrawTheirName(): void
@@ -349,10 +396,12 @@ final class FilterNamesInside296Test extends TestCase
 
     public function testFilterWords(): void
     {
-        foreach (['', '—', 'Any', ' - All - ', 'Todos', 'TOUS', 'alle…'] as $generic) {
+        foreach (['', '—', 'Any', ' - All - ', 'Todos', 'TOUS', 'alle…', 'Choose…', 'Bitte wählen', 'All of them', 'Tous / Toutes', 'Todos/as'] as $generic) {
             self::assertTrue(FilterWords::isGeneric($generic), $generic);
         }
-        self::assertFalse(FilterWords::isGeneric('Any status'));
+        foreach (['Any status', 'of', '25', 'Select a customer'] as $name) {
+            self::assertFalse(FilterWords::isGeneric($name), $name);
+        }
         self::assertTrue(FilterWords::isSelfNamed('25 per page'));
         self::assertFalse(FilterWords::isSelfNamed('25'));
         self::assertFalse(FilterWords::isSelfNamed('Newest first'));

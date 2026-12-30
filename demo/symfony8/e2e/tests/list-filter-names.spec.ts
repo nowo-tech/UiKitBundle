@@ -119,6 +119,107 @@ test.describe('names inside the filter fields (2.96)', () => {
     await expect(value).toHaveText('2 statuses');
   });
 
+  test('Escape closes the list after a click on its empty part', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(URL);
+    const field = page.locator('details[data-nowo-ui-filter-choices]');
+    await field.locator('summary').click();
+    await field.locator('.nowo-ui-filter-choices__panel').click({ position: { x: 4, y: 4 } });
+    await page.keyboard.press('Escape');
+    await expect(field).not.toHaveAttribute('open', /.*/);
+    await expect(field.locator('summary')).toBeFocused();
+  });
+
+  test('the error of every kind of field shows, the one-line field closed too', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${URL}?filters%5Bstatus%5D%5B%5D=gone&filters%5Bchannel%5D=gone&filters%5Bfrom%5D=x&filters%5Bsort%5D=new&filters%5Bper_page%5D=25`);
+    const form = page.locator(FORM);
+    await expect(form.locator('details[data-nowo-ui-filter-choices]')).not.toHaveAttribute('open', /.*/);
+    for (const [name, control, border] of [
+      ['status', 'summary', 'summary'],
+      ['channel', '#filters_channel', '#filters_channel'],
+      ['from', '#filters_from', '.nowo-ui-filter-field__frame:has(#filters_from)'],
+    ]) {
+      const error = form.locator(`#filters_${name}_errors`);
+      await expect(error).toBeVisible();
+      const text = (await error.innerText()).trim();
+      expect(text).not.toBe('');
+      await expect(form.locator(control).first()).toHaveAccessibleDescription(new RegExp(text.slice(0, 12)));
+      const colors = await form.locator(border).first().evaluate((e) => {
+        const probe = e.ownerDocument.createElement('i');
+        probe.className = 'probe';
+        e.ownerDocument.body.append(probe);
+        probe.style.color = 'var(--nowo-ui-danger)';
+        return [getComputedStyle(e).borderTopColor, getComputedStyle(probe).color];
+      });
+      expect(colors[0]).toBe(colors[1]);
+      const box = (await error.boundingBox())!;
+      const field = (await form.locator(border).first().boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(field.y + field.height - 1);
+      expect(box.width).toBeLessThanOrEqual(field.width + 1);
+    }
+  });
+
+  /** The longest names of a period, a select and a one-line field, as the seven languages write them. */
+  const LONG: Record<string, [string, string, string, string]> = {
+    en: ['Expected close from', 'Expected close to', 'Sort the results by', 'Any payment status'],
+    es: ['Fecha prevista de cierre desde', 'Fecha prevista de cierre hasta', 'Ordenar los resultados por', 'Cualquier estado de pago'],
+    de: ['Voraussichtlicher Abschluss von', 'Voraussichtlicher Abschluss bis', 'Ergebnisse sortieren nach', 'Beliebiger Zahlungsstatus'],
+    fr: ['Date de clôture prévue à partir du', 'Date de clôture prévue jusqu’au', 'Trier les résultats par', 'Tous les états de paiement'],
+    it: ['Data di chiusura prevista dal', 'Data di chiusura prevista al', 'Ordina i risultati per', 'Qualsiasi stato di pagamento'],
+    nl: ['Verwachte sluitingsdatum vanaf', 'Verwachte sluitingsdatum tot en met', 'Resultaten sorteren op', 'Elke betalingsstatus'],
+    pt: ['Data prevista de fecho a partir de', 'Data prevista de fecho até', 'Ordenar os resultados por', 'Qualquer estado do pagamento'],
+  };
+  for (const [width, zoom] of [[320, 100], [390, 100], [390, 130], [320, 200], [390, 200], [1280, 200]] as const) {
+    test(`names are whole at ${width}px with text at ${zoom} %, in every language`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(URL);
+      await page.addStyleTag({ content: `html{font-size:${zoom}%!important}` });
+      const open = page.locator('[data-nowo-ui-filter-sheet-open]');
+      if (await open.isVisible()) {
+        await open.click();
+      }
+      for (const [language, names] of Object.entries(LONG)) {
+        const cut = await page.locator(FORM).evaluate((form, [from, to, sort, any]) => {
+          const set = (selector: string, text: string): HTMLElement => {
+            const e = form.querySelector<HTMLElement>(selector)!;
+            e.textContent = text;
+            return e;
+          };
+          const texts = [
+            set('label[for="filters_from"]', from),
+            set('label[for="filters_to"]', to),
+            set('label[for="filters_sort"]', sort),
+            set('[data-nowo-ui-filter-choices-value]', any),
+            form.querySelector<HTMLElement>('.nowo-ui-filter-field--check label')!,
+          ];
+          return texts.flatMap((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            const text = range.getBoundingClientRect();
+            const around = (e.closest('.nowo-ui-filter-field__frame, summary, .nowo-ui-filter-field') as HTMLElement).getBoundingClientRect();
+            const control = e.closest('.nowo-ui-filter-field__frame')?.querySelector('input, select')?.getBoundingClientRect();
+            const problems: string[] = [];
+            if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) {
+              problems.push('clipped');
+            }
+            if (text.left < around.left || text.right > around.right || text.top < around.top || text.bottom > around.bottom) {
+              problems.push('outside its border');
+            }
+            if (around.right > document.documentElement.clientWidth) {
+              problems.push('outside the page');
+            }
+            if (control && control.top < text.bottom - 1 && control.left < text.right - 1 && control.bottom > text.top + 1) {
+              problems.push('under the value');
+            }
+            return problems.map((p) => `${e.textContent}: ${p}`);
+          });
+        }, names);
+        expect(cut, language).toEqual([]);
+      }
+    });
+  }
+
   test('works without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();

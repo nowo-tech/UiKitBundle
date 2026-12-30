@@ -766,9 +766,12 @@ new ListPage($header, $columns, $rows, $form->createView(),
         new FilterField('status', 'Any status', several: '%count% statuses'),
         new FilterField('per_page', pager: true),
     ],
-    filtersNames: 'inside',
 );
 ```
+
+The list follows the host's option. The same fields serve both modes: with labels above, `several` and `label` do
+nothing. A page that needs one look whatever the host says passes `filtersNames: 'inside'` or `'above'`; a kit leaves it
+unset, so the host decides. `filter_names` of the `filter_bar` partial works the same way.
 
 What each kind of field shows:
 
@@ -788,6 +791,10 @@ What each kind of field shows:
 - The fields wrap when the next one does not fit. The pager, Filter and Clear share the last line with the last field; if
   the bar ends with a period, the last single field goes after it to be the one next to them. At widths where not even
   one field and the actions fit (320 px), the actions go under it.
+- A name that does not fit beside the value takes its own line inside the border; it is never cut. A placeholder and the
+  first option of a select are drawn by the browser on one line, so keep those short.
+- The error of a field prints under it in `.nowo-ui-filter-field__errors`, with the border in the danger colour, and
+  describes the control (its summary, for a one-line field, open or closed).
 - Tokens: `--nowo-ui-filters-field-min` (base width, `11.5rem`), `--nowo-ui-filters-gap`, `--nowo-ui-filter-name-color`,
   `--nowo-ui-filter-choices-max` (height of an open list), `--nowo-ui-filter-choices-z`.
 
@@ -796,7 +803,6 @@ The `filter_bar` partial takes the same options:
 ```twig
 {{ include(nowo_ui_partial('filter_bar'), {
     form: form,
-    filter_names: 'inside',
     filter_pager: 'per_page',
     filter_fields: {
         q: {placeholder: 'Number or customer'},
@@ -828,13 +834,14 @@ or on any container lays them out:
 The one-line field is a `<details>`: it opens, closes and submits without JavaScript. `js/nowo-ui-filter-choices.js`
 updates its text and closes it with Escape (the focus returns to it), a click outside or the focus leaving. The
 `list_filters` and `filter_bar` partials print that script when they need it; a bar of your own adds `filter-choices` to
-`script_names`.
+`script_names`. So does a page that replaces its bar with fetched HTML: a script inside `innerHTML` does not run.
 
 ### Test it
 
-`Test\FilterBarNames` reads the rendered HTML and lists what is wrong: a label above a field, a field without a name, a
-generic word alone ("Any", "Todos"), the same text on two fields, a raw translation key, or an accessible name that does
-not contain the visible one. In a host or a kit, with the trait:
+`Test\FilterBarNames` reads the rendered HTML and lists what is wrong: a label above a field, a field without a name,
+generic words alone ("Any", "Todos", "Choose…"), the same text on two fields, a raw translation key (also inside an
+accessible name), or an accessible name that does not contain the visible one. A bar is any element with the class
+`nowo-ui-filter-fields`, form or container, and the kit's own filter forms; other forms of the same page are not read. In a host or a kit, with the trait:
 
 ```php
 use Nowo\UiKitBundle\Test\FilterBarNamesAssertions;
@@ -857,7 +864,7 @@ final class OrderFiltersTest extends WebTestCase
 
 `assertFilterFieldNamesInEveryLocale($render, ['en', 'es'])` limits the languages (default: the seven of the kit);
 `assertFilterFieldNames($html)` checks one page. In a kit, `PageContractTestCase` does it for every page with a filter
-bar once `filterNamesChecked()` returns true. The helper reads HTML and class names, not CSS: a label that your own
+bar, rendered as on a host with `names: inside`, once `filterNamesChecked()` returns true. The helper reads HTML and class names, not CSS: a label that your own
 stylesheet hides counts as visible unless its class is in `new FilterBarNames(hiddenClasses: […])`, and a name of your
 own inside a field needs `insideClasses` (override `filterBarNames()`).
 

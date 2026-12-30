@@ -22,6 +22,12 @@ function rootOf(target: EventTarget | null): HTMLDetailsElement | null {
   return target instanceof Element ? target.closest<HTMLDetailsElement>(ROOT) : null;
 }
 
+/** The text of a box; a form theme may print it without an associated label. */
+function boxText(box: HTMLInputElement): string {
+  return (box.labels?.[0]?.textContent ?? box.getAttribute('aria-label') ?? box.nextSibling?.textContent ?? '').trim();
+}
+
+/** Empty when the only box ticked has no text to be found: the text the server printed stays then. */
 export function closedText(root: HTMLDetailsElement): string {
   // The empty choice of an optional radio list is "nothing ticked".
   const ticked = [...root.querySelectorAll<HTMLInputElement>('input:checked')].filter((box) => box.value !== '');
@@ -29,15 +35,16 @@ export function closedText(root: HTMLDetailsElement): string {
     return root.getAttribute('data-nowo-ui-filter-choices-any') ?? '';
   }
   if (ticked.length === 1) {
-    return (ticked[0].labels?.[0]?.textContent ?? '').trim();
+    return boxText(ticked[0]);
   }
   return (root.getAttribute('data-nowo-ui-filter-choices-several') ?? '').split('%count%').join(String(ticked.length));
 }
 
 export function updateChoices(root: HTMLDetailsElement): void {
   const value = root.querySelector('[data-nowo-ui-filter-choices-value]');
-  if (value) {
-    value.textContent = closedText(root);
+  const text = closedText(root);
+  if (value && text !== '') {
+    value.textContent = text;
   }
 }
 

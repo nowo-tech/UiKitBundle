@@ -91,6 +91,8 @@ final class PageContractHooksTest extends TestCase
             return new PageFixture('@NowoUiKit/page/list.html.twig', ['page' => new ListPage(new PageHeader('Orders'), filters: $form, filtersNames: $names)]);
         };
         $case->testPageFilterFieldsSayWhatTheyFilter($fixture('inside'));
+        // a kit leaves the choice to the host: the rule renders it as a host with names inside
+        $case->testPageFilterFieldsSayWhatTheyFilter($fixture(null));
         // a page without a filter bar passes
         $case->testPageFilterFieldsSayWhatTheyFilter(new PageFixture('@NowoUiKit/page/dashboard.html.twig', ['page' => new DashboardPage(new PageHeader('Dashboard'))]));
 

@@ -11,6 +11,8 @@ use Nowo\UiKitBundle\Twig\FilterFieldNaming;
  * Whether a text inside a filter field says what the field filters (2.96, "names inside the filter fields"): shared by
  * the kit's own rendering ({@see FilterFieldNaming}) and by the test helper
  * ({@see FilterBarNames}), so both agree. Pure and static.
+ *
+ * @internal
  */
 final class FilterWords
 {
@@ -23,16 +25,31 @@ final class FilterWords
         'tutti', 'tutte', 'tutto', 'tutta', 'qualsiasi', 'qualunque', 'nessuno', 'nessuna',
         'elke', 'elk', 'iedere', 'iedereen', 'geen',
         'qualquer', 'tudo', 'nenhum', 'nenhuma',
+        // "choose one" says no more than "any"
+        'choose', 'select', 'pick', 'elige', 'elija', 'elegir', 'selecciona', 'seleccione', 'seleccionar',
+        'wählen', 'auswählen', 'auswahl', 'choisir', 'choisissez', 'sélectionner', 'sélectionnez',
+        'scegli', 'scegliere', 'seleziona', 'selezionare', 'kies', 'kiezen', 'selecteer', 'selecteren', 'keuze',
+        'escolha', 'escolher', 'selecione', 'selecionar',
+    ];
+
+    /** Words that add nothing to them ("All of them", "Bitte wählen", "Select an option", "Todos/as"). */
+    private const FILLERS = [
+        'of', 'them', 'the', 'a', 'an', 'one', 'please', 'option', 'options', 'your',
+        'as', 'os', 'los', 'las', 'una', 'uno', 'un', 'por', 'favor', 'opción', 'opciones',
+        'bitte', 'sie', 'eine', 'einen', 'optionen', 'une', 'les', 'veuillez', 'maak', 'een', 'opties', 'optie',
+        'opzione', 'opzioni', 'uma', 'opção', 'opções',
     ];
 
     /**
-     * True for an empty text, one without letters ("—") or a generic word alone ("Any", "- All -", "Todos").
+     * True for an empty text, one without letters or digits ("—") or only generic words ("Any", "- All -", "Tous / Toutes",
+     * "Choose…", "Bitte wählen").
      */
     public static function isGeneric(string $text): bool
     {
-        $word = self::normalize($text);
+        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($text), -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_diff($words, self::FILLERS);
 
-        return '' === $word || \in_array($word, self::GENERIC, true);
+        return [] === array_diff($words, self::GENERIC) && ([] !== $words || '' === self::normalize($text));
     }
 
     /**

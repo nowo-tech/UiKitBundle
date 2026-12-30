@@ -4014,6 +4014,11 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   font-size: var(--nowo-ui-input-font-size, inherit);
 }
 
+.nowo-ui-filter-field__frame {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
 :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field.nowo-ui-filter-field--check {
   flex-direction: row;
   flex-wrap: wrap;
@@ -4029,34 +4034,72 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   outline-offset: 1px;
 }
 
-.nowo-ui-filter-field__frame:has([aria-invalid='true']) {
+.nowo-ui-filter-field__frame:has([aria-invalid='true']),
+.nowo-ui-filter-field--check:has([aria-invalid='true']),
+.nowo-ui-filter-choices--invalid > .nowo-ui-filter-choices__summary {
   border-color: var(--nowo-ui-danger);
 }
 
-/* !important: the kit's or the host's form-label margins, unlayered or not. */
+/* Under the field and never wider: a long message must not push the next field to another row. */
+.nowo-ui-filter-field__errors {
+  inline-size: 0;
+  min-inline-size: 100%;
+  color: var(--nowo-ui-danger-text);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.nowo-ui-filter-field__errors > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The browser draws a placeholder on one line: say that there is more. */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field input:placeholder-shown {
+  text-overflow: ellipsis;
+}
+
+/* Bootstrap's warning icon would cover the end of the date: the border and the message say it. */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > input.is-invalid {
+  background-image: none !important;
+  padding-inline-end: 0.5rem !important;
+}
+
+.nowo-ui-filter-field__frame:has(> :disabled),
+.nowo-ui-filter-field--check:has(> :disabled),
+.nowo-ui-filter-choices:has(input):not(:has(input:enabled)) > .nowo-ui-filter-choices__summary {
+  background-color: var(--nowo-ui-surface-muted);
+  color: var(--nowo-ui-muted);
+}
+
+/* Always whole: where it does not fit beside the value it takes its own line inside the border.
+   !important: the kit's or the host's form-label margins, unlayered or not. */
 .nowo-ui-filter-field__name {
-  flex: 0 1 auto;
-  min-inline-size: 0;
+  flex: 0 0 auto;
+  max-inline-size: 100%;
   margin: 0 !important;
-  padding: 0 !important;
-  overflow: hidden;
+  padding: 0.25rem 0 !important;
   color: var(--nowo-ui-filter-name-color, var(--nowo-ui-muted));
   font-size: inherit;
   font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 /* The frame has the border and the focus ring: the control in it draws none, whatever the host's input class paints. */
 :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='color'], [type='range']) {
   flex: 1 1 auto;
   inline-size: 9rem !important;
+  /* the whole line, up to the border the negative margin reaches */
+  max-inline-size: calc(100% + var(--nowo-ui-input-px, 0.6rem)) !important;
   block-size: auto;
   min-block-size: calc(var(--nowo-ui-filter-control-height, var(--nowo-ui-control-height, 2.375rem)) - 2px);
   margin-block: 0 !important;
   margin-inline: 0 calc(-1 * var(--nowo-ui-input-px, 0.6rem)) !important;
   padding-block: 0;
-  padding-inline-start: 0;
+  padding-inline-start: 0 !important;
   border: 0 !important;
   outline: 0 !important;
   background-color: transparent !important;
@@ -4066,7 +4109,6 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
 :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > input:is([type='date'], [type='month'], [type='week']) {
   flex-shrink: 0;
   inline-size: 8.75rem !important;
-  max-inline-size: 100% !important;
 }
 
 :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field__frame > input[type='datetime-local'] {
@@ -4077,9 +4119,11 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   inline-size: 6.5rem !important;
 }
 
-.nowo-ui-filter-field--check > label {
+.nowo-ui-filter-field--check label {
   flex: 1 1 auto;
   margin: 0;
+  /* a form theme's own text colour is not made for this surface */
+  color: inherit !important;
 }
 
 .nowo-ui-filter-field--check > input {
@@ -4090,7 +4134,7 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
 
 /* The help of a filter is read by assistive technology only: a line under one field would break the row. An open list
    of boxes shows its own. */
-.nowo-ui-filter-field :is(.help-text, .form-text, [id$='_help']):not(.nowo-ui-filter-choices *) {
+.nowo-ui-filter-field :is(.help-text, .form-text, [id$='_help']:not(input, select, textarea, label, details, summary, :has(input, select, textarea))):not(.nowo-ui-filter-choices *) {
   position: absolute !important;
   inline-size: 1px !important;
   block-size: 1px !important;
@@ -4167,12 +4211,26 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   display: none;
 }
 
+.nowo-ui-filter-choices__summary > .nowo-ui-filter-field__name {
+  flex-shrink: 1;
+  overflow-wrap: break-word;
+}
+
 .nowo-ui-filter-choices__value {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 0;
+  min-inline-size: 3rem;
+  padding-block: 0.25rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* In a row of fields a long name just ticked is cut, so the row does not jump; the open list shows it whole. */
+@media (min-width: 48rem) {
+  .nowo-ui-filter-choices:has(input:checked) .nowo-ui-filter-choices__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Drawn with borders, so forced colors keep it. */
@@ -4195,6 +4253,7 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
 
 /* Never wider than its field, so it cannot leave the page sideways; it scrolls inside. */
 .nowo-ui-filter-choices__panel {
+  outline: 0;
   position: absolute;
   z-index: var(--nowo-ui-filter-choices-z, var(--nowo-ui-z-popover, 1080));
   inset-block-start: calc(100% + 0.25rem);
@@ -4227,6 +4286,7 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
 }
 
 .nowo-ui-filter-choices__panel label {
+  color: inherit !important;
   min-block-size: 1.5rem;
   margin: 0;
   padding-block: 0.125rem;
