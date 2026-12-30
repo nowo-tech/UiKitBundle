@@ -191,10 +191,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Filter and Clear keep their text inside the button.** With labels above, the group of the "N per page" field, Filter
   and Clear did not wrap, so in long languages, on narrow screens or with larger text the buttons shrank under their own
-  text and the page could scroll sideways. The group now wraps, and with text buttons it takes two columns of the grid
-  from 48rem, so the three fit on one line without borrowing `nowo-ui-filters__header-actions`. The group may therefore
-  take a new row of the grid, also where the texts already fitted; with icon buttons it takes two lines in a column
-  narrower than the three.
+  text and the page could scroll sideways. The group now wraps, and it takes two columns of the grid from 48rem, with
+  text or icon buttons, so the three fit on one line without borrowing `nowo-ui-filters__header-actions`. The group may
+  therefore take a new row of the grid, also where it already fitted in one column.
 - `--nowo-ui-filters-actions-span` set by the host on the form or `:root` now wins with header actions in the filter row
   too, not only without them.
 - An extra action or a header action wider than a phone breaks its text instead of leaving its button or the page.

@@ -3016,8 +3016,9 @@ form.nowo-ui-filters[data-nowo-ui-region] > :is(.nowo-ui-filters__field--xs, .no
 /* Two-column spans only where two columns surely fit (an implicit column would overflow a narrow form) */
 @media (min-width: 48rem) {
   form.nowo-ui-filters[data-nowo-ui-region]:has(.nowo-ui-filters__header-actions) > .nowo-ui-filters__actions,
-  /* 2.96.1: a pager and buttons with text need two columns. The token stays the host's: 2 is only its default here. */
-  form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filter-bar__actions--pager:has(> :is(a, button):not(.nowo-ui-filter-bar__action--icon-only, .nowo-ui-btn--icon)) {
+  /* 2.96.1: a pager and its buttons, with text or icons, are wider than the narrowest column. The token stays the host's:
+     2 is only its default here. */
+  form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filter-bar__actions--pager {
     grid-column: span var(--nowo-ui-filters-actions-span, 2);
   }
 

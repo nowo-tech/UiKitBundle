@@ -958,7 +958,7 @@ only set what they want to change.
 | `--nowo-ui-table-head-border-width` | `2px` | idem |
 | `--nowo-ui-filters-field-min` | `12rem` | list filters grid: minimum field width (`auto-fit`) |
 | `--nowo-ui-filters-gap` | `0.75rem 1rem` | list filters grid gap |
-| `--nowo-ui-filters-actions-span` | `1`; from 48rem of window `2` with a pager and text buttons, or with header actions in the filter row | columns of the filter actions cell; a value set on the form or `:root` wins in every case and at every width (2.96.1) |
+| `--nowo-ui-filters-actions-span` | `1`; from 48rem of window `2` with a pager, or with header actions in the filter row | columns of the filter actions cell; a value set on the form or `:root` wins in every case and at every width (2.96.1) |
 | `--nowo-ui-kpi-accent-width` | `0` | KPI top accent (inset shadow: follows the tile radius), e.g. `4px` |
 | `--nowo-ui-kpi-accent` | `var(--nowo-ui-primary)` | KPI top accent colour |
 | `--nowo-ui-kpi-radius` | `var(--nowo-ui-radius)` | KPI tile radius |

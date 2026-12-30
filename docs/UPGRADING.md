@@ -208,16 +208,15 @@
 
 From **2.96.0**. Patch, no change in PHP. Run `assets:install` (or your deploy's equivalent): the stylesheet changed.
 
-- **List filters with labels above, a `pager` field and text buttons**: the pager, Filter and Clear take two columns of
-  the grid from 48rem and wrap when they do not fit. If you gave the pager field the row class
+- **List filters with labels above and a `pager` field**: the pager, Filter and Clear, with text or icon buttons, take
+  two columns of the grid from 48rem and wrap when they do not fit. If you gave the pager field the row class
   `nowo-ui-filters__header-actions` to get those two columns, you can remove it; keeping it does no harm.
-- `--nowo-ui-filters-actions-span` on the form or `:root` now also wins with header actions in the filter row, where the
-  kit used to force 2. The two columns follow the width of the window, not of the form: a form in a narrow container or
-  with a one-column `grid` sets the token to `1` ([USAGE](USAGE.md#list-filters-standard-272)).
-- Icon-only buttons keep their single column. Without a CSS framework they used to stay on one line and could leave the
-  form; now they take two lines where the column is too narrow for the pager and both buttons, which is common with
-  columns near 12rem. For one line, set `--nowo-ui-filters-actions-span: 2` on the form inside
-  `@media (min-width: 48rem)`.
+- The group can move to a new row where one column was enough before, mostly with icon buttons and a narrow pager. To
+  keep one column, set `--nowo-ui-filters-actions-span: 1` on the form or `:root`; the group then takes two lines where
+  the column is too narrow. Icon buttons without a pager keep one column.
+- That token now also wins with header actions in the filter row, where the kit used to force 2. The two columns follow
+  the width of the window, not of the form: a form in a narrow container or with a one-column `grid` sets the token to
+  `1` ([USAGE](USAGE.md#list-filters-standard-272)).
 - If your own CSS set `flex-wrap` on `.nowo-ui-filter-bar__actions--pager` or on its buttons to work around the cut
   texts, remove it.
 

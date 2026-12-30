@@ -126,60 +126,84 @@ test.describe('text actions of the filters (2.96.1)', () => {
     });
   }
 
-  for (const framework of ['no framework', 'Bootstrap']) {
-    test(`above, a pager and icon buttons stay within the form with 2 to 6 filters, ${framework}`, async ({ page }) => {
-      test.setTimeout(120_000);
-      await show(page, URL.replace('?actions=text', '?names=above'), 1280, true);
-      if (framework === 'Bootstrap') {
-        // unlayered, as a host links it, with the classes of the kit's Bootstrap slots
-        await page.addStyleTag({ path: require.resolve('bootstrap/dist/css/bootstrap.min.css') });
-      }
-      // a page without side padding: what leaves the form scrolls the page
-      await page.addStyleTag({ content: '.nowo-ui-content { padding-inline: 0 !important; max-inline-size: none !important; }' });
-      await page.locator(FORM).evaluate((form, bootstrap) => {
-        const group = form.querySelector('button[type="submit"]')!.parentElement!;
-        group.querySelector('label')!.classList.add('visually-hidden');
-        if (bootstrap) {
-          form.classList.add('d-grid', 'gap-3', 'mb-3');
-          group.classList.add('d-flex', 'flex-wrap', 'align-items-end', 'gap-2');
-          group.querySelector('select')!.classList.add('form-select');
-          group.querySelector('button')!.classList.add('btn', 'btn-primary');
-          group.querySelector(':scope > a')!.classList.add('btn', 'btn-outline-secondary');
-        }
-      }, framework === 'Bootstrap');
-      const problems: string[] = [];
-      let oneLine = 0;
-      for (const filters of [6, 5, 4, 3, 2]) {
-        await page.locator(FORM).evaluate((form, n) => [...form.querySelectorAll(':scope > .nowo-ui-filters__field')].slice(n).forEach((e) => e.remove()), filters);
-        await expect(page.locator(`${FORM} > .nowo-ui-filters__field`)).toHaveCount(filters);
-        for (let width = 768; width <= 1920; width += 32) {
-          await page.setViewportSize({ width, height: 800 });
-          const { scroll, outside, lines, room } = await page.locator(FORM).evaluate((form) => {
-            const group = form.querySelector('button[type="submit"]')!.parentElement!;
-            const items = [...group.children].map((e) => e.getBoundingClientRect());
-            const needed = items.reduce((sum, b) => sum + b.width, 0) + (items.length - 1) * parseFloat(getComputedStyle(group).columnGap);
-            return {
-              scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-              outside: Math.max(...items.map((b) => b.right)) - form.getBoundingClientRect().right,
-              lines: new Set(items.map((b) => Math.round(b.bottom / 4))).size,
-              room: group.getBoundingClientRect().width - needed,
-            };
-          });
-          if (scroll > 0 || outside > 1) {
-            problems.push(`${filters} filters at ${width}px: scroll ${scroll}px, outside ${Math.round(outside)}px`);
+  // unlayered, as a host links them, with the classes of the kit's slots for each framework
+  const frameworks: Record<string, { css: string; form: string; group: string; select: string; submit: string; clear: string } | null> = {
+    'no framework': null,
+    Bootstrap: {
+      css: 'bootstrap/dist/css/bootstrap.min.css',
+      form: 'd-grid gap-3 mb-3',
+      group: 'd-flex flex-wrap align-items-end gap-2',
+      select: 'form-select',
+      submit: 'btn btn-primary',
+      clear: 'btn btn-outline-secondary',
+    },
+    Tailwind: {
+      css: '../../../symfony8-tailwind/public/css/tailwind.css',
+      form: 'grid gap-3 mb-4',
+      group: 'flex flex-wrap items-end gap-2',
+      select: 'block w-full max-w-xs border px-3 py-1.5 text-sm',
+      submit: 'inline-flex items-center gap-1 font-medium px-3 py-1.5 text-sm border',
+      clear: 'inline-flex items-center gap-1 font-medium px-3 py-1.5 text-sm border',
+    },
+  };
+  for (const [framework, classes] of Object.entries(frameworks)) {
+    for (const more of [true, false]) {
+      test(`above, a pager and icon buttons stay on one line with 2 to 6 filters, ${framework}, ${more ? 'with' : 'without'} More filters`, async ({ page }) => {
+        test.setTimeout(120_000);
+        const problems: string[] = [];
+        for (const pager of ['short', 'long']) {
+          await show(page, `${URL.replace('?actions=text', '?names=above')}&pager=${pager}`, 1280, true);
+          if (classes) {
+            await page.addStyleTag({ path: require.resolve(classes.css) });
           }
-          if (room > 1) {
-            oneLine++;
-            if (lines > 1) {
-              problems.push(`${filters} filters at ${width}px: ${lines} lines with ${Math.round(room)}px to spare`);
+          // a page without side padding: what leaves the form scrolls the page
+          await page.addStyleTag({ content: '.nowo-ui-content { padding-inline: 0 !important; max-inline-size: none !important; }' });
+          await page.locator(FORM).evaluate((form, [c, keep]) => {
+            const group = form.querySelector('button[type="submit"]')!.parentElement!;
+            group.querySelector('label')!.classList.add('visually-hidden');
+            if (!keep) {
+              form.querySelector('details')!.remove();
+            }
+            if (c) {
+              const add = (e: Element, names: string): void => e.classList.add(...names.split(' '));
+              add(form, c.form);
+              add(group, c.group);
+              add(group.querySelector('select')!, c.select);
+              add(group.querySelector('button')!, c.submit);
+              add(group.querySelector(':scope > a')!, c.clear);
+            }
+          }, [classes, more] as const);
+          for (const filters of [6, 5, 4, 3, 2]) {
+            await page.locator(FORM).evaluate((form, n) => [...form.querySelectorAll(':scope > .nowo-ui-filters__field')].slice(n).forEach((e) => e.remove()), filters);
+            await expect(page.locator(`${FORM} > .nowo-ui-filters__field`)).toHaveCount(filters);
+            for (let width = 768; width <= 1920; width += 32) {
+              await page.setViewportSize({ width, height: 800 });
+              const { scroll, outside, spread } = await page.locator(FORM).evaluate((form) => {
+                const items = [...form.querySelector('button[type="submit"]')!.parentElement!.children].map((e) => e.getBoundingClientRect());
+                const bottoms = items.map((b) => b.bottom);
+                return {
+                  scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                  outside: Math.max(...items.map((b) => b.right)) - form.getBoundingClientRect().right,
+                  spread: Math.max(...bottoms) - Math.min(...bottoms),
+                };
+              });
+              // a long pager option may take a line of its own; nothing leaves the form
+              if (scroll > 0 || outside > 1 || (pager === 'short' && spread > 4)) {
+                problems.push(`${pager} pager, ${filters} filters at ${width}px: scroll ${scroll}px, outside ${Math.round(outside)}px, bottoms ${Math.round(spread)}px apart`);
+              }
             }
           }
         }
-      }
-      expect(problems).toEqual([]);
-      expect(oneLine, 'widths where the three have room, so the check of one line is not empty').toBeGreaterThan(0);
-    });
+        expect(problems).toEqual([]);
+      });
+    }
   }
+
+  test('above, icon buttons without a pager keep one column', async ({ page }) => {
+    await show(page, `${URL.replace('?actions=text', '?names=above')}&pager=none`, 1280, true);
+    const [group, track] = await page.locator(FORM).evaluate((form) => [form.querySelector('button[type="submit"]')!.parentElement!.getBoundingClientRect().width, parseFloat(getComputedStyle(form).gridTemplateColumns)]);
+    expect(Math.abs(group - track)).toBeLessThan(1);
+  });
 
   test('above, the host sets how many columns the actions take', async ({ page }) => {
     await show(page, `${URL}&names=above`, 1280, true);
