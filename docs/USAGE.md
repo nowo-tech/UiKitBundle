@@ -576,6 +576,8 @@ New classes only — nothing changes for markup that does not use them.
   `.nowo-ui-filter-bar--compact` or `[data-ui-density="compact"]` on an ancestor.
   Helpers: `__field` (`--search` wider), `__help` (visually hidden help kept for `aria-describedby`), `__actions`,
   `__actions--pager` (pager + Filter + Clear, one line while they fit), `__pager`, `__submit`, `__clear`.
+  The buttons of the `_filter_actions` partial keep a fixed height and one line of text. For a label wider than a phone,
+  give both helper classes `white-space: normal; height: auto; max-width: 100%` in your own stylesheet.
 - **`table.nowo-ui-data-table`**: one header / cell contract for list tables (uppercase muted headers, row hover,
   no border on the last row; works next to `.nowo-ui-table` / Bootstrap `.table`). Tokens
   `--nowo-ui-table-head-py`, `--nowo-ui-table-cell-py`, `--nowo-ui-table-cell-px`, `--nowo-ui-table-font-size`,
@@ -734,7 +736,10 @@ new ListPage(
   number of set hidden filters (`data-nowo-ui-filters-more-count`), and the disclosure is open while one is set.
 - **Pager**: the field renders at its natural width as the first item of the actions group (`nowo-ui-filters__pager`
   + its `rowClass`); the group also gets `nowo-ui-filter-bar__actions nowo-ui-filter-bar__actions--pager`. Give the
-  select an `aria-label` ("Results per page") and short option labels ("25 per page").
+  select an `aria-label` ("Results per page") and short option labels ("25 per page"). With text buttons the group
+  takes two columns of the grid when the **window** is 48rem or wider (2.96.1), and wraps where it does not fit. In a
+  form with room for one column only (a narrow container, `grid: '1fr'`) set `--nowo-ui-filters-actions-span: 1` on the
+  form or a parent; otherwise the grid gets a second column and the fields shrink.
 - **Actions**: default labels "Filter" / "Clear filters"; icon-only buttons are squares as tall as the fields
   (`nowo-ui-filter-bar__action--icon-only`).
 - **Selects** keep the host's padding and height: with host `input` slot classes a collapsed choice gets only those.

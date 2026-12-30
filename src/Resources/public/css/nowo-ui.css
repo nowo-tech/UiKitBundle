@@ -3016,9 +3016,9 @@ form.nowo-ui-filters[data-nowo-ui-region] > :is(.nowo-ui-filters__field--xs, .no
 /* Two-column spans only where two columns surely fit (an implicit column would overflow a narrow form) */
 @media (min-width: 48rem) {
   form.nowo-ui-filters[data-nowo-ui-region]:has(.nowo-ui-filters__header-actions) > .nowo-ui-filters__actions,
-  /* 2.96.1: a pager and buttons with text need two columns; icon buttons fit in one */
+  /* 2.96.1: a pager and buttons with text need two columns. The token stays the host's: 2 is only its default here. */
   form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filter-bar__actions--pager:has(> :is(a, button):not(.nowo-ui-filter-bar__action--icon-only, .nowo-ui-btn--icon)) {
-    --nowo-ui-filters-actions-span: 2;
+    grid-column: span var(--nowo-ui-filters-actions-span, 2);
   }
 
   form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filters__field--lg {
@@ -3063,13 +3063,18 @@ form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filter-bar__actions--pager 
   max-inline-size: 100%;
 }
 
-/* A pager and icon buttons are a little wider than the narrowest column: they stay on one line, over the gap, as before
-   2.96.1. */
-@media (min-width: 48rem) {
-  form.nowo-ui-filters[data-nowo-ui-region] > .nowo-ui-filter-bar__actions--pager:not(:has(> :is(a, button):not(.nowo-ui-filter-bar__action--icon-only, .nowo-ui-btn--icon))) {
-    inline-size: max-content;
-    max-inline-size: calc(100% + 2rem);
-  }
+/* A button wider than the whole group breaks its text, inside a long word too; one that fits keeps its width. */
+form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__actions :is(a, button) {
+  overflow-wrap: anywhere;
+}
+
+form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__actions .nowo-ui-filters__header-actions {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__header-actions > * {
+  max-inline-size: 100%;
 }
 
 form.nowo-ui-filters[data-nowo-ui-region] .nowo-ui-filters__pager {

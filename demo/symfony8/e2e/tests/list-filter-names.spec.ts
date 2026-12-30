@@ -42,6 +42,7 @@ test.describe('names inside the filter fields (2.96)', () => {
       test(`${view} at ${width}px: rows fill the width, the actions are never alone, From and To together`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(view === 'list' ? URL : `${URL}?view=bar`);
+        await expect(page.locator(form), 'the stylesheet of the kit is applied').toHaveCSS('display', 'flex');
         const { fields, actions, row } = await boxes(page, form);
         const lines = new Map<number, Box[]>();
         for (const b of [...fields, actions]) {

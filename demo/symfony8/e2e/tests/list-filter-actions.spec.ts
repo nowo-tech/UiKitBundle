@@ -71,6 +71,7 @@ async function show(page: Page, url: string, width: number, sheet: boolean): Pro
     await page.route(/nowo-ui-filter-sheet[^/]*\.js/, (route) => route.abort());
   }
   await page.goto(url);
+  await expect(page.locator(`${FORM}, ${BAR}`), 'the stylesheet of the kit is applied').toHaveCSS('display', /^(grid|flex)$/);
   const open = page.locator('[data-nowo-ui-filter-sheet-open]');
   if (sheet && width < 768) {
     await open.click();
@@ -125,13 +126,109 @@ test.describe('text actions of the filters (2.96.1)', () => {
     });
   }
 
-  test('above, a pager and icon buttons stay on one line in a narrow column', async ({ page }) => {
-    for (const width of [768, 900, 1024, 1150, 1280]) {
-      await show(page, URL.replace('?actions=text', '?names=above'), width, true);
-      const tops = await page.locator(`${FORM} button[type="submit"]`).evaluate((b) => [...b.parentElement!.children].map((e) => Math.round(e.getBoundingClientRect().bottom)));
-      expect(Math.max(...tops) - Math.min(...tops), `${width}px`).toBeLessThanOrEqual(2);
-    }
+  for (const framework of ['no framework', 'Bootstrap']) {
+    test(`above, a pager and icon buttons stay within the form with 2 to 6 filters, ${framework}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await show(page, URL.replace('?actions=text', '?names=above'), 1280, true);
+      if (framework === 'Bootstrap') {
+        // unlayered, as a host links it, with the classes of the kit's Bootstrap slots
+        await page.addStyleTag({ path: require.resolve('bootstrap/dist/css/bootstrap.min.css') });
+      }
+      // a page without side padding: what leaves the form scrolls the page
+      await page.addStyleTag({ content: '.nowo-ui-content { padding-inline: 0 !important; max-inline-size: none !important; }' });
+      await page.locator(FORM).evaluate((form, bootstrap) => {
+        const group = form.querySelector('button[type="submit"]')!.parentElement!;
+        group.querySelector('label')!.classList.add('visually-hidden');
+        if (bootstrap) {
+          form.classList.add('d-grid', 'gap-3', 'mb-3');
+          group.classList.add('d-flex', 'flex-wrap', 'align-items-end', 'gap-2');
+          group.querySelector('select')!.classList.add('form-select');
+          group.querySelector('button')!.classList.add('btn', 'btn-primary');
+          group.querySelector(':scope > a')!.classList.add('btn', 'btn-outline-secondary');
+        }
+      }, framework === 'Bootstrap');
+      const problems: string[] = [];
+      let oneLine = 0;
+      for (const filters of [6, 5, 4, 3, 2]) {
+        await page.locator(FORM).evaluate((form, n) => [...form.querySelectorAll(':scope > .nowo-ui-filters__field')].slice(n).forEach((e) => e.remove()), filters);
+        await expect(page.locator(`${FORM} > .nowo-ui-filters__field`)).toHaveCount(filters);
+        for (let width = 768; width <= 1920; width += 32) {
+          await page.setViewportSize({ width, height: 800 });
+          const { scroll, outside, lines, room } = await page.locator(FORM).evaluate((form) => {
+            const group = form.querySelector('button[type="submit"]')!.parentElement!;
+            const items = [...group.children].map((e) => e.getBoundingClientRect());
+            const needed = items.reduce((sum, b) => sum + b.width, 0) + (items.length - 1) * parseFloat(getComputedStyle(group).columnGap);
+            return {
+              scroll: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              outside: Math.max(...items.map((b) => b.right)) - form.getBoundingClientRect().right,
+              lines: new Set(items.map((b) => Math.round(b.bottom / 4))).size,
+              room: group.getBoundingClientRect().width - needed,
+            };
+          });
+          if (scroll > 0 || outside > 1) {
+            problems.push(`${filters} filters at ${width}px: scroll ${scroll}px, outside ${Math.round(outside)}px`);
+          }
+          if (room > 1) {
+            oneLine++;
+            if (lines > 1) {
+              problems.push(`${filters} filters at ${width}px: ${lines} lines with ${Math.round(room)}px to spare`);
+            }
+          }
+        }
+      }
+      expect(problems).toEqual([]);
+      expect(oneLine, 'widths where the three have room, so the check of one line is not empty').toBeGreaterThan(0);
+    });
+  }
+
+  test('above, the host sets how many columns the actions take', async ({ page }) => {
+    await show(page, `${URL}&names=above`, 1280, true);
+    const columns = await page.locator(FORM).evaluate((form) => {
+      const group = form.querySelector('button[type="submit"]')!.parentElement!;
+      const tracks = getComputedStyle(form);
+      const track = parseFloat(tracks.gridTemplateColumns);
+      const taken = (): number => Math.round((group.getBoundingClientRect().width + parseFloat(tracks.columnGap)) / (track + parseFloat(tracks.columnGap)));
+      return ['pager', 'header actions'].flatMap((kind) => {
+        if (kind === 'header actions') {
+          group.firstElementChild!.remove();
+          group.classList.remove('nowo-ui-filter-bar__actions--pager');
+          group.insertAdjacentHTML('beforeend', '<div class="nowo-ui-filters__header-actions"><a class="nowo-ui-btn" href="#">New</a></div>');
+        }
+        return [document.documentElement, form as HTMLElement].flatMap((host) =>
+          ['', '1', '3'].map((value) => {
+            host.style.setProperty('--nowo-ui-filters-actions-span', value);
+            const n = taken();
+            host.style.removeProperty('--nowo-ui-filters-actions-span');
+            return `${kind}, ${value || 'default'}: ${n}`;
+          }),
+        );
+      });
+    });
+    const expected = (kind: string): string[] => [`${kind}, default: 2`, `${kind}, 1: 1`, `${kind}, 3: 3`];
+    expect(columns).toEqual([...expected('pager'), ...expected('pager'), ...expected('header actions'), ...expected('header actions')]);
   });
+
+  for (const names of ['above', 'inside']) {
+    test(`names ${names}: long extra and header actions stay on a phone with text at 200 %`, async ({ page }) => {
+      await show(page, `${URL}&names=${names}`, 320, false);
+      const problems = await page.locator(FORM).evaluate((form) => {
+        document.documentElement.style.setProperty('font-size', '200%', 'important');
+        const group = form.querySelector('button[type="submit"]')!.parentElement!;
+        const labels = ['Rechnungen exportieren.', 'Kundenrechnungsexporten'];
+        const buttons = labels.map((label) => `<a class="nowo-ui-btn nowo-ui-btn--secondary" href="#">${label}</a>`).join('');
+        group.insertAdjacentHTML('beforeend', `${buttons}<div class="nowo-ui-filters__header-actions">${buttons}</div>`);
+        const edge = form.getBoundingClientRect().right + 1;
+        return [...group.querySelectorAll('a, button')].flatMap((button) => {
+          const range = document.createRange();
+          range.selectNodeContents(button);
+          const text = range.getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          return box.right > edge || text.right > box.right || text.bottom > box.bottom ? [`${button.textContent}: box ${Math.round(box.right - edge)}px, text ${Math.round(text.right - box.right)}px`] : [];
+        });
+      });
+      expect(problems).toEqual([]);
+    });
+  }
 
   test('above, the boxes of an expanded choice of the plain form theme have space around their texts', async ({ page }) => {
     await show(page, `${URL}&names=above`, 1280, true);
