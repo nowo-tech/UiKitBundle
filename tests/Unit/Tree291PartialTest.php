@@ -74,12 +74,25 @@ final class Tree291PartialTest extends TestCase
         })->createTemplate('{{ nowo_ui_debug() ? 1 : 0 }}')->render(), 'app.debug is no longer read');
     }
 
+    /** Every way a template can read AppVariable::getDebug(): app.debug, app['debug'], attribute(app, 'debug'), app.getDebug(). */
+    private const APP_DEBUG = '/\bapp\s*\??\.\s*(?:debug|getDebug)\b|\bapp\s*\[\s*[\'"](?:debug|getDebug)[\'"]\s*\]|\battribute\(\s*app\s*,\s*[\'"](?:debug|getDebug)[\'"]/i';
+
+    public function testTheGuardSeesEveryWayToReadAppDebug(): void
+    {
+        foreach (['app.debug', 'app . debug', "app['debug']", 'app["debug"]', "attribute(app, 'debug')", 'attribute( app,"debug")', 'app.getDebug()', 'app.getdebug()', "attribute(app, 'getDebug')", 'app?.debug'] as $read) {
+            self::assertMatchesRegularExpression(self::APP_DEBUG, '{% if '.$read.' %}', $read);
+        }
+        foreach (['nowo_ui_debug()', 'app.request', "attribute(app, 'request')", 'app.debugger', 'myapp.debug', "data['debug']"] as $other) {
+            self::assertDoesNotMatchRegularExpression(self::APP_DEBUG, '{% if '.$other.' %}', $other);
+        }
+    }
+
     public function testNoKitTemplateReadsAppDebug(): void
     {
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(\dirname(__DIR__, 2).'/src/Resources/views', FilesystemIterator::SKIP_DOTS));
         foreach ($files as $file) {
             if (str_ends_with((string) $file, '.twig')) {
-                self::assertDoesNotMatchRegularExpression('/\bapp\.debug\b/', preg_replace('/\{#.*?#\}/s', '', (string) file_get_contents((string) $file)) ?? '', (string) $file);
+                self::assertDoesNotMatchRegularExpression(self::APP_DEBUG, preg_replace('/\{#.*?#\}/s', '', (string) file_get_contents((string) $file)) ?? '', (string) $file);
             }
         }
     }
