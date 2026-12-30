@@ -223,7 +223,11 @@ stylesheet changed and there is a new script, `js/nowo-ui-filter-choices.js`.
     `.nowo-ui-filter-last`, so host CSS that selects `form > .nowo-ui-filters__actions` needs the descendant form. When
     the bar ends with a period, the last single field is drawn after it, next to the actions;
   - "More filters" takes its own line below them; the help of a field is read by assistive technology only;
-  - every error prints under its field in `.nowo-ui-filter-field__errors`, whatever the order your form theme uses.
+  - the error of a field prints under it in `.nowo-ui-filter-field__errors`, whatever the order your form theme uses, and
+    the `<details>` of a one-line field gets `.nowo-ui-filter-choices--invalid`. A check box keeps the row of your form
+    theme, with its error where that row prints it;
+  - the row blocks of your form theme (`form_row`, `<type>_row`, `_<field>_row`) are used for check boxes only. The label,
+    widget, errors and help blocks still apply to every field.
 - **Kits: leave `filtersNames` (and `filter_names`) unset**, so your lists follow the host: a host that does not opt in
   sees no change, and one that does gets them all in one look. Require `"nowo-tech/ui-kit-bundle": "^2.96"` and write the
   fields once for both modes: a real label in the form type, a placeholder that says what the field filters ("Any

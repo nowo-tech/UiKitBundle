@@ -4070,6 +4070,13 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   list-style: none;
 }
 
+/* The symbol of an amount stays beside its input. */
+:is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field .input-group > input {
+  flex: 1 1 0;
+  inline-size: auto !important;
+  min-inline-size: 0;
+}
+
 /* The browser draws a placeholder on one line: say that there is more. */
 :is(form.nowo-ui-filters[data-nowo-ui-region], .nowo-ui-filter-fields).nowo-ui-filter-fields .nowo-ui-filter-field input:placeholder-shown {
   text-overflow: ellipsis;
@@ -4216,8 +4223,13 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   min-inline-size: 0;
 }
 
+/* It wraps like the frame; the arrow keeps its place at the end, whatever the lines. */
 .nowo-ui-filter-choices__summary {
+  position: relative;
   display: flex !important;
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-inline-end: calc(var(--nowo-ui-input-px, 0.6rem) + 1rem);
   cursor: pointer;
   list-style: none;
 }
@@ -4226,22 +4238,18 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
   display: none;
 }
 
-.nowo-ui-filter-choices__summary > .nowo-ui-filter-field__name {
-  flex-shrink: 1;
-  overflow-wrap: break-word;
-}
-
 .nowo-ui-filter-choices__value {
   flex: 1 1 0;
-  min-inline-size: 3rem;
+  max-inline-size: 100%;
   padding-block: 0.25rem;
   line-height: 1.5;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* In a row of fields a long name just ticked is cut, so the row does not jump; the open list shows it whole. */
 @media (min-width: 48rem) {
   .nowo-ui-filter-choices:has(input:checked) .nowo-ui-filter-choices__value {
+    min-inline-size: 3rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -4250,19 +4258,19 @@ table.nowo-ui-data-table.nowo-ui-data-table > tbody > tr:hover > td {
 
 /* Drawn with borders, so forced colors keep it. */
 .nowo-ui-filter-choices__chevron {
-  flex: none;
+  position: absolute;
+  inset-block-start: calc(50% - 0.375rem);
+  inset-inline-end: calc(var(--nowo-ui-input-px, 0.6rem) + 0.125rem);
   box-sizing: border-box;
   inline-size: 0.5rem;
   block-size: 0.5rem;
-  margin-block-start: -0.25rem;
-  margin-inline-end: 0.125rem;
   border: solid currentcolor;
   border-width: 0 0.125rem 0.125rem 0;
   transform: rotate(45deg);
 }
 
 .nowo-ui-filter-choices[open] > .nowo-ui-filter-choices__summary > .nowo-ui-filter-choices__chevron {
-  margin-block-start: 0.25rem;
+  inset-block-start: calc(50% - 0.125rem);
   transform: rotate(225deg);
 }
 

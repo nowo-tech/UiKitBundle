@@ -794,7 +794,10 @@ What each kind of field shows:
 - A name that does not fit beside the value takes its own line inside the border; it is never cut. A placeholder and the
   first option of a select are drawn by the browser on one line, so keep those short.
 - The error of a field prints under it in `.nowo-ui-filter-field__errors`, with the border in the danger colour, and
-  describes the control (its summary, for a one-line field, open or closed).
+  describes the control (its summary, for a one-line field, open or closed). The `<details>` of a one-line field with an
+  error has the class `nowo-ui-filter-choices--invalid`.
+- A check box keeps the row of the form theme, and its error prints where that row puts it. The other kinds do not use the
+  theme's row blocks (`form_row`, `<type>_row`, `_<field>_row`), only its label, widget, errors and help blocks.
 - Tokens: `--nowo-ui-filters-field-min` (base width, `11.5rem`), `--nowo-ui-filters-gap`, `--nowo-ui-filter-name-color`,
   `--nowo-ui-filter-choices-max` (height of an open list), `--nowo-ui-filter-choices-z`.
 

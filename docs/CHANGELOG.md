@@ -195,10 +195,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   The label stays in the page as the accessible name, which always contains the visible text. Fields fill the width and
   wrap only when the next one does not fit; the two days of a period stay together; "N per page", Filter and Clear close
   the last line next to its last field. A name that does not fit beside its value takes its own line inside the border, so
-  it is never cut (320 px, text at 200 %). The error of a field shows under it, whatever its kind, and describes its
-  control. A kit leaves the option unset and follows the host. New partials `_filter_field`, `_filter_rows` and `_filter_choices` for pages that draw their own bar, class
-  `nowo-ui-filter-fields` and tokens `--nowo-ui-filters-field-min`, `--nowo-ui-filters-gap`,
-  `--nowo-ui-filter-name-color`, `--nowo-ui-filter-choices-max`, `--nowo-ui-filter-choices-z`. `FilterField` gets
+  it is never cut (320 px, text at 200 %). The error of a field shows under it and describes its control; a check box
+  keeps the row and the error of the form theme. A kit leaves the option unset and follows the host. New partials
+  `_filter_field`, `_filter_rows` and `_filter_choices` for pages that draw their own bar, classes
+  `nowo-ui-filter-fields`, `nowo-ui-filter-field__errors` and `nowo-ui-filter-choices--invalid`, and tokens
+  `--nowo-ui-filters-field-min`, `--nowo-ui-filters-gap`, `--nowo-ui-filter-name-color`,
+  `--nowo-ui-filter-choices-max`, `--nowo-ui-filter-choices-z`. `FilterField` gets
   `several` and `label`; `filter_bar` gets `filter_fields` and `filter_pager`.
 - **One-line field for several values (2.96).** An `expanded` choice in such a bar is a `<details>` that reads "Any
   status", the only name ticked or "3 statuses". It works without JavaScript; the runtime `filter-choices` keeps the text

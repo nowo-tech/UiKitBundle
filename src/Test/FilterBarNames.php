@@ -47,6 +47,9 @@ final readonly class FilterBarNames
     /** Last part of a host or a file name, not of a translation key. */
     private const NOT_A_KEY = ['com', 'org', 'net', 'info', 'eu', 'es', 'de', 'fr', 'it', 'nl', 'pt', 'uk', 'io', 'js', 'pdf', 'csv', 'xml', 'json', 'xlsx', 'txt', 'html'];
 
+    /** A company ("Acme.Inc", "Monday.ai") or a well-known file, as a whole; a key starts in lower case. */
+    private const NAME = '/^(?:\p{Lu}[\p{L}\p{N}-]*\.(?i:inc|ltd|llc|corp|gmbh|ai)|(?i:readme|changelog|license|contributing)\.md)$/u';
+
     /**
      * @param list<string> $insideClasses classes of a label drawn inside its field's border (add the host's own)
      * @param list<string> $hiddenClasses classes that hide a text from the screen only
@@ -122,7 +125,8 @@ final readonly class FilterBarNames
             }
         }
 
-        return 0 === $fields ? ['no filter field found in the bar'] : $problems;
+        // a container may hold only buttons or a part of a bar that is empty; a form without fields is a mistake
+        return 0 === $fields && ('form' === $bar->nodeName || !$this->hasClass($bar, ['nowo-ui-filter-fields'])) ? ['no filter field found in the bar'] : $problems;
     }
 
     /**
@@ -364,7 +368,7 @@ final readonly class FilterBarNames
             $found = $match[0];
         }
         foreach ($found as $key) {
-            if (!str_starts_with($key, 'www.') && !\in_array(strtolower(substr((string) strrchr($key, '.'), 1)), self::NOT_A_KEY, true)) {
+            if (!str_starts_with($key, 'www.') && 1 !== preg_match(self::NAME, $key) && !\in_array(strtolower(substr((string) strrchr($key, '.'), 1)), self::NOT_A_KEY, true)) {
                 return \sprintf('a raw translation key: “%s”', $key);
             }
         }

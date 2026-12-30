@@ -23,7 +23,7 @@ default output stays that of 2.95.
 - **FR-FILTERNAMES-002** — With `inside`, a text field shows its placeholder (else its label), an optional select its
   first option, and a date, a select that always has a value or an optional one with a generic first option its name
   inside the border, whole at every width and text size (on its own line when needed). The error of a field shows under
-  it and describes its control. The accessible name exists and contains the visible one.
+  it and describes its control; a check box keeps the row of the form theme. The accessible name exists and contains the visible one.
 - **FR-FILTERNAMES-003** — Fields fill the width and wrap only when the next one does not fit; the two days of a period
   are one item; the pager and the actions are in the item of the last field, and a period is not that item while the bar
   has a single field. No overflow at 320 px or with the text at 200 %.

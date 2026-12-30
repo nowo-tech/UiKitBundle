@@ -220,6 +220,65 @@ test.describe('names inside the filter fields (2.96)', () => {
     });
   }
 
+  // The last case is the width such a field gets in a Tailwind row at 1280px.
+  for (const [width, zoom, field] of [[320, 100, ''], [390, 100, ''], [320, 200, ''], [390, 200, ''], [1280, 200, ''], [1280, 100, '18.5rem']] as const) {
+    test(`the name, the value and the arrow of a one-line field stay inside its border at ${width}px with text at ${zoom} %`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(URL);
+      await page.addStyleTag({ content: `html{font-size:${zoom}%!important}${field && `.nowo-ui-filter-choices{inline-size:${field}}`}` });
+      const open = page.locator('[data-nowo-ui-filter-sheet-open]');
+      if (await open.isVisible()) {
+        await open.click();
+      }
+      const problems = await page.locator(`${FORM} .nowo-ui-filter-choices`).evaluate((details) => {
+        const summary = details.querySelector<HTMLElement>('summary')!;
+        const [name, value, arrow] = [...summary.children] as HTMLElement[];
+        const box = details.querySelector<HTMLInputElement>('input')!;
+        name.className = 'nowo-ui-filter-field__name';
+        const found: string[] = [];
+        for (const label of ['Status', 'Etiquetas', 'Responsable', 'Departamento', 'Zuständige Abteilung', 'Voraussichtlicher Abschlussstatus']) {
+          for (const [text, ticked] of [['Alle', false], ['3 seleccionados', true], ['Zahlungserinnerung', true]] as const) {
+            name.textContent = label;
+            value.textContent = text;
+            box.checked = ticked;
+            const border = summary.getBoundingClientRect();
+            const whole = document.createRange();
+            whole.selectNodeContents(name);
+            const parts: Array<[string, DOMRect]> = [['name', whole.getBoundingClientRect()], ['value', value.getBoundingClientRect()], ['arrow', arrow.getBoundingClientRect()]];
+            for (const [part, r] of parts) {
+              if (r.left < border.left || r.right > border.right || r.top < border.top || r.bottom > border.bottom) {
+                found.push(`${label}, ${text}: ${part} outside the border by ${Math.round(r.right - border.right)}px`);
+              }
+            }
+            const [, v] = parts[1];
+            const [, a] = parts[2];
+            if (v.right > a.left + 1) {
+              found.push(`${label}, ${text}: value under the arrow`);
+            }
+            if (document.documentElement.scrollWidth > document.documentElement.clientWidth) {
+              found.push(`${label}, ${text}: page too wide`);
+            }
+          }
+        }
+        return found;
+      });
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test('the symbol of an amount stays beside its input', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${URL}?view=bar`);
+    const [symbol, input] = await page.locator('.nowo-ui-filter-field--text').first().evaluate((field) => {
+      // what a Bootstrap form theme prints for a money field
+      field.innerHTML = '<div class="input-group" style="display:flex;flex-wrap:wrap;inline-size:100%"><span>EUR</span><input type="text"></div>';
+      return [...field.firstElementChild!.children].map((e) => e.getBoundingClientRect().toJSON());
+    });
+    expect(input.top).toBeLessThan(symbol.bottom);
+    expect(input.left).toBeGreaterThanOrEqual(symbol.right);
+    expect(input.width).toBeGreaterThan(120);
+  });
+
   test('works without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();

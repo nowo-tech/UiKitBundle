@@ -81,6 +81,11 @@ final class FilterBarNamesTest extends TestCase
         yield 'no accessible name' => ['<textarea name="q" placeholder="Search"></textarea>', ['q: no accessible name (label, aria-label or aria-labelledby)']];
         yield 'another accessible name' => [\sprintf($inside, 'f', 'From').'<input type="date" id="f" name="f" aria-label="Start">', ['f: its accessible name “Start” does not contain the visible one, “From”']];
         yield 'a bare check box' => ['<input type="checkbox" name="mine">', ['mine: a check box without its text']];
+        yield 'companies and files are no raw keys' => ['<select name="a" aria-label="Owner"><option value="">Acme.Inc</option></select><input name="b" aria-label="Search readme.md" placeholder="Search readme.md"><input name="c" aria-label="Monday.ai" placeholder="Monday.ai">', []];
+        yield 'keys that look like them' => [
+            '<input name="a" aria-label="acme.inc" placeholder="acme.inc"><input name="b" aria-label="size.md" placeholder="size.md"><input name="c" aria-label="App.Filter" placeholder="App.Filter"><input name="d" aria-label="App.filter.ai" placeholder="App.filter.ai">',
+            ['a: a raw translation key: “acme.inc”', 'b: a raw translation key: “size.md”', 'c: a raw translation key: “App.Filter”', 'd: a raw translation key: “App.filter.ai”'],
+        ];
         yield 'no field' => ['<button>Go</button>', ['no filter field found in the bar']];
         $choices = '<details data-nowo-ui-filter-choices data-nowo-ui-filter-choices-any="%s" data-nowo-ui-filter-choices-several="%s"><summary><span class="%s">Status<span class="visually-hidden">:</span></span></summary><label><input type="checkbox" name="s[]"> %s</label></details>';
         yield 'one-line fields' => [\sprintf($choices, 'Any status', '%count% statuses', 'visually-hidden', 'Paid').str_replace('Status', 'Stage', \sprintf($choices, 'Any', '%count% selected', 'nowo-ui-filter-field__name', 'Won')), []];
@@ -116,6 +121,14 @@ final class FilterBarNamesTest extends TestCase
         self::assertSame(['a: its label “Above” shows above the field'], $names->problems(\sprintf($form, $bar)));
         // a field tied to the form from elsewhere, and a heading of the page as a name
         self::assertSame(['z: a date without its name inside'], $names->problems('<h1 id="h">Orders</h1>'.\sprintf($form, '<input name="o" placeholder="Orders" aria-labelledby="h">').'<input form="f" type="date" name="z" aria-label="Z"><input form="g" type="date">'));
+    }
+
+    public function testAContainerWithoutFieldsIsFineAndAFormWithoutThemIsNot(): void
+    {
+        $names = new FilterBarNames();
+        self::assertSame([], $names->problems('<div class="nowo-ui-filter-fields"><button>Filter</button></div>'));
+        self::assertSame(['Loose: a label of no field shows in the bar'], $names->problems('<div class="nowo-ui-filter-fields"><label>Loose</label></div>'));
+        self::assertSame(['no filter field found in the bar'], $names->problems('<form class="nowo-ui-filter-fields"><button>Filter</button></form>'));
     }
 
     public function testAHostAddsItsOwnClasses(): void
