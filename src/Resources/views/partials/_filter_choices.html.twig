@@ -26,7 +26,7 @@
         <span class="nowo-ui-filter-choices__chevron" aria-hidden="true"></span>
     </summary>
     <div class="nowo-ui-filter-choices__panel" role="group" tabindex="-1" aria-label="{{ _naming.name }}"{% if _naming.described_by %} aria-describedby="{{ _naming.described_by }}"{% endif %}>
-        {{ form_widget(field, {attr: _naming.attr|filter((v, k) => k is not same as('placeholder'))}) }}
+        {{ form_widget(field, {attr: _naming.attr|filter((v, k) => k is not same as('placeholder')), attr_translation_parameters: []}) }}
         {{ form_help(field) }}
     </div>
 </details>

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.96.2] - 2027-01-02](#2962---2027-01-02)
 - [[2.96.1] - 2027-01-01](#2961---2027-01-01)
 - [[2.96.0] - 2026-12-30](#2960---2026-12-30)
 - [[2.95.0] - 2026-12-29](#2950---2026-12-29)
@@ -187,6 +188,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [[1.0.0] - 2026-08-03](#100---2026-08-03)
 
 ## [Unreleased]
+
+## [2.96.2] - 2027-01-02
+
+### Fixed
+
+- **Names inside the filter fields: a field with `attr_translation_parameters`** rendered with `names: inside` (list
+  filters, `filter_bar`, `_filter_rows`) failed: the form theme refused the translatable placeholder. Its
+  `attr.placeholder` and `attr.title` are now translated once, with those parameters, and the widget renders with
+  `attr_translation_parameters: []`, so the theme never translates them again (an ICU message keeps its value once; a
+  translated text that is also a catalogue key is not translated a second time). A `FilterField` placeholder of a field
+  that is pretranslated (domain `false` or parameters) goes to the theme as a literal too. The placeholder of a search
+  field is covered in both modes, under a named and a nameless form, for every way a host gives it (`attr.placeholder`
+  literal, catalogue key, ICU message, `TranslatableMessage`, `FilterField` text or `Label`).
+- **The fold tab of a filter card stays inside the card.** With a text label (icon set `none`, a long translation) the
+  label spilled out of the 24px tab; the tab now grows with its label up to the width of the card, where the label ends
+  with an ellipsis. With a text label a row as tall as the tab opens above the fields and the "N active filters" line,
+  so the wide tab covers neither; with an icon the line keeps clear of the tab by its end padding and wraps long words.
+  The fold tab sits in the inline-end corner: top-left right to left (the other corner tabs keep their top-right corner).
+  Its rule weighs as `.nowo-ui-corner-tab` alone, so a host that restyles `.nowo-ui-corner-tab` after the kit keeps its
+  look on the fold tab too.
+- **Image input: the native file input is hidden by its data attribute too.** Once enhanced, a host input with
+  `data-nowo-ui-image-input-file` but without the class `nowo-ui-image-input__file` (or a root with
+  `data-nowo-ui-image-input` but without `nowo-ui-image-input`) stayed visible. The rule matches either, inside
+  `:is()`, with the weight of the previous rule; it stays visually hidden, not `display: none`.
+
+### Changed
+
+- Documentation: the placeholder of a text field with the names inside, the fold tab with a text label and the hidden
+  image input (USAGE); the code inventory is audited for 2.96.2.
 
 ## [2.96.1] - 2027-01-01
 
@@ -4320,7 +4350,7 @@ Supersedes 1.17.3: same runtime code and CSS, release gate hardened so the tagge
 - **Twig namespace** `NowoUiKitBundle` with application override path support (REQ-TWIG-001/002).
 - Kitchen sink demo template and minimal Symfony 8 demo under `demo/symfony8`.
 
-[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.96.1...HEAD
+[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.96.2...HEAD
 [1.10.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.4...v1.10.0
 [1.8.4]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.3...v1.8.4
 [1.4.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.3.0...v1.4.0

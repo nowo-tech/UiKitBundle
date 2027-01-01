@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.96.2](#to-2962)
 - [To 2.96.1](#to-2961)
 - [To 2.96.0](#to-2960)
 - [To 2.95.0](#to-2950)
@@ -203,6 +204,24 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.96.2
+
+From **2.96.1**. Patch, no change in the public PHP or Twig API. Run `assets:install` (or your deploy's equivalent): the
+stylesheet changed.
+
+- **Filter fields with the names inside and `attr_translation_parameters`** render now instead of failing. Their
+  placeholder and title are translated once by the kit; if your own partial renders such a field through
+  `nowo_ui_filter_field()`, pass `attr_translation_parameters: []` to its `form_widget` as the kit's partials do.
+- **Fold tab of a filter card**: it keeps the corner-tab size with an icon, and grows with a text label up to the width
+  of the card, with a row as tall as the tab above the fields. If your CSS widened `.nowo-ui-filters-collapse__toggle`
+  to fit a text label, or pushed the fields down to clear it, you can remove that. With an icon tab the
+  "N active filters" line has a padding at its end as wide as the tab; with a text label it sits under the tab instead.
+  Right to left, the tab moves to the top-left corner. The new fold-tab rule weighs as `.nowo-ui-corner-tab` alone, so
+  a host rule on `.nowo-ui-corner-tab` loaded after the kit (position, size, shape) still applies to the fold tab, in
+  both directions.
+- **Image input**: the rule that hides the native input once enhanced also matches `[data-nowo-ui-image-input-file]`
+  and a root with `[data-nowo-ui-image-input]`; its weight (three classes) and its declarations are unchanged.
 
 ## To 2.96.1
 
