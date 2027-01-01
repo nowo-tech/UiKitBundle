@@ -1,0 +1,11 @@
+{# 2.96.1: a filter form of the host with the _filter_actions partial. #}
+{% extends layout ?? 'page_contract/layouts/admin.html.twig' %}
+{% form_theme form '@NowoUiKitBundle/form/nowo_ui_layout.html.twig' %}
+
+{% block nowo_ui_content %}
+    <h1>Filter bar of the host</h1>
+    {{ form_start(form, {attr: {class: 'nowo-ui-filter-bar', 'data-testid': 'host-filter-bar'}}) }}
+        {{ form_row(form.q, {row_attr: {class: 'nowo-ui-filter-bar__field nowo-ui-filter-bar__field--search'}}) }}
+        {{ include('@NowoUiKitBundle/partials/_filter_actions.html.twig', {clear_href: clear}, false) }}
+    {{ form_end(form, {render_rest: false}) }}
+{% endblock %}

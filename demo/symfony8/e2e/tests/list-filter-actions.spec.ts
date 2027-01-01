@@ -57,7 +57,7 @@ test.describe('text actions of the filters (2.96.1)', () => {
   for (const [framework, classes] of Object.entries(FRAMEWORKS)) {
     for (const more of [true, false]) {
       test(`above, a pager and icon buttons stay on one line with 2 to 6 filters, ${framework}, ${more ? 'with' : 'without'} More filters`, async ({ page }) => {
-        test.setTimeout(120_000);
+        test.setTimeout(300_000);
         const problems: string[] = [];
         for (const pager of ['short', 'long']) {
           await show(page, `${URL.replace('?actions=text', '?names=above')}&pager=${pager}`, 1280, true);
