@@ -7,6 +7,8 @@
       only "Any") draw the label inside the border, before the value: "From dd/mm/yyyy"
     - a checkbox keeps its text beside the box, in a frame as tall as the other fields
     - an expanded choice (`expanded: true`) is the one-line field of partials/_filter_choices.html.twig
+  2.96.2: `attr.placeholder` / `attr.title` come translated from nowo_ui_filter_field() (with the field's
+  attr_translation_parameters), so the widget renders with `attr_translation_parameters: []`: translated once.
   Errors print under the field (a one-line field too, open or closed) in .nowo-ui-filter-field__errors and describe its
   control; a checkbox keeps the row of the form theme, the only kind that uses its row blocks; the help stays for assistive technology (visible in the open list of a one-line field).
 
@@ -22,7 +24,7 @@
 {% set _row_attr = field.vars.row_attr|merge(_options.row_attr ?? {}) %}
 {% set _row_attr = _row_attr|merge({class: ((_row_attr.class ?? '') ~ ' nowo-ui-filter-field nowo-ui-filter-field--' ~ _naming.kind)|trim}) %}
 {% if _naming.kind == 'check' %}
-{{ form_row(field, {attr: _naming.attr, row_attr: _row_attr, label: _naming.label, label_translation_parameters: []}) }}
+{{ form_row(field, {attr: _naming.attr, attr_translation_parameters: [], row_attr: _row_attr, label: _naming.label, label_translation_parameters: []}) }}
 {% else %}
 <div{{ nowo_ui_html_attrs(_row_attr) }}>
     {% if _naming.kind == 'choices' %}
@@ -38,7 +40,7 @@
         {% if _naming.label %}
         {{ form_label(field, _naming.label, {label_attr: field.vars.label_attr|merge({class: _label_class}), label_translation_parameters: [], required: false}) }}
         {% endif %}
-        {{ form_widget(field, {attr: _attr}|merge(_naming.placeholder ? {placeholder: _naming.placeholder} : {})) }}
+        {{ form_widget(field, {attr: _attr, attr_translation_parameters: []}|merge(_naming.placeholder ? {placeholder: _naming.placeholder} : {})) }}
     {% if _named %}
     </div>
     {% endif %}

@@ -210,7 +210,7 @@ git ls-files src | grep -v '\.test\.ts$' | wc -l
 The **Total production sources** row in `code-inventory.md` must match this count.
 
 In **UiKitBundle**, the baseline inventory covers **507/507** files (164 PHP, 109 TypeScript, the rest Twig, YAML, CSS, SCSS,
-built JS and Markdown; the 120 co-located `*.test.ts` files are excluded), last audited **2026-12-30** — see [`specs/001-baseline/code-inventory.md`](../specs/001-baseline/code-inventory.md). The committed Vite
+built JS and Markdown; the 121 co-located `*.test.ts` files are excluded), last audited **2027-01-01** — see [`specs/001-baseline/code-inventory.md`](../specs/001-baseline/code-inventory.md). The committed Vite
 IIFEs (`Resources/public/js/*.js`), the inline theme-boot copy and the layered `nowo-ui.css` are listed as build
 outputs of named sources (`FR-BUILD-001` to `FR-BUILD-003`).
 

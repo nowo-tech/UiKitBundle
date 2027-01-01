@@ -825,6 +825,10 @@ What each kind of field shows:
   one field and the actions fit (320 px), the actions go under it.
 - A name that does not fit beside the value takes its own line inside the border; it is never cut. A placeholder and the
   first option of a select are drawn by the browser on one line, so keep those short.
+- The placeholder of a text field comes from the form type (`attr.placeholder`: a literal, a catalogue key of the field's
+  domain, a `TranslatableMessage`) or from `FilterField`, under a named form (`filters[q]`) or a nameless one (`q`).
+  2.96.2: a field with `attr_translation_parameters` renders too (it failed with the names inside before): its
+  placeholder and title are translated once by the kit, and the widget renders with `attr_translation_parameters: []`.
 - The error of a field prints under it in `.nowo-ui-filter-field__errors`, with the border in the danger colour, and
   describes the control (its summary, for a one-line field, open or closed). The `<details>` of a one-line field with an
   error has the class `nowo-ui-filter-choices--invalid`.
@@ -1331,6 +1335,13 @@ Options: `fold_key` (default the current route; empty = not remembered), `fold_c
 skipping `page`, `per_page`, `_token`, `sort`, `dir` and hidden fields), `active_count` (count without a FormView),
 `morph`, `icons` (`expanded`, `collapsed`), `labels` (`collapse`, `expand`, `none`, `one`, `many` with `%count%`),
 `testids` (`filters-collapse-toggle`, `filters-collapse-summary`).
+
+2.96.2: the tab and the "N active filters" line stay inside the card at any width. The tab is as wide as its icon (the
+corner-tab tokens, at least 24px) and grows with a text label (icon set `none` prints the `labels` text; a long
+translation) up to the width of the card, where the label ends with an ellipsis; the full text stays its `aria-label`
+and `title`. With a text label a row as tall as the tab opens above the fields and the line, so the tab covers neither;
+with an icon the line keeps clear of the tab by its end padding and wraps long words. The tab sits in the inline-end
+corner (top-left right to left).
 
 ### Card corner tab
 
@@ -4533,7 +4544,10 @@ it already), plus the host of `current_url` / `default_url` when it is not `'sel
 **Theming**: slots `image_input`, `image_input_frame`, `image_input_preview`, `image_input_empty`, `image_input_badge`,
 `image_input_controls`, `image_input_button`, `image_input_remove_field`, `image_input_status` ([THEME_SLOTS.md](THEME_SLOTS.md));
 tokens `--nowo-ui-image-input-size`, `-backdrop-light`, `-backdrop-dark`, `-checker` ([THEMING.md](THEMING.md)). The partial
-`image_input` can wrap a hand-written file input (it needs `data-nowo-ui-image-input-file`).
+`image_input` can wrap a hand-written file input (it needs `data-nowo-ui-image-input-file`). 2.96.2: once enhanced, the
+stylesheet hides the native input visually by its class `nowo-ui-image-input__file` or by that data attribute (and finds
+the root by `nowo-ui-image-input` or `data-nowo-ui-image-input`), so a hand-written input with the attribute alone is
+hidden too. It stays in the accessibility tree with its label; it is never `display: none`.
 
 **Worker mode**: the type extension keeps nothing between requests; every value lives in the form view.
 

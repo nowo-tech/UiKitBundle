@@ -53,6 +53,8 @@
   2.96 names inside the fields (page.filtersNames / theme option `names`: inside; default above = the 2.95 output): the
   same rows through partials/_filter_rows.html.twig (no label above a field, periods together, the actions in the last
   item) in a wrapping row (form class nowo-ui-filter-fields) instead of the grid.
+  2.96.2: with the names inside, a FilterField placeholder of a pretranslated field (translation_domain false or
+  attr_translation_parameters) goes to the field as a literal text, so it is never translated again.
 #}
 {% import '@NowoUiKitBundle/macros/filter_sheet.html.twig' as filter_sheet_count %}
 {% set _b = bundle|default(page.bundle) %}
@@ -106,7 +108,7 @@
             {% if _field %}
                 {% set _attr = _attr|merge(_field.attributes) %}
                 {% if _field.placeholder is not null and (_inside or not (_choice and child.vars.expanded)) %}
-                    {% set _attr = _attr|merge({placeholder: _pretranslated ? _field.placeholder|nowo_ui_trans : _field.placeholder|nowo_ui_translatable}) %}
+                    {% set _attr = _attr|merge({placeholder: _pretranslated ? (_inside ? _field.placeholder|nowo_ui_trans|nowo_ui_translatable : _field.placeholder|nowo_ui_trans) : _field.placeholder|nowo_ui_translatable}) %}
                 {% endif %}
                 {% if _field.class %}
                     {% set _attr = _attr|merge({class: ((_attr.class ?? '') ~ ' ' ~ _field.class)|trim}) %}

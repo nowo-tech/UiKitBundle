@@ -42,6 +42,7 @@ The same kit re-skinned by a host theme (tokens, class map, one partial override
 - [Demos](#demos)
 - [Version information](#version-information)
 - [Documentation](#documentation)
+  - [Additional documentation](#additional-documentation)
 - [Tests and coverage](#tests-and-coverage)
 - [License](#license)
 - [Contributing](#contributing)

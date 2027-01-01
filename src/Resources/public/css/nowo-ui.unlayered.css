@@ -6765,6 +6765,67 @@ form:has(> .nowo-ui-filters-collapse) {
   display: none !important;
 }
 
+/* 2.96.2: the fold tab and its line stay inside the card at any width. The tab is as wide as its icon (the corner-tab
+ * size tokens, at least 24px) and grows with a text label (icon set `none` prints the label; a long translation) up
+ * to the width of the card, where the label ends with an ellipsis. It sits in the inline-end corner (the top-left one
+ * right to left); the other corner tabs keep their physical top-right corner. With an icon the line keeps clear of
+ * the tab by its padding; with a text label a row as tall as the tab opens above the fields and the line (the
+ * form's ::before, a grid row, a flex line or a block of its own), so the wide tab covers neither. The tab rule weighs
+ * as `.nowo-ui-corner-tab` alone (:where()): it wins over the kit's corner-tab rule above by coming later, and a host
+ * rule on `.nowo-ui-corner-tab` loaded after the kit still wins over it. */
+:where(.nowo-ui-filters-collapse__toggle).nowo-ui-corner-tab {
+  inset: auto;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: auto;
+  min-inline-size: max(24px, var(--nowo-ui-corner-tab-width, 1.5rem));
+  max-inline-size: 100%;
+  overflow: hidden;
+  /* the borders of the corner tab, mirrored right to left (the physical right / top ones of the corner tab reset) */
+  border-inline-start: var(--nowo-ui-border-width, 1px) solid color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border));
+  border-block-end: var(--nowo-ui-border-width, 1px) solid color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border));
+  border-block-start: 0;
+  border-inline-end: 0;
+  border-radius: 0;
+  border-start-end-radius: var(--nowo-ui-card-radius, var(--nowo-ui-radius));
+  border-end-start-radius: var(--nowo-ui-radius);
+}
+
+.nowo-ui-filters-collapse__icon:has(> .nowo-ui-icon--text) {
+  inline-size: auto;
+  min-inline-size: 0;
+  padding-inline: 0.375rem;
+}
+
+.nowo-ui-filters-collapse__icon > .nowo-ui-icon--text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nowo-ui-filters-collapse__summary {
+  min-inline-size: 0;
+  padding-inline-end: calc(max(24px, var(--nowo-ui-corner-tab-width, 1.5rem)) + 0.25rem);
+  overflow-wrap: break-word;
+}
+
+form:has(> .nowo-ui-filters-collapse .nowo-ui-icon--text):not(.nowo-ui-filter-sheet__dialog-body form)::before {
+  content: '';
+  display: block;
+  flex: 0 0 100%;
+  inline-size: 100%;
+  grid-column: 1 / -1;
+  block-size: max(24px, var(--nowo-ui-corner-tab-height, 1.5rem));
+  /* painted above the tab (stacked under the form's content): clicks go through to it */
+  pointer-events: none;
+}
+
+.nowo-ui-filters-collapse:has(.nowo-ui-icon--text) > .nowo-ui-filters-collapse__summary,
+.nowo-ui-filter-sheet__dialog-body .nowo-ui-filters-collapse__summary {
+  padding-inline-end: 0;
+}
+
 /* Folded: only the tab and the summary line stay visible (the fields keep their values and still submit).
  * State-hide rules are !important (2.3.1): inside the nowo-ui cascade layer a normal declaration loses to any unlayered host
  * rule or utility class (.d-flex, .grid, .flex…) on the hidden element; an important layered one wins. */
@@ -11063,7 +11124,9 @@ html[data-nowo-ui-sortable-active] * {
 .nowo-ui-image-input__remove-field[hidden] {
   display: none !important;
 }
-.nowo-ui-image-input.is-enhanced .nowo-ui-image-input__file {
+/* 2.96.2: the native input is found by its class or by its data attribute (the runtime reads the attribute), so a host
+ * that renders one of them still gets it visually hidden; :is() keeps the weight of the 2.47 rule (three classes). */
+:is(.nowo-ui-image-input, [data-nowo-ui-image-input]).is-enhanced :is(.nowo-ui-image-input__file, [data-nowo-ui-image-input-file]) {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;
