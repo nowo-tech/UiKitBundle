@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-baseline`  
 **Created**: 2026-08-03  
-**Updated**: 2026-12-30 (2.96.1: inventory re-audited, 507/507 production files, surfaces of 2.88 to 2.96 added; 2026-11-16: 2.24–2.51 surfaces added: brand appearance, remote form dialog, image input, listing ports, compact header, side panel, rail, tree, layout state, base stylesheet; 2.x surfaces added: page contract,
+**Updated**: 2027-01-01 (2.98.0: inventory re-audited, 507/507 production files, fixes only; 2026-12-30, 2.96.1: inventory re-audited, 507/507 production files, surfaces of 2.88 to 2.96 added; 2026-11-16: 2.24–2.51 surfaces added: brand appearance, remote form dialog, image input, listing ports, compact header, side panel, rail, tree, layout state, base stylesheet; 2.x surfaces added: page contract,
 appearance, listing customizer, tour, error pages, Form Types, sortable headers, detail page patterns, font preload)  
 **Status**: Active  
 **Input**: Backfill GitHub Spec Kit baseline documenting 100% of production code in `src/`.
@@ -17,7 +17,7 @@ appearance, listing customizer, tour, error pages, Form Types, sortable headers,
 
 **Package**: `nowo-tech/ui-kit-bundle`  
 **Configuration root**: `nowo_ui_kit`  
-**Target release**: **2.96.x** (baseline kept current with shipped surfaces)
+**Target release**: **2.98.x** (baseline kept current with shipped surfaces)
 
 Canonical **admin UI kit** for Nowo Symfony bundles and host apps:
 
@@ -489,8 +489,8 @@ fonts painted above the fold.
 
 ## Success criteria
 
-- **SC-001**: Every production file under `src/` (excluding the 120 co-located `*.test.ts`) appears exactly once in [`code-inventory.md`](code-inventory.md) with semantic requirement IDs: **507/507 mapped** (164 PHP, 109 TS, the rest Twig, YAML, CSS, SCSS, built JS and Markdown), audited 2026-12-30.
-- **SC-002**: Every FR id used in the inventory is defined in this spec (domain-grouped list above).
+- **SC-001**: Every production file under `src/` (excluding the 121 co-located `*.test.ts`) appears exactly once in [`code-inventory.md`](code-inventory.md) with semantic requirement IDs: **507/507 mapped** (164 PHP, 109 TS, the rest Twig, YAML, CSS, SCSS, built JS and Markdown), audited 2027-01-01.
+- **SC-002**: Every FR id used in the inventory is defined in this spec (domain-grouped list above) or in the feature spec that refines it (`specs/002+`).
 - **SC-003**: PHPUnit + Vitest + `coverage-check` (100% PHP lines) pass in CI; `make release-check` includes `check-no-raw-html-form`.
 - **SC-004**: FrankenPHP demos boot on ports 8092 / 8093 with HTTP 200; the order page passes the Playwright e2e with axe.
 - **SC-005**: Kitchen sink demonstrates feedback surfaces, shell width toggle, Thinking Orbs states, tables (server and client sort) and forms.

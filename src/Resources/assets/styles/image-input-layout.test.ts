@@ -30,4 +30,14 @@ describe.each(['nowo-ui.unlayered.css', 'nowo-ui.css'])('image input phone layou
     expect(children).toContain('max-width: 100%');
     expect(children).toContain('overflow-wrap: anywhere');
   });
+
+  it('hides the native input by its class or by its data attribute, visually only (2.98)', () => {
+    const hidden = rule(css, ':where(.nowo-ui-image-input, [data-nowo-ui-image-input]).is-enhanced :where(.nowo-ui-image-input__file, [data-nowo-ui-image-input-file])');
+    expect(hidden).toContain('position: absolute !important');
+    expect(hidden).toContain('clip: rect(0, 0, 0, 0) !important');
+    expect(hidden).toContain('width: 1px !important');
+    expect(hidden).not.toContain('display: none');
+    // the old selector (class only, higher specificity) is gone
+    expect(css).not.toContain('.nowo-ui-image-input.is-enhanced .nowo-ui-image-input__file {');
+  });
 });

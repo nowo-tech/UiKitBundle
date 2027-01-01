@@ -6780,6 +6780,36 @@ form:has(> .nowo-ui-filters-collapse) {
   display: none !important;
 }
 
+/* 2.98: the fold tab and its line stay inside the card at any width. The tab is as wide as its icon (the corner-tab
+ * size tokens, at least 24px) and grows with a text label (icon set `none` prints the label; a long translation) up
+ * to the width of the card, where the label ends with an ellipsis. The line wraps long words and keeps clear of the
+ * tab in the corner. */
+.nowo-ui-filters-collapse__toggle.nowo-ui-corner-tab {
+  inline-size: auto;
+  min-inline-size: max(24px, var(--nowo-ui-corner-tab-width, 1.5rem));
+  max-inline-size: 100%;
+  overflow: hidden;
+}
+
+.nowo-ui-filters-collapse__icon:has(> .nowo-ui-icon--text) {
+  inline-size: auto;
+  min-inline-size: 0;
+  padding-inline: 0.375rem;
+}
+
+.nowo-ui-filters-collapse__icon > .nowo-ui-icon--text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nowo-ui-filters-collapse__summary {
+  min-inline-size: 0;
+  padding-inline-end: calc(max(24px, var(--nowo-ui-corner-tab-width, 1.5rem)) + 0.25rem);
+  overflow-wrap: break-word;
+}
+
 /* Folded: only the tab and the summary line stay visible (the fields keep their values and still submit).
  * State-hide rules are !important (2.3.1): inside the nowo-ui cascade layer a normal declaration loses to any unlayered host
  * rule or utility class (.d-flex, .grid, .flex…) on the hidden element; an important layered one wins. */
@@ -11078,7 +11108,9 @@ html[data-nowo-ui-sortable-active] * {
 .nowo-ui-image-input__remove-field[hidden] {
   display: none !important;
 }
-.nowo-ui-image-input.is-enhanced .nowo-ui-image-input__file {
+/* 2.98: the native input is found by its class or by its data attribute (the runtime reads the attribute), so a host
+ * that renders one of them still gets it visually hidden; :where() keeps the specificity of .is-enhanced alone. */
+:where(.nowo-ui-image-input, [data-nowo-ui-image-input]).is-enhanced :where(.nowo-ui-image-input__file, [data-nowo-ui-image-input-file]) {
   position: absolute !important;
   width: 1px !important;
   height: 1px !important;

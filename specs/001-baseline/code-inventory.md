@@ -1,6 +1,6 @@
 # Code inventory — 100% traceability
 
-**Last audited**: 2026-12-30 (2.96.1: 507 files; 2.88 to 2.96 folded in; 2026-12-17, 2.87.1: 489 files, +7 sources of 2.81-2.85 mapped in the section Header slot, More tabs and form root errors; 2026-12-01, 2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
+**Last audited**: 2027-01-01 (2.98.0: 507/507, no production file added or removed under `src/`; one co-located test added; 2026-12-30, 2.96.1: 507 files; 2.88 to 2.96 folded in; 2026-12-17, 2.87.1: 489 files, +7 sources of 2.81-2.85 mapped in the section Header slot, More tabs and form root errors; 2026-12-01, 2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/ui-kit-bundle`
 
@@ -10,7 +10,7 @@ one row per file. Paths are relative to `src/`. Requirement IDs are defined in [
 
 **Scope**: every file tracked by Git under `src/` (`git ls-files src`), i.e. PHP, TypeScript, Twig, YAML, CSS, SCSS,
 the built JavaScript and the Stimulus peers README. **Excluded**: the co-located Vitest files `*.test.ts` under
-`Resources/assets/` (120 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
+`Resources/assets/` (121 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
 TwigInspectorBundle). `tests/`, `demo/` apps and caches are outside `src/` and out of scope. Built files that live
 under `src/` (the Vite IIFEs, the layered stylesheet and the inline theme-boot copy) are committed (Packagist installs
 no Node toolchain); they are listed in their own table as **outputs** of named sources (`FR-BUILD-001` to `FR-BUILD-003`) and are never
@@ -825,13 +825,13 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Header slot, More tabs and form root errors (2.81-2.85, audit remediation 2026-12-17) | 7 |
 | **Total** | **507** |
 
-Excluded: co-located Vitest `*.test.ts` (120 files at this audit).
+Excluded: co-located Vitest `*.test.ts` (121 files at this audit).
 
-Audit (2026-12-30, 2.96.1 line; previously 2026-12-17 v2.87.1, 2026-11-24 2.74.0, 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
+Audit (2027-01-01, 2.98.0 line; previously 2026-12-30 2.96.1, 2026-12-17 v2.87.1, 2026-11-24 2.74.0, 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
 
 ```bash
 git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 507
 git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 164
 git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 109
-git ls-files src | grep -c '\.test\.ts$'                              # 120 (excluded)
+git ls-files src | grep -c '\.test\.ts$'                              # 121 (excluded)
 ```

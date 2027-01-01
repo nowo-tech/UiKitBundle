@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.98.0] - 2027-01-01](#2980---2027-01-01)
 - [[2.96.1] - 2027-01-01](#2961---2027-01-01)
 - [[2.96.0] - 2026-12-30](#2960---2026-12-30)
 - [[2.95.0] - 2026-12-29](#2950---2026-12-29)
@@ -187,6 +188,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [[1.0.0] - 2026-08-03](#100---2026-08-03)
 
 ## [Unreleased]
+
+## [2.98.0] - 2027-01-01
+
+### Fixed
+
+- **Names inside the filter fields: a text field with `attr_translation_parameters`** rendered with
+  `names: inside` (list filters, `filter_bar`, `_filter_rows`) failed: the form theme refused the translatable
+  placeholder. The placeholder now goes to the theme as the translated text, as the list filters with labels above do.
+  The placeholder of a search field is covered in both modes, under a named and a nameless form, for every way a host
+  gives it (`attr.placeholder` literal, catalogue key, `TranslatableMessage`, `FilterField` text or `Label`).
+- **The fold tab of a filter card stays inside the card.** With a text label (icon set `none`, a long translation) the
+  label spilled out of the 24px tab; the tab now grows with its label up to the width of the card, where the label ends
+  with an ellipsis. The "N active filters" line wraps long words and keeps clear of the tab. Logical properties only.
+- **Image input: the native file input is hidden by its data attribute too.** Once enhanced, a host input with
+  `data-nowo-ui-image-input-file` but without the class `nowo-ui-image-input__file` (or a root with
+  `data-nowo-ui-image-input` but without `nowo-ui-image-input`) stayed visible. The rule matches either, inside
+  `:where()`; it stays visually hidden, not `display: none`.
+
+### Changed
+
+- Documentation: the placeholder of a text field with the names inside, the fold tab with a text label and the hidden
+  image input (USAGE); the code inventory is audited for 2.98.0.
 
 ## [2.96.1] - 2027-01-01
 

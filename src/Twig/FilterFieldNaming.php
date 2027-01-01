@@ -86,7 +86,7 @@ final readonly class FilterFieldNaming
             return self::named($result);
         }
 
-        return self::textField($result, '' !== $given ? $given : $own, $hidden);
+        return self::textField($result, '' !== $given ? $given : $own, $hidden, [] !== ($vars['attr_translation_parameters'] ?? []));
     }
 
     /**
@@ -171,14 +171,18 @@ final readonly class FilterFieldNaming
     /**
      * A text field shows its placeholder, else its name. The accessible name contains what is shown (WCAG 2.5.3).
      *
+     * 2.98: with `attr_translation_parameters` the form theme calls `|trans(parameters, domain)` on the placeholder,
+     * which refuses a translatable object: the text already translated goes as a plain string then (as the list
+     * filters do with the labels above since 2.3).
+     *
      * @param FieldNaming $result
      *
      * @return FieldNaming
      */
-    private static function textField(array $result, string $placeholder, bool $withoutLabel): array
+    private static function textField(array $result, string $placeholder, bool $withoutLabel, bool $themeParameters = false): array
     {
         $shown = '' !== $placeholder ? $placeholder : $result['name'];
-        $result['attr']['placeholder'] = new TranslatableText($shown);
+        $result['attr']['placeholder'] = $themeParameters ? $shown : new TranslatableText($shown);
         if (!isset($result['attr']['aria-label']) && ($withoutLabel || !FilterWords::contains($result['name'], $shown))) {
             $result['attr']['aria-label'] = $withoutLabel || FilterWords::contains($shown, $result['name']) ? $shown : $result['name'].': '.$shown;
         }

@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.98.0](#to-2980)
 - [To 2.96.1](#to-2961)
 - [To 2.96.0](#to-2960)
 - [To 2.95.0](#to-2950)
@@ -203,6 +204,22 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.98.0
+
+From **2.96.x**. Minor, no change in the public PHP or Twig API. Run `assets:install` (or your
+deploy's equivalent): the stylesheet changed.
+
+- **Filter fields with the names inside and `attr_translation_parameters`** render now instead of failing; nothing to
+  change.
+- **Fold tab of a filter card**: it keeps the corner-tab size with an icon, and grows with a text label up to the width
+  of the card. If your CSS widened `.nowo-ui-filters-collapse__toggle` to fit a text label, you can remove it. The
+  "N active filters" line has a padding at its end as wide as the tab.
+- **Image input**: the rule that hides the native input once enhanced is now
+  `:where(.nowo-ui-image-input, [data-nowo-ui-image-input]).is-enhanced :where(.nowo-ui-image-input__file, [data-nowo-ui-image-input-file])`,
+  weighing as `.is-enhanced` alone (it was three classes); its declarations stay `!important`. If your own CSS shows
+  the native input again after enhancement, check it against the lower specificity (it matters with the unlayered
+  `nowo-ui.unlayered.css`; with the layered `nowo-ui.css` the layer order decides, as before).
 
 ## To 2.96.1
 
