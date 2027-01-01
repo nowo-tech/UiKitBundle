@@ -1,9 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * UiKit 2.98: the fold toggle of a filter card (partials/_filters_collapse.html.twig, corner tab) and its "N active
+ * UiKit 2.96.2: the fold toggle of a filter card (partials/_filters_collapse.html.twig, corner tab) and its "N active
  * filters" line stay inside the card at 320 px and 1440 px, with the icons and with long text labels (icon set
  * `none` prints the label instead of the icon; a long translation): a label longer than the card ends with an ellipsis.
+ * Nothing covers the tab and the tab covers nothing: the summary line and the fields of the first row are clear of it,
+ * and the point in its middle is the tab itself (elementFromPoint). Right to left it sits in the top-left corner.
  * Beacon request #696 (b).
  */
 const URL = '/page-contract/orders';
@@ -51,6 +53,33 @@ const overflow = (page: Page): Promise<Overflow> =>
     };
   });
 
+/** Whatever shares the tab's box: the summary line, a field of the form, or another element at the tab's middle. */
+const covered = (page: Page): Promise<string[]> =>
+  page.locator(FORM).evaluate((form) => {
+    const toggle = form.querySelector<HTMLElement>('.nowo-ui-filters-collapse__toggle')!;
+    toggle.scrollIntoView({ block: 'center', inline: 'center' });
+    const t = toggle.getBoundingClientRect();
+    const meets = (r: DOMRect): boolean => r.width > 0 && r.height > 0 && r.left < t.right - 0.5 && r.right > t.left + 0.5 && r.top < t.bottom - 0.5 && r.bottom > t.top + 0.5;
+    const found: string[] = [];
+    const summary = form.querySelector<HTMLElement>('.nowo-ui-filters-collapse__summary')!;
+    // the text of the line, not its box (its end padding is the room kept for the tab)
+    const text = document.createRange();
+    text.selectNodeContents(summary);
+    if (!summary.hidden && [...text.getClientRects()].some(meets)) {
+      found.push('summary');
+    }
+    for (const field of form.querySelectorAll<HTMLElement>('input:not([type="hidden"]), select, textarea, button, a, label')) {
+      if (!toggle.contains(field) && field.checkVisibility() && meets(field.getBoundingClientRect())) {
+        found.push(`${field.tagName.toLowerCase()}#${field.id || field.getAttribute('name') || field.textContent?.trim().slice(0, 20)}`);
+      }
+    }
+    const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+    if (!hit || !toggle.contains(hit)) {
+      found.push(`elementFromPoint: ${hit?.tagName.toLowerCase()}.${hit?.className}`);
+    }
+    return found;
+  });
+
 /** Icon set `none`: the partial prints the label as text (components/_icon.html.twig); a long one here. */
 const textLabels = (page: Page, label: string): Promise<void> =>
   page.locator(`${FORM} .nowo-ui-filters-collapse__toggle`).evaluate((toggle, text) => {
@@ -73,12 +102,14 @@ for (const width of [320, 1440]) {
         test.skip(true, 'the fold toggle is inside the phone sheet at this width');
       }
       expect(await overflow(page)).toEqual({ toggle: [], summary: [], page: false });
+      expect(await covered(page)).toEqual([]);
       await toggle.click();
       await expect(page.getByTestId('filters-collapse-summary')).toBeVisible();
       await page.getByTestId('filters-collapse-summary').evaluate((p) => {
         p.textContent = 'Twelve thousand three hundred and forty-five active filters on this list of orders';
       });
       expect(await overflow(page)).toEqual({ toggle: [], summary: [], page: false });
+      expect(await covered(page)).toEqual([]);
     });
 
     test('a long text label grows the toggle inside the card instead of spilling out', async ({ page, context }) => {
@@ -91,6 +122,16 @@ for (const width of [320, 1440]) {
       }
       await textLabels(page, LONG);
       expect(await overflow(page)).toEqual({ toggle: [], summary: [], page: false });
+      // open: the wide tab sits above the first row of fields, not under it
+      expect(await covered(page)).toEqual([]);
+      await toggle.click();
+      await expect(page.getByTestId('filters-collapse-summary')).toBeVisible();
+      await page.getByTestId('filters-collapse-summary').evaluate((p) => {
+        p.textContent = 'Twelve thousand three hundred and forty-five active filters on this list of orders';
+      });
+      // folded: the line goes under the tab
+      expect(await overflow(page)).toEqual({ toggle: [], summary: [], page: false });
+      expect(await covered(page)).toEqual([]);
       // still a target of at least 24 x 24 px (WCAG 2.2 SC 2.5.8)
       const box = (await toggle.boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(24);
@@ -98,3 +139,24 @@ for (const width of [320, 1440]) {
     });
   });
 }
+
+test.describe('filter fold toggle right to left', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the tab sits in the top-left corner and the line keeps clear of it', async ({ page, context }) => {
+    await context.clearCookies();
+    await page.goto(URL);
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    const toggle = page.getByTestId('filters-collapse-toggle');
+    const [form, tab] = await page.locator(FORM).evaluate((f) => [f.getBoundingClientRect().toJSON(), f.querySelector('.nowo-ui-filters-collapse__toggle')!.getBoundingClientRect().toJSON()]);
+    expect(Math.abs(tab.left - form.left)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(tab.top - form.top)).toBeLessThanOrEqual(1.5);
+    expect(await covered(page)).toEqual([]);
+    await toggle.click();
+    await page.getByTestId('filters-collapse-summary').evaluate((p) => {
+      p.textContent = 'Twelve thousand three hundred and forty-five active filters on this list of orders';
+    });
+    expect(await overflow(page)).toEqual({ toggle: [], summary: [], page: false });
+    expect(await covered(page)).toEqual([]);
+  });
+});

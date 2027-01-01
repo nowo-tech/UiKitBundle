@@ -1,26 +1,28 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * UiKit 2.98: once the image input runs (`.is-enhanced`), the native file input is visually hidden whether the host
+ * UiKit 2.96.2: once the image input runs (`.is-enhanced`), the native file input is visually hidden whether the host
  * renders it with the class `nowo-ui-image-input__file`, with the data attribute `data-nowo-ui-image-input-file` the
  * runtime reads, or both. Visually hidden, not `display: none`: it keeps its label and stays in the accessibility tree.
  * Beacon request #696 (c). The box is added to a demo page that loads the kit stylesheet.
  */
-const variants: Record<string, string> = {
-  'class and attribute': 'class="nowo-ui-image-input__file" data-nowo-ui-image-input-file',
-  'attribute only': 'data-nowo-ui-image-input-file',
-  'class only': 'class="nowo-ui-image-input__file"',
+/** Input attributes, and the root's class attribute (empty: a root with `data-nowo-ui-image-input` only). */
+const variants: Record<string, [string, string]> = {
+  'class and attribute': ['class="nowo-ui-image-input__file" data-nowo-ui-image-input-file', 'nowo-ui-image-input is-enhanced'],
+  'attribute only': ['data-nowo-ui-image-input-file', 'nowo-ui-image-input is-enhanced'],
+  'class only': ['class="nowo-ui-image-input__file"', 'nowo-ui-image-input is-enhanced'],
+  'root and input by their attributes only': ['data-nowo-ui-image-input-file', 'is-enhanced'],
 };
 
-test.describe('image input: the native file input is hidden by class or by attribute (2.98)', () => {
-  for (const [name, attributes] of Object.entries(variants)) {
+test.describe('image input: the native file input is hidden by class or by attribute (2.96.2)', () => {
+  for (const [name, [attributes, root]] of Object.entries(variants)) {
     test(name, async ({ page }) => {
       await page.goto('/');
-      await page.evaluate((attrs) => {
+      await page.evaluate(([attrs, classes]) => {
         const box = document.createElement('div');
-        box.innerHTML = `<div class="nowo-ui-image-input is-enhanced" data-nowo-ui-image-input><label for="probe-file">Logo</label><input type="file" id="probe-file" ${attrs}></div>`;
+        box.innerHTML = `<div class="${classes}" data-nowo-ui-image-input><label for="probe-file">Logo</label><input type="file" id="probe-file" ${attrs}></div>`;
         document.body.append(box);
-      }, attributes);
+      }, [attributes, root]);
       const input = page.locator('#probe-file');
       const style = await input.evaluate((e) => {
         const s = getComputedStyle(e);

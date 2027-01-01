@@ -12,7 +12,7 @@ function rule(css: string, selector: string): string {
   return css.slice(start, css.indexOf('}', start));
 }
 
-/** 2.98 (Beacon request #696 b): the fold tab of a filter card never leaves the card; the browser check is the demo e2e filters-collapse-bounds.spec.ts. */
+/** 2.96.2 (Beacon request #696 b): the fold tab of a filter card never leaves the card; the browser check is the demo e2e filters-collapse-bounds.spec.ts. */
 describe.each(['nowo-ui.unlayered.css', 'nowo-ui.css'])('filter fold toggle inside its card (%s)', (file) => {
   const css = readFileSync(publicCss + file, 'utf8');
 
@@ -21,6 +21,27 @@ describe.each(['nowo-ui.unlayered.css', 'nowo-ui.css'])('filter fold toggle insi
     expect(toggle).toContain('inline-size: auto');
     expect(toggle).toContain('min-inline-size: max(24px, var(--nowo-ui-corner-tab-width, 1.5rem))');
     expect(toggle).toContain('max-inline-size: 100%');
+  });
+
+  it('sits in the inline-end corner of the card, mirrored right to left', () => {
+    const toggle = rule(css, '.nowo-ui-filters-collapse__toggle.nowo-ui-corner-tab');
+    expect(toggle).toContain('inset: auto');
+    expect(toggle).toContain('inset-block-start: 0');
+    expect(toggle).toContain('inset-inline-end: 0');
+    expect(toggle).toContain('border-inline-end: 0');
+    expect(toggle).toContain('border-start-end-radius:');
+    // the other corner tabs keep their physical corner
+    expect(rule(css, '.nowo-ui-corner-tab')).toContain('right: 0');
+  });
+
+  it('opens a row as tall as the tab above the fields when the tab holds a text label', () => {
+    const row = rule(css, 'form:has(> .nowo-ui-filters-collapse .nowo-ui-icon--text):not(.nowo-ui-filter-sheet__dialog-body form)::before');
+    expect(row).toContain("content: ''");
+    expect(row).toContain('grid-column: 1 / -1');
+    expect(row).toContain('flex-basis: 100%');
+    expect(row).toContain('block-size: max(24px, var(--nowo-ui-corner-tab-height, 1.5rem))');
+    expect(row).toContain('pointer-events: none');
+    expect(rule(css, '.nowo-ui-filters-collapse:has(.nowo-ui-icon--text) > .nowo-ui-filters-collapse__summary,\n.nowo-ui-filter-sheet__dialog-body .nowo-ui-filters-collapse__summary')).toContain('padding-inline-end: 0');
   });
 
   it('lets a text label shrink and end with an ellipsis', () => {

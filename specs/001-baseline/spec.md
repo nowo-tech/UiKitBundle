@@ -2,7 +2,7 @@
 
 **Feature Branch**: `001-baseline`  
 **Created**: 2026-08-03  
-**Updated**: 2027-01-01 (2.98.0: inventory re-audited, 507/507 production files, fixes only; 2026-12-30, 2.96.1: inventory re-audited, 507/507 production files, surfaces of 2.88 to 2.96 added; 2026-11-16: 2.24–2.51 surfaces added: brand appearance, remote form dialog, image input, listing ports, compact header, side panel, rail, tree, layout state, base stylesheet; 2.x surfaces added: page contract,
+**Updated**: 2027-01-01 (2.96.2: inventory re-audited, 507/507 production files, fixes only; 2026-12-30, 2.96.1: inventory re-audited, 507/507 production files, surfaces of 2.88 to 2.96 added; 2026-11-16: 2.24–2.51 surfaces added: brand appearance, remote form dialog, image input, listing ports, compact header, side panel, rail, tree, layout state, base stylesheet; 2.x surfaces added: page contract,
 appearance, listing customizer, tour, error pages, Form Types, sortable headers, detail page patterns, font preload)  
 **Status**: Active  
 **Input**: Backfill GitHub Spec Kit baseline documenting 100% of production code in `src/`.
@@ -17,7 +17,7 @@ appearance, listing customizer, tour, error pages, Form Types, sortable headers,
 
 **Package**: `nowo-tech/ui-kit-bundle`  
 **Configuration root**: `nowo_ui_kit`  
-**Target release**: **2.98.x** (baseline kept current with shipped surfaces)
+**Target release**: **2.96.x** (baseline kept current with shipped surfaces)
 
 Canonical **admin UI kit** for Nowo Symfony bundles and host apps:
 
