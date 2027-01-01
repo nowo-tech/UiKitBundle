@@ -160,3 +160,51 @@ test.describe('filter fold toggle right to left', () => {
     expect(await covered(page)).toEqual([]);
   });
 });
+
+/** A host stylesheet loaded after the kit restyles every corner tab with one class (Beacon: a round button half outside the card). */
+const HOST = '.nowo-ui-corner-tab { top: 0.75rem; right: -14px; width: 28px; height: 28px; border-radius: 50%; }';
+
+for (const dir of ['ltr', 'rtl']) {
+  test.describe(`a host rule on .nowo-ui-corner-tab wins over the fold tab rule (${dir})`, () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
+
+    test('the fold tab takes the host position, size and shape', async ({ page, context }) => {
+      await context.clearCookies();
+      await page.goto(URL);
+      await page.evaluate((d) => document.documentElement.setAttribute('dir', d), dir);
+      // the unlayered stylesheet (what Beacon loads): there only specificity and order decide, not the cascade layer
+      const swapped = await page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) => {
+            const link = document.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href*="/css/nowo-ui.css"]');
+            if (!link) {
+              resolve(false);
+              return;
+            }
+            link.addEventListener('load', () => resolve(true), { once: true });
+            link.href = link.href.replace('/css/nowo-ui.css', '/css/nowo-ui.unlayered.css');
+          }),
+      );
+      expect(swapped).toBe(true);
+      await page.addStyleTag({ content: HOST });
+      const got = await page.locator(FORM).evaluate((form) => {
+        const tab = form.querySelector<HTMLElement>('.nowo-ui-filters-collapse__toggle')!;
+        const s = getComputedStyle(tab);
+        const f = form.getBoundingClientRect();
+        const t = tab.getBoundingClientRect();
+        // offsets count from the padding box of the card (inside its border)
+        const border = getComputedStyle(form);
+        const right = f.right - parseFloat(border.borderRightWidth);
+        const top = f.top + parseFloat(border.borderTopWidth);
+        return { right: s.right, radius: s.borderTopLeftRadius, width: t.width, height: t.height, outside: t.right - right, below: t.top - top };
+      });
+      expect(got.right).toBe('-14px');
+      expect(got.radius).toBe('50%');
+      expect(got.width).toBeCloseTo(28, 0);
+      expect(got.height).toBeCloseTo(28, 0);
+      // half outside the card's right edge and 0.75rem below its top, whatever the direction
+      expect(got.outside).toBeCloseTo(14, 0);
+      expect(got.below).toBeCloseTo(12, 0);
+    });
+  });
+}

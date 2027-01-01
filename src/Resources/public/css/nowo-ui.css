@@ -6785,8 +6785,10 @@ form:has(> .nowo-ui-filters-collapse) {
  * to the width of the card, where the label ends with an ellipsis. It sits in the inline-end corner (the top-left one
  * right to left); the other corner tabs keep their physical top-right corner. With an icon the line keeps clear of
  * the tab by its padding; with a text label a row as tall as the tab opens above the fields and the line (the
- * form's ::before, a grid row, a flex line or a block of its own), so the wide tab covers neither. */
-.nowo-ui-filters-collapse__toggle.nowo-ui-corner-tab {
+ * form's ::before, a grid row, a flex line or a block of its own), so the wide tab covers neither. The tab rule weighs
+ * as `.nowo-ui-corner-tab` alone (:where()): it wins over the kit's corner-tab rule above by coming later, and a host
+ * rule on `.nowo-ui-corner-tab` loaded after the kit still wins over it. */
+:where(.nowo-ui-filters-collapse__toggle).nowo-ui-corner-tab {
   inset: auto;
   inset-block-start: 0;
   inset-inline-end: 0;
@@ -6826,7 +6828,8 @@ form:has(> .nowo-ui-filters-collapse) {
 form:has(> .nowo-ui-filters-collapse .nowo-ui-icon--text):not(.nowo-ui-filter-sheet__dialog-body form)::before {
   content: '';
   display: block;
-  flex-basis: 100%;
+  flex: 0 0 100%;
+  inline-size: 100%;
   grid-column: 1 / -1;
   block-size: max(24px, var(--nowo-ui-corner-tab-height, 1.5rem));
   /* painted above the tab (stacked under the form's content): clicks go through to it */

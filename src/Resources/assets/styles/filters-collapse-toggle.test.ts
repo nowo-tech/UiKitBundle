@@ -17,14 +17,22 @@ describe.each(['nowo-ui.unlayered.css', 'nowo-ui.css'])('filter fold toggle insi
   const css = readFileSync(publicCss + file, 'utf8');
 
   it('sizes the tab with logical properties: the icon size at least, the card width at most', () => {
-    const toggle = rule(css, '.nowo-ui-filters-collapse__toggle.nowo-ui-corner-tab');
+    const toggle = rule(css, ':where(.nowo-ui-filters-collapse__toggle).nowo-ui-corner-tab');
     expect(toggle).toContain('inline-size: auto');
     expect(toggle).toContain('min-inline-size: max(24px, var(--nowo-ui-corner-tab-width, 1.5rem))');
     expect(toggle).toContain('max-inline-size: 100%');
   });
 
+  it('weighs as one class, after the kit corner-tab rule, so a later host rule on .nowo-ui-corner-tab wins', () => {
+    const base = css.indexOf('\n.nowo-ui-corner-tab {');
+    const fold = css.indexOf('\n:where(.nowo-ui-filters-collapse__toggle).nowo-ui-corner-tab {');
+    expect(base).toBeGreaterThan(-1);
+    expect(fold).toBeGreaterThan(base);
+    expect(css).not.toContain('\n.nowo-ui-filters-collapse__toggle.nowo-ui-corner-tab {');
+  });
+
   it('sits in the inline-end corner of the card, mirrored right to left', () => {
-    const toggle = rule(css, '.nowo-ui-filters-collapse__toggle.nowo-ui-corner-tab');
+    const toggle = rule(css, ':where(.nowo-ui-filters-collapse__toggle).nowo-ui-corner-tab');
     expect(toggle).toContain('inset: auto');
     expect(toggle).toContain('inset-block-start: 0');
     expect(toggle).toContain('inset-inline-end: 0');
@@ -38,7 +46,8 @@ describe.each(['nowo-ui.unlayered.css', 'nowo-ui.css'])('filter fold toggle insi
     const row = rule(css, 'form:has(> .nowo-ui-filters-collapse .nowo-ui-icon--text):not(.nowo-ui-filter-sheet__dialog-body form)::before');
     expect(row).toContain("content: ''");
     expect(row).toContain('grid-column: 1 / -1');
-    expect(row).toContain('flex-basis: 100%');
+    expect(row).toContain('flex: 0 0 100%');
+    expect(row).toContain('inline-size: 100%');
     expect(row).toContain('block-size: max(24px, var(--nowo-ui-corner-tab-height, 1.5rem))');
     expect(row).toContain('pointer-events: none');
     expect(rule(css, '.nowo-ui-filters-collapse:has(.nowo-ui-icon--text) > .nowo-ui-filters-collapse__summary,\n.nowo-ui-filter-sheet__dialog-body .nowo-ui-filters-collapse__summary')).toContain('padding-inline-end: 0');

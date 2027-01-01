@@ -203,6 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   with an ellipsis. With a text label a row as tall as the tab opens above the fields and the "N active filters" line,
   so the wide tab covers neither; with an icon the line keeps clear of the tab by its end padding and wraps long words.
   The fold tab sits in the inline-end corner: top-left right to left (the other corner tabs keep their top-right corner).
+  Its rule weighs as `.nowo-ui-corner-tab` alone, so a host that restyles `.nowo-ui-corner-tab` after the kit keeps its
+  look on the fold tab too.
 - **Image input: the native file input is hidden by its data attribute too.** Once enhanced, a host input with
   `data-nowo-ui-image-input-file` but without the class `nowo-ui-image-input__file` (or a root with
   `data-nowo-ui-image-input` but without `nowo-ui-image-input`) stayed visible. The rule matches either, inside
