@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.96.1] - 2027-01-01](#2961---2027-01-01)
 - [[2.96.0] - 2026-12-30](#2960---2026-12-30)
 - [[2.95.0] - 2026-12-29](#2950---2026-12-29)
 - [[2.94.0] - 2026-12-28](#2940---2026-12-28)
@@ -186,6 +187,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [[1.0.0] - 2026-08-03](#100---2026-08-03)
 
 ## [Unreleased]
+
+## [2.96.1] - 2027-01-01
 
 ### Fixed
 
@@ -4317,7 +4320,7 @@ Supersedes 1.17.3: same runtime code and CSS, release gate hardened so the tagge
 - **Twig namespace** `NowoUiKitBundle` with application override path support (REQ-TWIG-001/002).
 - Kitchen sink demo template and minimal Symfony 8 demo under `demo/symfony8`.
 
-[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.96.0...HEAD
+[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.96.1...HEAD
 [1.10.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.4...v1.10.0
 [1.8.4]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.3...v1.8.4
 [1.4.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.3.0...v1.4.0
