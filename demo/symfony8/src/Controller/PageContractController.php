@@ -214,7 +214,8 @@ final class PageContractController extends AbstractController
 
     /**
      * 2.96 names inside the filter fields (`filtersNames: 'inside'`; `?names=above` for the default): one filter of every
-     * kind. `?view=bar` draws the same form with the `filter_bar` partial, for pages that are not a list scaffold.
+     * kind. `?view=bar` draws the same form with the `filter_bar` partial, for pages that are not a list scaffold,
+     * and `?view=actions` a form of the host with the `_filter_actions` partial.
      * 2.96.1: `?actions=text` shows Filter and Clear as text; `?pager=none|long` has no pager in the actions, or a long one.
      */
     #[Route('/orders/filter-names', name: 'page_contract_orders_names')]
@@ -237,6 +238,9 @@ final class PageContractController extends AbstractController
             ->getForm();
         $filters->handleRequest($request);
         $clear = $this->generateUrl($this->route('page_contract_orders_names', $theme), $this->params($theme));
+        if ('actions' === $request->query->get('view')) {
+            return $this->render('page_contract/orders/filter_actions.html.twig', ['form' => $filters->createView(), 'clear' => $clear, 'layout' => $this->layout($theme)]);
+        }
         if ('bar' === $request->query->get('view')) {
             return $this->render('page_contract/orders/filter_names_bar.html.twig', ['form' => $filters->createView(), 'clear' => $clear, 'layout' => $this->layout($theme), 'names' => 'above' === $request->query->get('names') ? 'above' : 'inside', 'pager' => 'none' === $request->query->get('pager') ? null : 'per_page']);
         }

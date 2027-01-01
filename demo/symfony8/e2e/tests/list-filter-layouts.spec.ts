@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { BAR, FORM, FRAMEWORKS, TEXTS, URL, dress, misplaced, show } from './filter-page';
+import { FORM, FRAMEWORKS, TEXTS, URL, dress, misplaced, show } from './filter-page';
 
 /**
  * UiKit 2.96.1: the actions of a list filter on whole pages, right to left, in forms of one column and with
@@ -127,14 +127,18 @@ test.describe('with nowo-ui.unlayered.css', () => {
       if (file === 'nowo-ui.unlayered.css') {
         await unlayered(page);
       }
-      await show(page, `${URL}&names=above&view=bar`, 320, false);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(`${URL}&view=actions`);
+      const bar = '[data-testid="host-filter-bar"]';
+      await expect(page.locator(`${bar} .nowo-ui-filter-bar__submit`), 'the page draws the _filter_actions partial').toBeVisible();
+      const long = 'Kundenrechnungsexporteinstellungen anwenden';
+      expect((await misplaced(page, bar, [['long', long, long]])).length, 'without the rule the label leaves its button').toBeGreaterThan(0);
       // docs/USAGE.md, "Filter bar and data table"
       await page.addStyleTag({
         content: `.nowo-ui-filter-bar .nowo-ui-filter-bar__submit,
           .nowo-ui-filter-bar .nowo-ui-filter-bar__clear { box-sizing: border-box; height: auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }`,
       });
-      const long = 'Kundenrechnungsexporteinstellungen anwenden';
-      expect(await misplaced(page, BAR, [['long', long, long]])).toEqual([]);
+      expect(await misplaced(page, bar, [['long', long, long]])).toEqual([]);
     });
   }
 });
