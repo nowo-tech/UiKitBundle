@@ -7,7 +7,7 @@
 bundles consume next, so the API (attributes, theme flag, events) is stable and documented.
 
 **Related docs**: [`docs/USAGE.md`](../../docs/USAGE.md#context-menus), [`docs/ROW_ACTIONS.md`](../../docs/ROW_ACTIONS.md#context-menu-254),
-[`docs/THEME_SLOTS.md`](../../docs/THEME_SLOTS.md), [`docs/UPGRADING.md`](../../docs/UPGRADING.md#unreleased)
+[`docs/THEME_SLOTS.md`](../../docs/THEME_SLOTS.md), [`docs/UPGRADING.md`](../../docs/UPGRADING.md#to-2540)
 
 ---
 

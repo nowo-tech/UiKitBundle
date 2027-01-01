@@ -8,7 +8,7 @@ unifícalos"), symfony-beacon `docs/ops/BUNDLES-REQUESTS/2026-11-05-dialog-sizes
 §16. UiKit goes first: the other kits (TaskBoard, Yopass, UptimeMonitor, Wiki, Vault) consume its tokens.
 
 **Related docs**: [`docs/PAGE_CONTRACT.md`](../../docs/PAGE_CONTRACT.md#dialog-sizes-and-anatomy-229),
-[`docs/THEMING.md`](../../docs/THEMING.md#dialog-sizes-229), [`docs/UPGRADING.md`](../../docs/UPGRADING.md#unreleased)
+[`docs/THEMING.md`](../../docs/THEMING.md#dialog-sizes-229), [`docs/UPGRADING.md`](../../docs/UPGRADING.md#to-2290)
 
 ---
 

@@ -13,6 +13,7 @@
     "@axe-core/playwright": "4.13.0",
     "@hotwired/turbo": "8.0.13",
     "@playwright/test": "1.65.1",
+    "bootstrap": "5.3.8",
     "sharp": "^0.34.4"
   }
 }

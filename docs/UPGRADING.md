@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.96.1](#to-2961)
 - [To 2.96.0](#to-2960)
 - [To 2.95.0](#to-2950)
 - [To 2.94.0](#to-2940)
@@ -202,6 +203,24 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.96.1
+
+From **2.96.0**. Patch, no change in PHP. Run `assets:install` (or your deploy's equivalent): the stylesheet changed.
+
+- **List filters with labels above and a `pager` field**: the pager, Filter and Clear, with text or icon buttons, take
+  two columns of the grid from 48rem and wrap when they do not fit. If you gave the pager field the row class
+  `nowo-ui-filters__header-actions` to get those two columns, you can remove it; keeping it does no harm.
+- The group can move to a new row where one column was enough before, mostly with icon buttons and a narrow pager. To
+  keep one column, set `--nowo-ui-filters-actions-span: 1` on the form or `:root`; the group then takes two lines where
+  the column is too narrow. Icon buttons without a pager keep one column. The same value undoes two more effects of the
+  second column: where everything fits on one row the fields are narrower (4 filters in 1280 px: about 200 px each
+  instead of 243 px), and in a track list of your own such as `2fr 1fr 1fr auto` the group moves to a new row.
+- That token now also wins with header actions in the filter row, where the kit used to force 2. The two columns follow
+  the width of the window, not of the form: a form in a narrow container or with a one-column `grid` sets the token to
+  `1` ([USAGE](USAGE.md#list-filters-standard-272)).
+- If your own CSS set `flex-wrap` on `.nowo-ui-filter-bar__actions--pager` or on its buttons to work around the cut
+  texts, remove it.
 
 ## To 2.96.0
 

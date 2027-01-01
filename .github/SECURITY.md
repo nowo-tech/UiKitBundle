@@ -5,7 +5,9 @@
 | Version | Supported          |
 | ------- | ------------------ |
 | 2.x     | :white_check_mark: |
-| 1.x     | :white_check_mark: (maintenance branch `1.x`, fixes only) |
+| < 2.0   | :x:                |
+
+Only the latest major version receives security fixes.
 
 ## Reporting a Vulnerability
 

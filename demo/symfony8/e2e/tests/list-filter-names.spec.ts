@@ -42,6 +42,7 @@ test.describe('names inside the filter fields (2.96)', () => {
       test(`${view} at ${width}px: rows fill the width, the actions are never alone, From and To together`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(view === 'list' ? URL : `${URL}?view=bar`);
+        await expect(page.locator(form), 'the stylesheet of the kit is applied').toHaveCSS('display', 'flex');
         const { fields, actions, row } = await boxes(page, form);
         const lines = new Map<number, Box[]>();
         for (const b of [...fields, actions]) {
@@ -266,18 +267,31 @@ test.describe('names inside the filter fields (2.96)', () => {
     });
   }
 
-  test('the symbol of an amount stays beside its input', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(`${URL}?view=bar`);
-    const [symbol, input] = await page.locator('.nowo-ui-filter-field--text').first().evaluate((field) => {
-      // what a Bootstrap form theme prints for a money field
-      field.innerHTML = '<div class="input-group" style="display:flex;flex-wrap:wrap;inline-size:100%"><span>EUR</span><input type="text"></div>';
-      return [...field.firstElementChild!.children].map((e) => e.getBoundingClientRect().toJSON());
+  // The real Bootstrap, unlayered as a host links it, over the layered stylesheet of the kit.
+  for (const width of [1280, 320]) {
+    test(`the symbol of an amount stays beside its input with Bootstrap at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(URL);
+      await page.addStyleTag({ path: require.resolve('bootstrap/dist/css/bootstrap.min.css') });
+      const open = page.locator('[data-nowo-ui-filter-sheet-open]');
+      if (await open.isVisible()) {
+        await open.click();
+      }
+      const boxes = await page.locator(`${FORM} .nowo-ui-filter-field--text`).first().evaluate((field) => {
+        // what bootstrap_5_layout.html.twig prints for a money and a percent field
+        const input = '<input type="text" inputmode="decimal" class="form-control">';
+        return [`<span class="input-group-text">EUR </span>${input}`, `${input}<span class="input-group-text">%</span>`].map((html) => {
+          field.innerHTML = `<div class="input-group">${html}</div>`;
+          return [...field.firstElementChild!.children].map((e) => e.getBoundingClientRect().toJSON() as DOMRect);
+        });
+      });
+      for (const [first, second] of boxes) {
+        expect(Math.abs(first.top - second.top)).toBeLessThan(2);
+        expect(second.left).toBeGreaterThanOrEqual(first.right - 2);
+        expect(Math.max(first.width, second.width)).toBeGreaterThan(100);
+      }
     });
-    expect(input.top).toBeLessThan(symbol.bottom);
-    expect(input.left).toBeGreaterThanOrEqual(symbol.right);
-    expect(input.width).toBeGreaterThan(120);
-  });
+  }
 
   test('works without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });

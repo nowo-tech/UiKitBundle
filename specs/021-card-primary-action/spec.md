@@ -7,7 +7,7 @@
 and Beacon UX audit v1.200 finding #20 (`2026-12-13-uikit-empty-state-in-card.md`).
 
 **Related docs**: [`docs/PAGE_CONTRACT.md`](../../docs/PAGE_CONTRACT.md#card-primary-action),
-[`docs/UPGRADING.md`](../../docs/UPGRADING.md#unreleased), [`docs/THEME_SLOTS.md`](../../docs/THEME_SLOTS.md)
+[`docs/UPGRADING.md`](../../docs/UPGRADING.md#to-2860), [`docs/THEME_SLOTS.md`](../../docs/THEME_SLOTS.md)
 
 ---
 

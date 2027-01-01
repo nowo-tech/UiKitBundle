@@ -88,6 +88,7 @@ test-e2e: ensure-up
 	@PORT=$$(grep -E '^PORT=' .env 2>/dev/null | cut -d= -f2 | tr -d '\r'); PORT=$${PORT:-8092}; \
 	docker run --rm --network host \
 		-v "$(CURDIR)/e2e:/e2e" -w /e2e \
+		-v "$(abspath $(CURDIR)/../symfony8-tailwind/public/css):/symfony8-tailwind/public/css:ro" \
 		-e DEMO_BASE_URL=http://127.0.0.1:$$PORT \
 		$(PLAYWRIGHT_IMAGE) \
 		bash -lc 'npm ci --no-fund --no-audit && npx playwright test --project=chromium'

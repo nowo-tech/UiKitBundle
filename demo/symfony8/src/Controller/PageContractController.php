@@ -214,8 +214,9 @@ final class PageContractController extends AbstractController
 
     /**
      * 2.96 names inside the filter fields (`filtersNames: 'inside'`; `?names=above` for the default): one filter of every
-     * kind. `?view=bar` draws the
-     * same form with the `filter_bar` partial, for pages that are not a list scaffold.
+     * kind. `?view=bar` draws the same form with the `filter_bar` partial, for pages that are not a list scaffold,
+     * and `?view=actions` a form of the host with the `_filter_actions` partial.
+     * 2.96.1: `?actions=text` shows Filter and Clear as text; `?pager=none|long` has no pager in the actions, or a long one.
      */
     #[Route('/orders/filter-names', name: 'page_contract_orders_names')]
     #[Route('/{theme}/orders/filter-names', name: 'page_contract_default_orders_names')]
@@ -233,12 +234,15 @@ final class PageContractController extends AbstractController
             ->add('gift', CheckboxType::class, ['required' => false, 'label' => 'Gift-wrapped only'])
             ->add('shipped_from', DateType::class, $day('Shipped from'))
             ->add('shipped_to', DateType::class, $day('Shipped to'))
-            ->add('per_page', ChoiceType::class, ['label' => 'Results per page', 'choices' => array_combine(array_map(static fn (int $n): string => $n.' per page', $perPage), $perPage)])
+            ->add('per_page', ChoiceType::class, ['label' => 'Results per page', 'choices' => array_combine(array_map(static fn (int $n): string => 'long' === $request->query->get('pager') ? 'Show '.$n.' results on every page of the list' : $n.' per page', $perPage), $perPage)])
             ->getForm();
         $filters->handleRequest($request);
         $clear = $this->generateUrl($this->route('page_contract_orders_names', $theme), $this->params($theme));
+        if ('actions' === $request->query->get('view')) {
+            return $this->render('page_contract/orders/filter_actions.html.twig', ['form' => $filters->createView(), 'clear' => $clear, 'layout' => $this->layout($theme)]);
+        }
         if ('bar' === $request->query->get('view')) {
-            return $this->render('page_contract/orders/filter_names_bar.html.twig', ['form' => $filters->createView(), 'clear' => $clear, 'layout' => $this->layout($theme)]);
+            return $this->render('page_contract/orders/filter_names_bar.html.twig', ['form' => $filters->createView(), 'clear' => $clear, 'layout' => $this->layout($theme), 'names' => 'above' === $request->query->get('names') ? 'above' : 'inside', 'pager' => 'none' === $request->query->get('pager') ? null : 'per_page']);
         }
 
         return $this->render('page_contract/orders/index.html.twig', ['page' => new ListPage(
@@ -257,9 +261,9 @@ final class PageContractController extends AbstractController
                 new FilterField('channel', 'Any channel'),
                 new FilterField('shipped_from', more: true),
                 new FilterField('shipped_to', more: true),
-                new FilterField('per_page', pager: true),
+                new FilterField('per_page', pager: 'none' !== $request->query->get('pager')),
             ],
-            filtersDisplay: 'icon',
+            filtersDisplay: 'text' === $request->query->get('actions') ? 'text' : 'icon',
             filtersFold: false,
             // a page that must look so on every host; a kit's page leaves it unset (?names=above shows the other mode)
             filtersNames: 'above' === $request->query->get('names') ? 'above' : 'inside',

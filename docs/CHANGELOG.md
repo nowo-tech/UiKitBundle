@@ -187,6 +187,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Filter and Clear keep their text inside the button.** With labels above, the group of the "N per page" field, Filter
+  and Clear did not wrap, so in long languages, on narrow screens or with larger text the buttons shrank under their own
+  text and the page could scroll sideways. The group now wraps, and it takes two columns of the grid from 48rem, with
+  text or icon buttons, so the three fit on one line without borrowing `nowo-ui-filters__header-actions`. The group may
+  therefore take a new row of the grid, also where it already fitted in one column.
+- `--nowo-ui-filters-actions-span` set by the host on the form or `:root` now wins with header actions in the filter row
+  too, not only without them.
+- An extra action or a header action wider than a phone breaks its text instead of leaving its button or the page, also
+  on a host without a `box-sizing` reset.
+- A long pager option (names inside) and the fields and buttons of `filter_bar` with larger text stay within the form on
+  a phone.
+- With labels above, a `FilterField` placeholder on an `expanded` choice no longer prints a `placeholder` attribute on a
+  `<div>`.
+- With labels above and Symfony's plain form theme, the boxes of an `expanded` choice have space around their texts.
+- With names inside and Bootstrap linked after the layered stylesheet, the symbol of a money or percent field stays
+  beside its input in a narrow field.
+
+### Changed
+
+- Security policy: only the latest major version (2.x) receives security fixes; 1.x is no longer supported.
+- Documentation: how to override the texts of the kit, `theme.tabs.current_mark` and `theme.tabs_overflow_step` in the
+  configuration reference, complete tables of contents, and the code inventory of 2.88 to 2.96.
+- CI: the two coverage steps fail when a test fails (`pipefail`); they returned the exit code of `tee`.
+
 ## [2.96.0] - 2026-12-30
 
 ### Added
@@ -2246,7 +2272,7 @@ Dialog rule v2: dialogs take their content height by default (`theme.dialog.heig
 
 Planned **2.31.0** (minor): dialog rule v2 (owner decision D-20261105-54, Symfony Beacon) — the height of every kit
 dialog follows its content, and the JS confirm gets the header close button. A **visual default change**: see
-[UPGRADING](UPGRADING.md#unreleased) (one line of config keeps the 2.29 / 2.30 height).
+[UPGRADING](UPGRADING.md#to-2310) (one line of config keeps the 2.29 / 2.30 height).
 
 ### Changed
 
@@ -2283,7 +2309,7 @@ dialog follows its content, and the JS confirm gets the header close button. A *
 ## [2.30.0] - 2026-11-05
 
 Planned **2.30.0** (minor): list-filter host options, so a host draws its filter card without overriding the
-`list_filters` partial (Symfony Beacon OVERRIDES-INVENTORY B2b). See [UPGRADING](UPGRADING.md#unreleased).
+`list_filters` partial (Symfony Beacon OVERRIDES-INVENTORY B2b). See [UPGRADING](UPGRADING.md#to-2300).
 
 ### Added
 
@@ -3050,7 +3076,7 @@ Bootstrap theme, form rows, file inputs, light-only palette tokens and back link
   `data-nowo-ui-host-tokens` the UiKit dark defaults have zero specificity, so a plain `:root` value also won in dark
   mode (dark text on a white surface). Dark mode now keeps the UiKit dark defaults unless `tokens_dark` sets the token;
   other tokens (radii, fonts, metrics, component tokens) still apply in both modes. See
-  [UPGRADING](UPGRADING.md#unreleased).
+  [UPGRADING](UPGRADING.md#to-2154).
 
 ## [2.15.3] - 2026-10-26
 

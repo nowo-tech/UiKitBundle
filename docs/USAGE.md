@@ -73,6 +73,7 @@
 - [Empty-state media (2.94)](#empty-state-media-294)
 - [Copied state of copy buttons (2.94)](#copied-state-of-copy-buttons-294)
 - [Remote form dialog (2.28)](#remote-form-dialog-228)
+  - [Replacing the open dialog (2.94)](#replacing-the-open-dialog-294)
   - [Multi-step flows (2.33)](#multi-step-flows-233)
   - [Header names (2.33)](#header-names-233)
   - [Stimulus runtime (2.70)](#stimulus-runtime-270)
@@ -81,6 +82,13 @@
   - [Owning page chosen by record: `pages` (2.82)](#owning-page-chosen-by-record-pages-282)
 - [Small element options (2.34)](#small-element-options-234)
 - [Tree: lazy children, drop rules and load errors (2.89)](#tree-lazy-children-drop-rules-and-load-errors-289)
+  - [Styling hooks (2.91)](#styling-hooks-291)
+  - [Lazy children](#lazy-children)
+  - [Load errors](#load-errors)
+  - [Drag and drop rules](#drag-and-drop-rules)
+  - [Node context menu (2.92)](#node-context-menu-292)
+  - [Actions of lazy nodes](#actions-of-lazy-nodes)
+  - [DOM ids and repeated nodes](#dom-ids-and-repeated-nodes)
 - [Focusable scroll regions (2.28)](#focusable-scroll-regions-228)
 - [Dialog back button](#dialog-back-button)
 - [Emoji picker](#emoji-picker)
@@ -121,6 +129,8 @@
 - [Form-level errors in the form scaffolds (2.81)](#form-level-errors-in-the-form-scaffolds-281)
 - [Tab overflow buttons (2.80)](#tab-overflow-buttons-280)
   - [Priority+ rows: `overflow: 'more'` (2.85)](#priority-rows-overflow-more-285)
+  - [Tab by tab: `overflow_step` (2.88)](#tab-by-tab-overflow_step-288)
+  - [Per-request overflow mode (2.88)](#per-request-overflow-mode-288)
 - [Overriding templates (REQ-TWIG-001)](#overriding-templates-req-twig-001)
   - [Override vs upgrade](#override-vs-upgrade)
   - [Overridable `<subpath>` values](#overridable-subpath-values)
@@ -575,7 +585,21 @@ New classes only — nothing changes for markup that does not use them.
   default 38px — WebKit selects are otherwise taller). Compact (34px, `--nowo-ui-control-height-compact`):
   `.nowo-ui-filter-bar--compact` or `[data-ui-density="compact"]` on an ancestor.
   Helpers: `__field` (`--search` wider), `__help` (visually hidden help kept for `aria-describedby`), `__actions`,
-  `__actions--pager` (pager + Filter + Clear never split), `__pager`, `__submit`, `__clear`.
+  `__actions--pager` (pager + Filter + Clear, one line while they fit), `__pager`, `__submit`, `__clear`.
+  The buttons of the `_filter_actions` partial keep a fixed height and one line of text. For a label wider than a phone,
+  add this to your own stylesheet, after the kit's:
+
+  ```css
+  .nowo-ui-filter-bar .nowo-ui-filter-bar__submit,
+  .nowo-ui-filter-bar .nowo-ui-filter-bar__clear {
+    box-sizing: border-box;
+    height: auto;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  ```
+
 - **`table.nowo-ui-data-table`**: one header / cell contract for list tables (uppercase muted headers, row hover,
   no border on the last row; works next to `.nowo-ui-table` / Bootstrap `.table`). Tokens
   `--nowo-ui-table-head-py`, `--nowo-ui-table-cell-py`, `--nowo-ui-table-cell-px`, `--nowo-ui-table-font-size`,
@@ -734,7 +758,15 @@ new ListPage(
   number of set hidden filters (`data-nowo-ui-filters-more-count`), and the disclosure is open while one is set.
 - **Pager**: the field renders at its natural width as the first item of the actions group (`nowo-ui-filters__pager`
   + its `rowClass`); the group also gets `nowo-ui-filter-bar__actions nowo-ui-filter-bar__actions--pager`. Give the
-  select an `aria-label` ("Results per page") and short option labels ("25 per page").
+  select an `aria-label` ("Results per page") and short option labels ("25 per page"). The group
+  takes two columns of the grid when the **window** is 48rem or wider (2.96.1), and wraps where it does not fit. In a
+  form with room for one column only (a narrow container, `grid: '1fr'`) set `--nowo-ui-filters-actions-span: 1` on the
+  form or a parent; otherwise the grid gets a second column and the fields shrink. The same value keeps the group in one
+  column where your pager and buttons fit in it, and keeps the fields as wide as in 2.96.0: with the second column a
+  row that holds everything has narrower fields (4 filters in 1280 px: about 200 px each instead of 243 px), and in a
+  track list of your own such as `grid: '2fr 1fr 1fr auto'` the group moves to a new row.
+- **Expanded choices, labels above** (2.96.1): with Symfony's plain form theme the kit puts space between the boxes and
+  their texts only when the `<div>` around them has no class. With a `FilterField` class of your own, set the space too.
 - **Actions**: default labels "Filter" / "Clear filters"; icon-only buttons are squares as tall as the fields
   (`nowo-ui-filter-bar__action--icon-only`).
 - **Selects** keep the host's padding and height: with host `input` slot classes a collapsed choice gets only those.

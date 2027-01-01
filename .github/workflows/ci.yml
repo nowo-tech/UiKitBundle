@@ -114,7 +114,11 @@ jobs:
         run: pnpm run typecheck
 
       - name: Vitest with coverage
-        run: pnpm run test:coverage | tee coverage-ts.txt
+        shell: bash
+        run: |
+          # without pipefail the step returns the exit code of tee and stays green when a test fails
+          set -o pipefail
+          pnpm run test:coverage | tee coverage-ts.txt
 
       - name: Vitest in shuffled order (fixed seeds; catches order-dependent tests)
         run: |
@@ -325,7 +329,10 @@ jobs:
       - name: Run tests with coverage
         env:
           SYMFONY_DEPRECATIONS_HELPER: max[direct]=0
+        shell: bash
         run: |
+          # without pipefail the step returns the exit code of tee and stays green when a test fails
+          set -o pipefail
           rm -rf .phpunit.cache
           composer test-coverage | tee coverage-output.txt
           chmod +x .scripts/php-coverage-percent.sh .scripts/coverage-fail-under.sh

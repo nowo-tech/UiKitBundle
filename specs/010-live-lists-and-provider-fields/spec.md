@@ -7,7 +7,7 @@
 2.22 REQ-SEC-004 delta audit CK (L1, L2, O1).
 
 **Related docs**: [`docs/USAGE.md`](../../docs/USAGE.md#live-item-attributes-223) (three 2.23 sections),
-[`docs/STIMULUS.md`](../../docs/STIMULUS.md#list-pagination-223), [`docs/UPGRADING.md`](../../docs/UPGRADING.md#unreleased),
+[`docs/STIMULUS.md`](../../docs/STIMULUS.md#list-pagination-223), [`docs/UPGRADING.md`](../../docs/UPGRADING.md#to-2230),
 [`../001-baseline/code-inventory.md`](../001-baseline/code-inventory.md)
 
 ---
