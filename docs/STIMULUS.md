@@ -117,10 +117,14 @@ and leaves keys / `invalid` / morphs to the script (no double handling).
 | `data-nowo-ui-toast` | One toast |
 | `data-timeout` | Auto-hide ms (`0` / missing → kit default 5000) |
 | `data-nowo-ui-toast-dismiss` | Dismiss control |
+| `data-nowo-ui-toast-placement` *(2.97)* | On the stack: `bottom-center`, `bottom-start`, `top-end`, `top-center` (none = `bottom-end`) |
+| `data-nowo-ui-toast-in-dialogs` *(2.97)* | On the stack: it is the last row of an open modal `<dialog>` |
+| `data-nowo-ui-toast-row`, `data-nowo-ui-toast-scroll` *(2.97)* | Set by the script: the stack is in a dialog now; it is taller than the screen |
+| `data-nowo-ui-toast-when-modal-closes` *(2.97)* | On a `data-nowo-ui-toast-show` button: wait until no modal dialog is open (from a script, for any work: [`nowoUiAfterModals()`](USAGE.md#after-the-dialogs-297)) |
 
 Script: `js/nowo-ui-toast.js` → `window.nowoUiDismissToast(el)`.
 
-Stimulus peer: identifier `toast-stack` (`toast_stack_controller.ts`) — adds pause-on-hover/focus. Targets: `toast`. Prefer kit dismiss attr; peer also accepts Stimulus `dismiss` actions.
+Stimulus peer: identifier `toast-stack` (`toast_stack_controller.ts`) — adds pause-on-hover/focus. Targets: `toast`. Prefer kit dismiss attr; peer also accepts Stimulus `dismiss` actions. 2.97: when the script moves the stack into a dialog, a toast of the peer goes on with the time it had left.
 
 ## Confirm dialog
 
@@ -474,7 +478,7 @@ No kit IIFE (1.17). Markup from `partials/_filters_collapse.html.twig` ([USAGE.m
 | `data-action="filters-collapse#toggle"` | Fold / unfold (dispatches `filters-collapse:toggled` with `detail.collapsed`, `detail.key`, `detail.count`) |
 
 Peer: `filters_collapse_controller.ts` (exports `FILTERS_COLLAPSE_COOKIE`, `foldedKeys(cookie?)`,
-`activeFilterCount(form)`).
+`activeFilterCount(form)`). 2.97: a field inside `data-nowo-ui-filter-uncounted` does not count.
 
 ## Disclosure icon (Stimulus peer only)
 

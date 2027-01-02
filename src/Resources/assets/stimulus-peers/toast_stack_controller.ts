@@ -7,6 +7,9 @@
  * Identifier: `toast-stack`
  * Toast node: target `toast` and/or `[data-nowo-ui-toast]`
  * Dismiss: `[data-nowo-ui-toast-dismiss]` (preferred) or action `dismiss`
+ *
+ * 2.97: a stack moved in the page (`theme.toasts.in_dialogs`, js/nowo-ui-toast.js) disconnects and connects its toasts;
+ * each one goes on with the time it had left.
  */
 
 import { Controller } from '@hotwired/stimulus';
@@ -19,8 +22,12 @@ export default class extends Controller {
   /** Active auto-dismiss timers keyed by toast element. */
   private timers = new Map<HTMLElement, number>();
 
+  /** When the timer of each toast ends (kept while the toast is out of the page). */
+  private deadlines = new WeakMap<HTMLElement, number>();
+
   toastTargetConnected(toast: HTMLElement): void {
-    this.schedule(toast);
+    const deadline = this.deadlines.get(toast);
+    this.schedule(toast, deadline === undefined ? undefined : Math.max(0, deadline - Date.now()));
 
     toast.addEventListener('mouseenter', this.pause);
     toast.addEventListener('mouseleave', this.resume);
@@ -29,7 +36,11 @@ export default class extends Controller {
   }
 
   toastTargetDisconnected(toast: HTMLElement): void {
+    const deadline = this.deadlines.get(toast);
     this.clearTimer(toast);
+    if (deadline !== undefined) {
+      this.deadlines.set(toast, deadline);
+    }
     toast.removeEventListener('mouseenter', this.pause);
     toast.removeEventListener('mouseleave', this.resume);
     toast.removeEventListener('focusin', this.pause);
@@ -49,15 +60,17 @@ export default class extends Controller {
     }
   }
 
-  private schedule = (toast: HTMLElement): void => {
+  private schedule = (toast: HTMLElement, remaining?: number): void => {
     this.clearTimer(toast);
     const raw = toast.dataset.timeout;
     const timeout = raw ? Number.parseInt(raw, 10) : 5000;
     if (!Number.isFinite(timeout) || timeout <= 0) {
       return;
     }
-    const id = window.setTimeout(() => this.leave(toast), timeout);
+    const wait = remaining ?? timeout;
+    const id = window.setTimeout(() => this.leave(toast), wait);
     this.timers.set(toast, id);
+    this.deadlines.set(toast, Date.now() + wait);
   };
 
   private pause = (event: Event): void => {
@@ -75,6 +88,7 @@ export default class extends Controller {
   };
 
   private clearTimer(toast: HTMLElement): void {
+    this.deadlines.delete(toast);
     const id = this.timers.get(toast);
     if (id !== undefined) {
       window.clearTimeout(id);

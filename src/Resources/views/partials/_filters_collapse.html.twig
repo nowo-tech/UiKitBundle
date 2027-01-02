@@ -15,7 +15,8 @@
     - folded: force the initial state (default: from the cookie)
     - filter_form: Symfony FormView of the filters, used to count the active ones (non-empty / checked fields; 2.14:
       a multi-select once when anything is chosen, a checkbox list once per checked box, as the peer counts them;
-      page, per_page, _token, sort, dir and hidden fields excluded)
+      page, per_page, _token, sort, dir and hidden fields excluded; 2.97: and a field with the attr
+      `data-nowo-ui-filter-uncounted`)
     - active_count: the count when there is no FormView (wins over filter_form)
     - morph (default false): add `<morph-icon data-filters-collapse-morph>` (assets/morphicons)
     - icons: {expanded, collapsed} (default chevron_up / chevron_down, names for components/_icon.html.twig)
@@ -35,7 +36,7 @@
 {% else %}
     {% set _count = 0 %}
     {% for _field in filter_form|default([]) %}
-        {% if _field.vars.name not in ['page', 'per_page', '_token', 'sort', 'dir'] and 'hidden' not in _field.vars.block_prefixes %}
+        {% if _field.vars.name not in ['page', 'per_page', '_token', 'sort', 'dir'] and 'hidden' not in _field.vars.block_prefixes and (_field.vars.attr['data-nowo-ui-filter-uncounted'] ?? false) is same as(false) %}
             {% if 'checkbox' in _field.vars.block_prefixes or 'radio' in _field.vars.block_prefixes %}
                 {% set _count = _count + (_field.vars.checked|default(false) ? 1 : 0) %}
             {% elseif _field.vars.value is iterable %}

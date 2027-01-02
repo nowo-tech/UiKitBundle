@@ -452,6 +452,7 @@ fonts painted above the fold.
 - **FR-EMPTY-001** (2.94): the `empty` partial takes a media as a template (`empty_media_template`, `empty_media_vars`) or as trusted markup (`empty_media_html`); without one its output does not change.
 - **FR-CLIPBOARD-002** (2.94): a copy button carries `data-copied` or `data-copy-failed` with the text of the notice while it lasts, then gets back exactly the texts it had.
 - **FR-FILTERNAMES-001** to **005** (2.96): names inside the filter fields: [`specs/023-filter-field-names`](../023-filter-field-names/spec.md).
+- **FR-TOASTPLACE-001** to **005** and **FR-FORMFRAGMENT-001** (2.97): place of the toasts, toasts over dialogs and the form fragment: [`specs/024-toasts-and-dialogs`](../024-toasts-and-dialogs/spec.md).
 - **FR-FILTERBAR-002** (2.96.1): in the filters of a list the texts of "N per page", Filter, Clear and further actions stay inside their buttons and the group inside the form, from 320 px and with text at 200 %. With labels above, a group with a pager takes two columns from 48rem; `--nowo-ui-filters-actions-span` of the host wins.
 
 ### Release check (optional)

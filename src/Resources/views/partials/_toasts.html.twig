@@ -21,6 +21,11 @@
   window.nowoUiToast({message, title, type, timeout}) or a button with data-nowo-ui-toast-show and
   data-nowo-ui-toast-message / -title / -type / -timeout (no inline script). Client toasts use the same timeouts
   (error / warning: `timeouts.error`), pause while hovered or focused, and leave without animation with reduced motion.
+  2.97 (nothing is printed for the defaults; docs/USAGE.md "Where the toasts stand"):
+    - toast_placement: bottom-end (default) | bottom-center | bottom-start | top-end | top-center; default
+      `nowo_ui_kit.theme.toasts.placement`; an unknown value is the default place
+    - toast_in_dialogs: true = the stack is the last row of an open modal <dialog>; default `theme.toasts.in_dialogs`
+      (false). Needs js/nowo-ui-toast.js
   Blocks (2.9, for a host template that extends this one): toast_attributes (inside each toast tag — the loop
   variables label, message, flashType, structured are available), toast_text (a plain string message, e.g. a host
   translation filter), toast_dismiss_attributes (inside the dismiss button tag).
@@ -38,10 +43,12 @@
 {% set _cls = {toast: '', content: '', title: '', message: '', dismiss: ''}|merge(toast_classes|default({})) %}
 {% set _type_cls = toast_type_classes|default({}) %}
 {% set _client = (toast_client ?? null) is same as(true) %}
+{% set _placement = (toast_placement ?? null) is not null ? toast_placement : (_t and _t.toastsPlacement is defined ? _t.toastsPlacement() : 'bottom-end') %}
+{% set _in_dialogs = (toast_in_dialogs ?? null) is not null ? toast_in_dialogs is same as(true) : (_t and _t.toastsInDialogs is defined and _t.toastsInDialogs()) %}
 {% if toast_messages is not empty or _client %}
     <div
         class="nowo-ui-toast-stack{{ _extra ? ' ' ~ _extra }}"
-        data-nowo-ui-toast-stack{{ _client ? ' data-nowo-ui-toast-client' }}
+        data-nowo-ui-toast-stack{{ _client ? ' data-nowo-ui-toast-client' }}{{ _placement in ['bottom-center', 'bottom-start', 'top-end', 'top-center'] ? (' data-nowo-ui-toast-placement="' ~ _placement ~ '"')|raw }}{{ _in_dialogs ? ' data-nowo-ui-toast-in-dialogs' }}
         aria-live="polite"
         aria-atomic="false"
         aria-relevant="additions"

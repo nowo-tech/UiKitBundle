@@ -21,6 +21,7 @@
 - [List scaffold filters (2.30)](#list-scaffold-filters-230)
 - [List card primary action (2.93)](#list-card-primary-action-293)
 - [Tab rows (2.80)](#tab-rows-280)
+- [Toasts (2.97)](#toasts-297)
 - [Override the texts](#override-the-texts)
 - [Examples](#examples)
   - [Bootstrap 5 (demo default)](#bootstrap-5-demo-default)
@@ -653,6 +654,15 @@ nowo_ui_kit:
         tabs:
             current_mark: underline     # unset (default) | button | underline
 ```
+
+## Toasts (2.97)
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `theme.toasts.placement` | enum | `bottom-end` | Edge and side of the toast stack: `bottom-end`, `bottom-center`, `bottom-start`, `top-end` or `top-center`. The default prints nothing new. The partial option `toast_placement` wins ([USAGE](USAGE.md#where-the-toasts-stand-297)) |
+| `theme.toasts.in_dialogs` | bool | `false` | While a modal `<dialog>` is open the stack is its last row, under the footer, and goes back when it closes. The partial option `toast_in_dialogs` wins ([USAGE](USAGE.md#toasts-and-dialogs-297)) |
+
+Distances, width and reserved space are tokens: `--nowo-ui-toast-*` ([THEMING](THEMING.md#radii-overlays-shadows)).
 
 ## Override the texts
 

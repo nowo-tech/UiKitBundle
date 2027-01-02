@@ -1,0 +1,49 @@
+{#
+  UiKit 2.97 demo: the five places of the toast stack, toasts as the last row of an open dialog and toasts that wait until
+  it closes. A host sets nowo_ui_kit.theme.toasts; this page passes the partial options, to show them side by side.
+#}
+{% extends 'kit/_showcase.html.twig' %}
+{% set nowo_ui_document_title = 'Toasts and dialogs · UiKit 2.97' %}
+{% set showcase_intro = 'Where the toasts stand, and how they behave while a dialog is open.' %}
+
+{% block nowo_ui_flashes %}
+    {{ include(nowo_ui_partial('toasts', 'DemoPlatformCatalogue'), {toast_client: true, toast_roles: false, toast_placement: placement, toast_in_dialogs: in_dialogs, flashes: saved ? {success: ['Note "' ~ saved ~ '" saved.']} : {}, bundle: 'DemoPlatformCatalogue'}, false) }}
+{% endblock %}
+
+{% block body %}
+    <div id="main-content" data-testid="toasts-demo">
+        <h2>On the page</h2>
+        <ul>
+            {% for place in ['bottom-end', 'bottom-center', 'bottom-start', 'top-end', 'top-center'] %}
+                <li><a href="{{ path('kit_toasts', {placement: place}) }}"{{ place == placement ? ' aria-current="page"' }}>{{ place }}</a></li>
+            {% endfor %}
+        </ul>
+        {{ include('kit/_toast_buttons.html.twig', {where: 'page'}, false) }}
+
+        <h2>Over a dialog</h2>
+        <p>
+            <button type="button" class="nowo-ui-btn nowo-ui-btn--outline" data-nowo-ui-dialog-open="toast-generic" data-testid="open-generic">Dialog</button>
+            <button type="button" class="nowo-ui-btn nowo-ui-btn--outline" data-nowo-ui-dialog-open="toast-side" data-testid="open-side">Side dialog</button>
+            <button type="button" class="nowo-ui-btn nowo-ui-btn--outline" data-nowo-confirm-open data-nowo-confirm-target="toast-confirm" data-testid="open-confirm">Confirm</button>
+            <a class="nowo-ui-btn nowo-ui-btn--outline" href="{{ path('kit_toasts_note') }}" aria-haspopup="dialog" data-testid="open-remote"
+                {{- nowo_ui_html_attrs(nowo_ui_remote_form_opener('toast-remote', 'New note', false, path('kit_toasts_note'))) }}>Form</a>
+            <a class="nowo-ui-btn nowo-ui-btn--outline" href="{{ path('kit_toasts_note', {blocked: 1}) }}" aria-haspopup="dialog" data-testid="open-blocked"
+                {{- nowo_ui_html_attrs(nowo_ui_remote_form_opener('toast-remote', 'New note', false, path('kit_toasts_note', {blocked: 1}))) }}>Form, plan full</a>
+        </p>
+    </div>
+
+    {% set _long %}{% for line in 1..40 %}<p>Line {{ line }} of a body that scrolls.</p>{% endfor %}{% endset %}
+    {% for id, place in {'toast-generic': 'center', 'toast-side': 'end'} %}
+        {{ include(nowo_ui_partial('dialog', 'DemoPlatformCatalogue'), {
+            id: id, title: 'Release notes', placement: place, bundle: 'DemoPlatformCatalogue', attr: {'data-testid': id},
+            body: include('kit/_toast_buttons.html.twig', {where: id}, false) ~ _long,
+            footer: '<button type="button" class="nowo-ui-btn nowo-ui-btn--primary" data-nowo-ui-dialog-close>Done</button>',
+        }, false) }}
+    {% endfor %}
+    {{ include(nowo_ui_partial('confirm', 'DemoPlatformCatalogue'), {
+        id: 'toast-confirm', title: 'Publish the release?', bundle: 'DemoPlatformCatalogue',
+        body: include('kit/_toast_buttons.html.twig', {where: 'toast-confirm'}, false) ~ _long,
+        footer: '<button type="button" class="nowo-ui-btn nowo-ui-btn--primary" data-nowo-confirm-close>Publish</button>',
+    }, false) }}
+    {{ include(nowo_ui_partial('remote_form_dialog', 'DemoPlatformCatalogue'), {id: 'toast-remote', title: 'New note', size: 'md', bundle: 'DemoPlatformCatalogue', attr: {'data-testid': 'toast-remote'}}, false) }}
+{% endblock %}

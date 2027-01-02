@@ -1,0 +1,5 @@
+{#- UiKit 2.97 demo: the buttons that show a toast, on the page and in each dialog (`where` makes the test ids unique). -#}
+<p>
+    <button type="button" class="nowo-ui-btn nowo-ui-btn--outline" data-nowo-ui-toast-show data-nowo-ui-toast-type="success" data-nowo-ui-toast-message="Draft saved." data-nowo-ui-toast-timeout="4000" data-testid="toast-{{ where }}">Show a toast</button>
+    <button type="button" class="nowo-ui-btn nowo-ui-btn--outline" data-nowo-ui-toast-show data-nowo-ui-toast-type="info" data-nowo-ui-toast-message="The export is ready." data-nowo-ui-toast-timeout="0" data-nowo-ui-toast-when-modal-closes data-testid="toast-later-{{ where }}">Show it when the dialog closes</button>
+</p>
