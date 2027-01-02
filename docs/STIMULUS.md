@@ -124,7 +124,7 @@ and leaves keys / `invalid` / morphs to the script (no double handling).
 
 Script: `js/nowo-ui-toast.js` → `window.nowoUiDismissToast(el)`.
 
-Stimulus peer: identifier `toast-stack` (`toast_stack_controller.ts`) — adds pause-on-hover/focus. Targets: `toast`. Prefer kit dismiss attr; peer also accepts Stimulus `dismiss` actions. 2.97: when the script moves the stack into a dialog, a toast of the peer goes on with the time it had left.
+Stimulus peer: identifier `toast-stack` (`toast_stack_controller.ts`) — adds pause-on-hover/focus. Targets: `toast`. Prefer kit dismiss attr; peer also accepts Stimulus `dismiss` actions. 2.97: when the script moves the stack into a dialog, a toast of the peer goes on with the time it had left. 2.97.1: with `js/nowo-ui-toast.js` on the page too (required for `theme.toasts.in_dialogs`), the script owns the timers of the toasts it arms and the peer keeps none; without it, the peer does not start the time again while the focus is inside the toast.
 
 ## Confirm dialog
 

@@ -190,6 +190,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Toasts with the Stimulus peer `toast-stack` and `js/nowo-ui-toast.js` on one page** (hosts with
+  `theme.toasts.in_dialogs`, which needs the script) ran two auto-dismiss timers on each toast, and a toast with the
+  keyboard focus inside it left as soon as the pointer left it: the peer started its time again without looking at the
+  focus. The peer now keeps no timer for a toast the script armed (`data-nowo-ui-toast-armed`): the script owns its
+  time, pause and resume, and the peer's `dismiss` action still goes through `window.nowoUiDismissToast`. Whatever the
+  load order: a timer the peer started before the script armed the toast stops when the attribute appears. Without
+  the script, the peer no longer starts the time again on `mouseleave` while the focus is inside the toast, nor on a
+  `focusout` to another control of the same toast, as the script does (WCAG 2.2.1). A stack moved into a dialog keeps
+  the time each toast had left in both cases. The peer's header now says both may be loaded.
+
 ## [2.97.0] - 2027-01-02
 
 ### Added

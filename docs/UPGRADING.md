@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.97.1](#to-2971)
 - [To 2.97.0](#to-2970)
 - [To 2.96.2](#to-2962)
 - [To 2.96.1](#to-2961)
@@ -205,6 +206,14 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.97.1
+
+From **2.97.0**. Patch, no change in the public PHP or Twig API. Run `assets:install` (or your deploy's equivalent).
+
+- **You load the peer `toast_stack_controller.ts` and `js/nowo-ui-toast.js` together** (needed for
+  `theme.toasts.in_dialogs`): keep both. The script now owns the timers of its toasts and the peer keeps none, so a
+  toast leaves once, and never while the focus is inside it. If you copied the peer, take the new version.
 
 ## To 2.97.0
 

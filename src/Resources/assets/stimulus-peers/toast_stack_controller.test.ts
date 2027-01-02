@@ -49,3 +49,66 @@ describe('toast-stack after a move', () => {
     expect(toast()).toBeNull();
   });
 });
+
+/** 2.97.1: without the kit script, the time does not start again while the focus is inside the toast. */
+describe('toast-stack alone and the focus', () => {
+  let app: Application;
+  const toast = (): HTMLElement | null => document.getElementById('toast');
+  const button = (id: string): HTMLButtonElement => document.getElementById(id) as HTMLButtonElement;
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    document.body.innerHTML = `
+      <div id="stack" data-controller="toast-stack">
+        <div id="toast" data-nowo-ui-toast data-toast-stack-target="toast" data-timeout="4000">
+          <a id="link" href="#">Open</a>
+          <button id="close" type="button" data-action="toast-stack#dismiss">Close</button>
+        </div>
+      </div>
+      <button id="outside" type="button">Outside</button>`;
+    app = Application.start();
+    app.register('toast-stack', ToastStackController);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  afterEach(() => {
+    app.stop();
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+  });
+
+  it('keeps a focused toast after the pointer leaves', async () => {
+    button('close').focus();
+    toast()!.dispatchEvent(new MouseEvent('mouseenter'));
+    toast()!.dispatchEvent(new MouseEvent('mouseleave'));
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(toast()).not.toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('keeps the time stopped while the focus moves within the toast', async () => {
+    document.getElementById('link')!.focus();
+    button('close').focus();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(toast()).not.toBeNull();
+  });
+
+  it('starts the time again when the focus leaves the toast', async () => {
+    button('close').focus();
+    await vi.advanceTimersByTimeAsync(10000);
+    button('outside').focus();
+    await vi.advanceTimersByTimeAsync(3900);
+    expect(toast()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(toast()).toBeNull();
+  });
+
+  it('dismisses with its own leave when the script is absent', async () => {
+    expect(window.nowoUiDismissToast).toBeUndefined();
+    button('close').click();
+    expect(toast()?.classList.contains('is-leaving')).toBe(true);
+    await vi.advanceTimersByTimeAsync(400);
+    expect(toast()).toBeNull();
+    expect(document.getElementById('stack')).toBeNull();
+  });
+});
