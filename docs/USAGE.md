@@ -74,6 +74,7 @@
 - [Copied state of copy buttons (2.94)](#copied-state-of-copy-buttons-294)
 - [Remote form dialog (2.28)](#remote-form-dialog-228)
   - [Replacing the open dialog (2.94)](#replacing-the-open-dialog-294)
+  - [A small form in the dialog (2.97)](#a-small-form-in-the-dialog-297)
   - [Multi-step flows (2.33)](#multi-step-flows-233)
   - [Header names (2.33)](#header-names-233)
   - [Stimulus runtime (2.70)](#stimulus-runtime-270)
@@ -155,6 +156,10 @@
 - [Kitchen sink](#kitchen-sink)
 - [Related docs](#related-docs)
 - [Toasts in a host](#toasts-in-a-host)
+  - [Where the toasts stand (2.97)](#where-the-toasts-stand-297)
+  - [Toasts and dialogs (2.97)](#toasts-and-dialogs-297)
+  - [Toasts that your script appends (2.97)](#toasts-that-your-script-appends-297)
+  - [After the dialogs (2.97)](#after-the-dialogs-297)
 - [Browser console](#browser-console)
 
 ## Import macros
@@ -1332,7 +1337,8 @@ folded (no flash).
 Options: `fold_key` (default the current route; empty = not remembered), `fold_cookie` (default
 `nowo_ui_filters_collapsed`), `fold_cookie_path` (2.30, default `/`), `controls` (2.30: id for `aria-controls`),
 `folded` (force the state), `filter_form` (FormView: counts non-empty / checked fields,
-skipping `page`, `per_page`, `_token`, `sort`, `dir` and hidden fields), `active_count` (count without a FormView),
+skipping `page`, `per_page`, `_token`, `sort`, `dir`, hidden fields and, 2.97, every field whose form type sets the
+attr `data-nowo-ui-filter-uncounted`, for a choice that sorts or shows and does not filter), `active_count` (count without a FormView),
 `morph`, `icons` (`expanded`, `collapsed`), `labels` (`collapse`, `expand`, `none`, `one`, `many` with `%count%`),
 `testids` (`filters-collapse-toggle`, `filters-collapse-summary`).
 
@@ -3317,6 +3323,51 @@ and so does a submit in flight in the first dialog (its answer would land in a c
    {{- nowo_ui_html_attrs(nowo_ui_remote_form_opener('share-dialog', 'Share', false, path('vault_share', {id: item.id}))) }} data-nowo-ui-dialog-replace>Share</a>
 ```
 
+### A small form in the dialog (2.97)
+
+`@NowoUiKit/layout/form_fragment.html.twig` is the whole dialog side of a small form. Give it the `View\FormPage` of the
+page, so one controller action and one view model answer both:
+
+```php
+public function new(Request $request, RemoteDialogResponder $dialog): Response
+{
+    $form = $this->createForm(LinkType::class)->handleRequest($request);   // no `action`: it posts to the URL it came from
+    $status = Response::HTTP_OK;
+    if ($form->isSubmitted()) {
+        $status = Response::HTTP_UNPROCESSABLE_ENTITY;
+        if ($form->isValid()) {
+            try {
+                // …save, add the flash…
+                return $dialog->redirectToRoute('link_index');              // 204 + X-Nowo-Redirect in the dialog, else 303
+            } catch (NameTaken) {
+                $form->addError(new FormError('This name was taken meanwhile.'));
+                $status = $dialog->conflictStatus($request);                // 422 in the dialog, 409 on the page
+            }
+        }
+    }
+    $page = new FormPage(new PageHeader('New link'), $form->createView(), 'Create link', $this->generateUrl('link_index'));
+    $template = $dialog->template('@NowoUiKit/page/form.html.twig', '@NowoUiKit/layout/form_fragment.html.twig', $request);
+
+    return $dialog->fragment($this->render($template, ['page' => $page], new Response(status: $status)));
+}
+```
+
+- **It prints** the header's intro, the page attributes, the form with its themes and attributes, the errors of the whole
+  form above the fields (`<form id>_root_errors`, which describes the form), the fields and the actions row. **It does
+  not print** the title, which the dialog has, nor `secondaryActions` and `deleteAction`: a form with those is a page.
+- **Actions.** The row moves into the dialog footer and Cancel closes the dialog (`cancelHref` is for the page). Cancel
+  comes first, as in every dialog; `actions_order: nowo_ui_theme.formActionsOrder()` follows the pages of the host.
+- **No form now** (a plan limit): pass `form: null` to `FormPage` and the reason as `blocked` (`Label` or string). The
+  dialog shows it with the submit button disabled. `page/form.html.twig` has no `blocked`: a template that extends it
+  prints the reason in the block `nowo_ui_form_body`, or the page of that URL is an empty panel.
+- **Your own markup:** a template that extends it and overrides `nowo_ui_form_fragment_intro`, `_errors`, `_fields`,
+  `_actions` or `_blocked` (each with the prefix `nowo_ui_form_fragment`). The errors are not part of the fields block,
+  so `parent()` there never prints them twice. `layout/fragment.html.twig` did not change: templates that extend it stay
+  as they are.
+- **Prove, for each form:** a GET with the header answers the fragment and `Vary`; an invalid POST `422`, a valid one
+  `204` + `X-Nowo-Redirect`; without the header the full page and `303`; the list never contains the form; and the
+  access rules are the same with the header as without it.
+
 ### Multi-step flows (2.33)
 
 A flow of several forms (connect a provider → pick a list → link) stays in **one** dialog: a step answers `204` +
@@ -5292,7 +5343,7 @@ Every template the bundle renders by logical name `@NowoUiKitBundle/<subpath>` c
 
 | Folder | `<subpath>` values | Purpose / advice |
 | --- | --- | --- |
-| `layout/` | `layout/_bridge.html.twig`, `layout/admin.html.twig`, `layout/document.html.twig`, `layout/guest.html.twig`, `layout/status.html.twig` | Page layouts (`base`, `app`, `auth`, …) — prefer `layout_template` / blocks over forking |
+| `layout/` | `layout/_bridge.html.twig`, `layout/admin.html.twig`, `layout/document.html.twig`, `layout/form_fragment.html.twig`, `layout/guest.html.twig`, `layout/status.html.twig` | Page layouts (`base`, `app`, `auth`, …) — prefer `layout_template` / blocks over forking |
 | `page/` | `page/_auth_form.html.twig`, `page/_detail_list.html.twig`, `page/_list_filters.html.twig`, `page/_page_header.html.twig`, `page/_scaffold.html.twig`, `page/_section_form.html.twig`, `page/_wizard_form.html.twig`, `page/auth.html.twig`, `page/confirm.html.twig`, `page/dashboard.html.twig`, `page/form.html.twig`, `page/list.html.twig`, `page/settings.html.twig`, `page/show.html.twig`, `page/wizard.html.twig` | Page scaffolds of the page contract (REQ-UI-003) — extend and override blocks instead of copying |
 | `shell/` | `shell/_burger.html.twig`, `shell/_close.html.twig`, `shell/_open.html.twig`, `shell/_shell.html.twig` | App shell chrome |
 | `partials/` | `partials/_action.html.twig`, `partials/_action_form_view.html.twig`, `partials/_action_inner.html.twig`, `partials/_action_post.html.twig`, `partials/_action_post_legacy.html.twig`, `partials/_aside.html.twig`, `partials/_aside_nav_items.html.twig`, `partials/_avatar.html.twig`, `partials/_avatar_group.html.twig`, `partials/_back_link.html.twig`, `partials/_brand.html.twig`, `partials/_breadcrumbs.html.twig`, `partials/_bulk_bar.html.twig`, `partials/_bulk_toggle.html.twig`, `partials/_burger.html.twig`, `partials/_card.html.twig`, `partials/_chip.html.twig`, `partials/_code_block.html.twig`, `partials/_confirm.html.twig`, `partials/_confirm_dialog.html.twig`, `partials/_corner_tab.html.twig`, `partials/_dialog.html.twig`, `partials/_disclosure_icon.html.twig`, `partials/_dropzone.html.twig`, `partials/_edge_tab.html.twig`, `partials/_empty.html.twig`, `partials/_error_summary.html.twig`, `partials/_filter_actions.html.twig`, `partials/_filter_bar.html.twig`, `partials/_filters.html.twig`, `partials/_filters_collapse.html.twig`, `partials/_filters_form.html.twig`, `partials/_filters_legacy.html.twig`, `partials/_flashes.html.twig`, `partials/_footer.html.twig`, `partials/_form_actions.html.twig`, `partials/_form_fieldset.html.twig`, `partials/_form_root_errors.html.twig`, `partials/_header_actions.html.twig`, `partials/_kebab.html.twig`, `partials/_listing_cells.html.twig`, `partials/_listing_customizer.html.twig`, `partials/_listing_filter_fields.html.twig`, `partials/_listing_head.html.twig`, `partials/_locale_switcher.html.twig`, `partials/_locale_switcher_form.html.twig`, `partials/_locale_switcher_legacy.html.twig`, `partials/_locale_tabs.html.twig`, `partials/_menu.html.twig`, `partials/_modal_shell.html.twig`, `partials/_open_modal_on_load.html.twig`, `partials/_option_cards.html.twig`, `form/nowo_ui_option_card_input.html.twig`, `partials/_page_header.html.twig`, `partials/_page_loader.html.twig`, `partials/_page_status.html.twig`, `partials/_page_transition.html.twig`, `partials/_pagination.html.twig`, `partials/_pagination_compact.html.twig`, `partials/_pagination_per_page_form.html.twig`, `partials/_pagination_per_page_legacy.html.twig`, `partials/_progress.html.twig`, `partials/_release_version.html.twig`, `partials/_responsive_table.html.twig`, `partials/_row_actions.html.twig`, `partials/_row_actions_form.html.twig`, `partials/_row_actions_legacy.html.twig`, `partials/_row_detail_cell.html.twig`, `partials/_row_detail_head.html.twig`, `partials/_scripts.html.twig`, `partials/_segmented.html.twig`, `partials/_segmented_checkbox_form.html.twig`, `partials/_segmented_field.html.twig`, `partials/_segmented_legacy_checkbox.html.twig`, `partials/_shell.html.twig`, `partials/_skeleton.html.twig`, `partials/_sort_header.html.twig`, `partials/_stat_row.html.twig`, `partials/_steps.html.twig`, `partials/_tab_panels.html.twig`, `partials/_table.html.twig`, `partials/_table_view.html.twig`, `partials/_tabs.html.twig`, `partials/_tabs_overflow_button.html.twig`, `partials/_theme_boot.html.twig`, `partials/_theme_toggle.html.twig`, `partials/_thinking_orb.html.twig`, `partials/_timeline.html.twig`, `partials/_toasts.html.twig`, `partials/_tooltip.html.twig`, `partials/_tour.html.twig`, `partials/_ui_form.html.twig`, `partials/_user_menu.html.twig`, `partials/_user_menu_logout_form.html.twig`, `partials/_user_menu_logout_legacy.html.twig`, `partials/_width_toggle.html.twig` | Reusable partials (one concern each) — the usual surgical override target |
@@ -5607,7 +5658,9 @@ Opt-in runtimes (add them to `script_names` or print them after `nowo_ui_partial
 - **Client toasts** — `toasts` partial with `toast_client: true`: the stack stays in the page and carries a `<template>`;
   `window.nowoUiToast({message, title, type, timeout})` or a button with `data-nowo-ui-toast-show` and
   `data-nowo-ui-toast-message` / `-title` / `-type` / `-timeout` adds one. Every toast pauses while hovered or focused
-  and leaves without animation with reduced motion (also for flash toasts).
+  and leaves without animation with reduced motion (also for flash toasts). 2.97: `whenModalCloses: true`, or
+  `data-nowo-ui-toast-when-modal-closes` on the button, waits until no modal dialog is open
+  ([where toasts stand](#where-the-toasts-stand-297), [toasts and dialogs](#toasts-and-dialogs-297)).
 - **`tooltip`** — embed it and fill `tooltip_trigger` (the control carries `aria-describedby="{{ tooltip_id }}"`), or
   pass `trigger` (trusted HTML). Shown on hover and focus, kept while hovered, Escape hides it, a tap toggles it on
   touch screens; with the runtime it is `position: fixed`, so table scrollers never clip it.
@@ -5935,6 +5988,103 @@ A host that needs its own wiring extends the partial instead of copying it (2.9)
 
 The stack root takes the `toasts` slot classes and attributes (e.g. `data-controller: toast-stack`). Defaults keep
 the 1.x markup: a role per toast, 8 s for errors and warnings, 5 s otherwise.
+
+### Where the toasts stand (2.97)
+
+```yaml
+nowo_ui_kit:
+    theme:
+        toasts:
+            placement: bottom-center   # bottom-end (default) | bottom-center | bottom-start | top-end | top-center
+            in_dialogs: true           # false (default)
+        tokens:
+            toast-clear: '3.5rem'      # room for what the host pins to the same edge
+```
+
+- `placement` is printed as `data-nowo-ui-toast-placement` on the stack; the default prints nothing. *End* is the right
+  edge and *start* the left one, in right-to-left pages too, as the stack always stood.
+- Tokens: `--nowo-ui-toast-inset-block` and `--nowo-ui-toast-inset-inline` (distance to the edges, `1rem`),
+  `--nowo-ui-toast-width` (`22rem`) and `--nowo-ui-toast-clear` (`0px`, added to the block distance). They are limited:
+  whatever they say, the stack is whole on the screen and at least 16rem wide where the screen allows it.
+- The kit does not add the safe areas of a phone (`viewport-fit=cover`): do it on the stack, at the bottom or at the top:
+  `.nowo-ui-toast-stack { --nowo-ui-toast-clear: env(safe-area-inset-bottom, 0px); }`.
+- `--nowo-ui-toast-clear-end` (`1rem`) stays free at the opposite edge, for example under a fixed header: the upper edge for
+  a stack at the bottom, the lower one for a stack at the top. Add the safe area yourself:
+  `calc(3.5rem + env(safe-area-inset-top, 0px))`. A stack that would be taller scrolls and shows each new toast (script);
+  when another one leaves, it stays where the reader is. The stack always keeps a height of 4rem.
+- Write `0px`, not `0`, in `--nowo-ui-toast-clear` and `--nowo-ui-toast-clear-end`: they are used in `calc()`, where a
+  number without a unit makes the whole distance invalid.
+- If you move the stack with your own `bottom` or `top`, set its `max-height` too: it wins over the kit's, and the stack
+  starts to scroll there. Use the selector `.nowo-ui-toast-stack:not([data-nowo-ui-toast-row])`, so that the row of a dialog
+  keeps its own height.
+- In the row of a dialog none of these distances apply: the row is at most 14rem or 40 % of the screen high (4.5rem on a
+  very low screen), and the dialog itself keeps clear of the edges.
+- One page or layout may differ: the options `toast_placement` and `toast_in_dialogs` of the `toasts` partial win.
+
+### Toasts and dialogs (2.97)
+
+A modal `<dialog>` makes the page behind it inert: a toast there is dimmed, cannot be closed and is not announced.
+
+- **Let it wait, when it can:** `nowoUiToast({message, whenModalCloses: true})` (`data-nowo-ui-toast-when-modal-closes` on
+  a button) returns `null` and shows the toast when no modal dialog is open. Of those that waited the last three show, and
+  the errors. One that repeats, with the same title and message, shows once: name the file or the record in the message,
+  or two failures look like one. **A full page load loses what waits**, also the one after a save
+  in the kit's form dialog: do not let an error wait that the person must see.
+- **Your own work** (a notice of your own markup, a reload) waits in the same queue: [after the dialogs](#after-the-dialogs-297).
+- **Say it in the dialog, when it is about the dialog:** an error next to its field needs no toast.
+- **`in_dialogs: true`** for the rest: while a modal dialog is open the stack is its last row, under the footer. The body
+  of the dialog gives up the room, so no button is covered. It follows the topmost dialog, returns to its place when
+  that closes, and to `<body>` when the dialog leaves the page without closing. Toasts keep their time, and dismissing
+  the focused one keeps the focus in the dialog.
+- The stack is one element that moves, so each toast is announced once. A toast shown when the stack has to
+  move, or has just moved, joins it a moment later and in order: `nowoUiToast()` returns it before it is in the page.
+- Needs `js/nowo-ui-toast.js` and a stack in the page: use `toast_client: true`, else there is one only with flashes. The
+  Stimulus peer `toast-stack` alone does not move the stack.
+- A dialog of your own markup needs nothing if its content stands in a column: the row is its last child, and sticks to the
+  lower edge if the dialog itself scrolls. In a dialog laid out as a row or a grid, give `[data-nowo-ui-toast-row]` its place.
+
+### Toasts that your script appends (2.97)
+
+A script may add its own notices to the stack with `appendChild()`. The kit then keeps the stack on the screen and shows
+the newest one, unless the focus is inside the stack; when one leaves, the stack stays where it is. It also takes them
+along into the row of a dialog. The rest is yours:
+
+- **Time and focus.** The kit does not hide an appended notice, nor pause it, nor move the focus when your script removes it.
+- **Announcing.** After the stack moved (a dialog opened or closed) wait 60 ms before you append, or a screen reader may
+  miss the notice. [`nowoUiAfterModals()`](#after-the-dialogs-297) waits that long after a dialog closed.
+- **`data-nowo-ui-toast`** marks a toast. Set it: a stack that is rescued from a dialog that left the page brings only
+  marked toasts back for certain, and a stack printed without `toast_client` leaves with its last marked toast. It gives no
+  time, but a button `data-nowo-ui-toast-dismiss` inside closes the toast and keeps the focus. The Stimulus peer times it if
+  it is a target of the peer. If `js/nowo-ui-toast.js` binds again (a second copy), it does time it by `data-timeout`;
+  `data-timeout="0"` prevents that.
+- A stack in `<body>` may arrive later. For one deeper in the page, have it there when the script loads.
+
+### After the dialogs (2.97)
+
+`window.nowoUiAfterModals(callback)` (`js/nowo-ui-toast.js`) runs the callback when no modal `<dialog>` is open: at once,
+or after the last one closes. It returns a function that cancels the wait.
+
+```ts
+const cancel = window.nowoUiAfterModals(() => showMyNotice(notice));
+// the notice is out of date before the dialog closed:
+cancel();
+```
+
+- It looks a moment (60 ms) after a dialog changed. What already waits never runs between two dialogs that change in the
+  same task, nor while another dialog is open. If the next dialog opens later, for example after a request, it does run
+  in between: **open the next dialog before you close the first**. A callback added while no dialog is open runs at once.
+- Callbacks and the toasts with `whenModalCloses` run in the order they were added. While others wait for their turn, a
+  new one takes its place behind them, also when the last dialog has just closed. If a callback opens a modal dialog, the
+  rest wait for that one.
+- An error in a callback goes to the page's error handlers (`reportError`) and the next one runs. A promise is not awaited.
+- A dialog that leaves the page without closing, a page swap and the back/forward cache leave nothing waiting. A full page
+  load loses what waits.
+- **After a save the page may be leaving:** the kit's form dialog closes and then loads its target, and callbacks may still
+  run on the old page. Do not mark a notice as seen in the callback, but when it has been visible for a moment. Do not
+  reload in it either: that can replace the redirect of the save.
+- After a page swap the callbacks of the old page run on the new one: cancel them when the component that added them goes.
+- There is no limit and nothing runs early. At 100 waiting callbacks the console shows one warning. To show only the latest
+  few, cancel the older ones.
 
 ## Browser console
 

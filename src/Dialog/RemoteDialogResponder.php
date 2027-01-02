@@ -108,6 +108,15 @@ final readonly class RemoteDialogResponder
         return $this->isDialog($request) ? $fragment : $page;
     }
 
+    /**
+     * 2.97: status of a form that was valid but refused by the domain (a limit reached, a name taken meanwhile), whose
+     * errors the answer shows: 422 for a dialog request, whose script renders only 200 and 422 answers, else `$page`.
+     */
+    public function conflictStatus(?Request $request = null, int $page = Response::HTTP_CONFLICT): int
+    {
+        return $this->isDialog($request) ? Response::HTTP_UNPROCESSABLE_ENTITY : $page;
+    }
+
     /** `204` + `X-Nowo-Redirect` + `Vary` + `no-store` for an already validated path. */
     public static function dialogRedirect(string $path, ?RemoteDialogHeaders $headers = null): Response
     {

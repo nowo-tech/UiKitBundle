@@ -51,7 +51,8 @@ export function foldedKeys(cookie: string = FILTERS_COLLAPSE_COOKIE): string[] {
 
 /**
  * Number of fields of a form that filter the list (non-empty, checked; paging / CSRF / sort / hidden excluded). 2.15:
- * the fields inside one `[data-nowo-ui-filter-group]` element (a date range's from / to) count once together.
+ * the fields inside one `[data-nowo-ui-filter-group]` element (a date range's from / to) count once together. 2.97: a
+ * field marked `data-nowo-ui-filter-uncounted` (itself or its box, e.g. a sort direction) never counts.
  */
 export function activeFilterCount(form: HTMLFormElement | null): number {
   if (!form) {
@@ -67,7 +68,7 @@ export function activeFilterCount(form: HTMLFormElement | null): number {
       continue;
     }
     const active = field instanceof HTMLInputElement && ('checkbox' === field.type || 'radio' === field.type) ? field.checked : '' !== field.value.trim();
-    if (!active) {
+    if (!active || field.closest('[data-nowo-ui-filter-uncounted]')) {
       continue;
     }
     const group = field.closest('[data-nowo-ui-filter-group]');

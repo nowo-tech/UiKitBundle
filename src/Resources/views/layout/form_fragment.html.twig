@@ -1,0 +1,68 @@
+{#
+  2.97: a small form as the body of the remote form dialog: the fragment of a URL that answers page/form.html.twig as a
+  page. Variable: page (View\FormPage), the same model as the page.
+
+      $template = $dialog->template('@AcmeBundle/link/form.html.twig', '@NowoUiKit/layout/form_fragment.html.twig');
+      return $dialog->fragment($this->render($template, ['page' => $page]));
+
+  Prints what the form scaffold prints around the fields: the header's intro, page.attributes, form themes, form
+  attributes, the root errors above the fields (the form is described by them) and the actions. Not the title (the
+  dialog has it), nor page.secondaryActions / page.deleteAction: a form with those is a page. The row moves into the
+  dialog footer; Cancel closes the dialog. Give the form no `action`: it posts to the URL it was loaded from.
+
+  Optional:
+    - blocked (View\Label|string): why there is no form now (a plan limit). Printed instead of the form, with the
+      submit button disabled. Only this fragment knows it: page/form.html.twig shows the reason through its block
+      nowo_ui_form_body. Without it and without page.form the body is empty: override nowo_ui_form_fragment_blocked
+    - actions_order: `cancel_first` | `primary_first`; default the order of every dialog row, Cancel first. Pass
+      nowo_ui_theme.formActionsOrder() to follow the pages of the host
+
+  Blocks, for a template that extends this one: nowo_ui_form_fragment_intro, nowo_ui_form_fragment_errors,
+  nowo_ui_form_fragment_fields (default: REQ-TWIG-003 child loop, without the root errors, so a block that calls
+  parent() never prints them twice), nowo_ui_form_fragment_actions, nowo_ui_form_fragment_blocked.
+#}
+{% extends '@NowoUiKit/layout/fragment.html.twig' %}
+{% set nowo_ui_bundle = page.bundle %}
+{% set nowo_ui_page_type = 'form' %}
+
+{% block body %}
+    {% set _b = page.bundle %}
+    {% set form = page.form %}
+    {% set _row = {'data-nowo-ui-dialog-actions': true} %}
+    {% set _form_tag = form is not null and page.formTag %}
+    {% set _root_errors = form is not null and page.rootErrors and form.vars.errors|length > 0 %}
+    {% if form is not null and page.formThemes is not empty %}
+        {% form_theme form with page.formThemes %}
+    {% endif %}
+    <div class="nowo-ui-form-page{{ (page.attributes.class ?? false) ? ' ' ~ page.attributes.class }}" data-nowo-ui-page="form"{{ nowo_ui_html_attrs(nowo_ui_attrs_without_class(page.attributes)) }}>
+        {% block nowo_ui_form_fragment_intro %}{% if page.header.intro is not null %}<p>{{ page.header.intro|nowo_ui_trans }}</p>{% endif %}{% endblock %}
+
+        {% if form is null %}
+            {% block nowo_ui_form_fragment_blocked %}
+                {% if blocked|default(null) is not null %}
+                    <div class="{{ nowo_ui_class('flash_warning', _b) }}" role="status" data-nowo-ui-region="form-blocked"{{ nowo_ui_attrs('flash_warning', _b) }}>{{ blocked|nowo_ui_trans }}</div>
+                    {{ include(nowo_ui_partial('form_actions', _b), {submit_label: page.submitLabel, submit_attrs: {disabled: true}, cancel_dialog: true, cancel_label: page.cancelLabel, order: actions_order|default(null), row_attrs: _row, bundle: _b, nowo_ui_page_type: nowo_ui_page_type}, false) }}
+                {% endif %}
+            {% endblock %}
+        {% else %}
+            {% if _form_tag %}
+                {% set _fa = page.formAttributes|filter(v => v is not null) %}
+                {{ form_start(form, {attr: {class: (nowo_ui_class('form', _b) ~ ' ' ~ (_fa.class ?? ''))|trim, 'data-nowo-ui-region': 'form'}|merge(_root_errors ? {'aria-describedby': form.vars.id ~ '_root_errors'} : {})|merge(nowo_ui_theme.attributesFor('form', _b, {}, nowo_ui_page_type))|merge(_fa|filter((v, k) => k != 'class'))}) }}
+            {% endif %}
+            {% block nowo_ui_form_fragment_errors %}{% if page.rootErrors %}{{ include('@NowoUiKitBundle/partials/_form_root_errors.html.twig', {form: form, bundle: _b}, false) }}{% endif %}{% endblock %}
+            {% block nowo_ui_form_fragment_fields %}
+                {% for child in form %}
+                    {% if not child.rendered %}
+                        {{ form_row(child) }}
+                    {% endif %}
+                {% endfor %}
+            {% endblock %}
+            {% if _form_tag %}
+                {% block nowo_ui_form_fragment_actions %}
+                    {{ include(nowo_ui_partial('form_actions', _b), {submit_label: page.submitLabel, cancel_dialog: true, cancel_label: page.cancelLabel, order: actions_order|default(null), row_attrs: _row, bundle: _b, nowo_ui_page_type: nowo_ui_page_type}, false) }}
+                {% endblock %}
+                {{ form_end(form) }}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock %}

@@ -11,8 +11,21 @@
  *   <template data-nowo-ui-toast-template>; `window.nowoUiToast({message, title, type, timeout})` or a click on
  *   [data-nowo-ui-toast-show] (data-nowo-ui-toast-message / -title / -type / -timeout) adds a toast from it. Text goes
  *   through textContent (never HTML). The stack is a polite live region, so the new toast is announced once.
+ *
+ * 2.97 (nowo-ui-toast-place.ts):
+ * - a stack taller than the screen scrolls; with `data-nowo-ui-toast-in-dialogs` it is the last row of an open modal
+ *   <dialog>. Timers belong to the toasts, so they go on when the stack moves;
+ * - `whenModalCloses: true` (button: data-nowo-ui-toast-when-modal-closes) keeps a toast until no modal dialog is open;
+ *   then the last three show, and the errors (one that repeats once). A full page load loses what waits;
+ * - one queue (nowo-ui-after-modals.ts) for these, for the callbacks of `window.nowoUiAfterModals(callback)` and for a
+ *   toast shown just after the stack moved;
+ * - a stack that a script of the page fills with `appendChild()` fits the screen too; those toasts are not timed here;
+ * - a second copy of this script binds nothing.
  */
 
+import { bindAfterModals, enqueue, mustQueue } from './nowo-ui-after-modals';
+import { markBound } from './nowo-ui-runtime-owner';
+import { IN_DIALOGS_ATTR, ROW_ATTR, clientStack, fitStack, fitStacks, onModals, openModals, placed, syncStack, watchModals, watchStacks } from './nowo-ui-toast-place';
 import { announceScript } from './script-banner';
 
 declare const __UI_KIT_BUILD_TIME__: string;
@@ -23,6 +36,8 @@ declare global {
   interface Window {
     nowoUiDismissToast?: (el: HTMLElement | null) => void;
     nowoUiToast?: (options: ToastOptions) => HTMLElement | null;
+    /** 2.97: runs the callback when no modal <dialog> is open (at once, or after the last one closes); returns a cancel function. */
+    nowoUiAfterModals?: (callback: () => unknown) => () => void;
   }
 }
 
@@ -31,11 +46,20 @@ export interface ToastOptions {
   title?: string | null;
   type?: string | null;
   timeout?: number | null;
+  /** 2.97: wait until no modal <dialog> is open. */
+  whenModalCloses?: boolean;
 }
 
 export const TOAST_TYPES = ['success', 'info', 'warning', 'error'];
 const LEAVE_MS = 180;
 const timers = new WeakMap<HTMLElement, number>();
+/** Toasts with listeners; the attribute alone is not enough, a cloned page keeps it. */
+const armed = new WeakSet<HTMLElement>();
+/** How many waiting toasts show when the last modal dialog closes, besides the errors. */
+const WAITING_SHOWN = 3;
+let held: { error: boolean; text: string; cancel: () => void }[] = [];
+/** The control outside the toasts the focus came from; handed on from toast to toast. */
+const cameFrom = new WeakMap<HTMLElement, HTMLElement>();
 
 /** True when the user (or the host's motion preference) asks for no animation. */
 export function prefersReducedMotion(): boolean {
@@ -53,6 +77,36 @@ function clearTimer(toast: HTMLElement): void {
   }
 }
 
+/** Whether the focus is one the user sees, i.e. of the keyboard. */
+function byKeyboard(el: Element | null): boolean {
+  try {
+    return el?.matches(':focus-visible') === true;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * The focus must not fall to the document with a dismissed toast. Keyboard: the next toast, else where the focus came
+ * from. Pointer: only in a dialog, and never to another toast, whose time it would stop. In a dialog at last the close
+ * button.
+ */
+function keepFocus(stack: Element, from: HTMLElement | undefined, keyboard: boolean): void {
+  const dialog = stack.hasAttribute(ROW_ATTR) ? stack.closest('dialog') : null;
+  if (!keyboard && !dialog) {
+    return;
+  }
+  const next =
+    (keyboard ? stack.querySelector<HTMLElement>('[data-nowo-ui-toast]:not(.is-leaving) [data-nowo-ui-toast-dismiss]') : null) ??
+    (from?.isConnected && (!dialog || dialog.contains(from)) ? from : null) ??
+    dialog?.querySelector<HTMLElement>('[data-nowo-ui-dialog-close], [data-nowo-confirm-close], [data-confirm-dialog-close]');
+  const toast = next?.closest<HTMLElement>('[data-nowo-ui-toast]');
+  if (toast && from) {
+    cameFrom.set(toast, from);
+  }
+  next?.focus();
+}
+
 /**
  * Removes a toast element with a short leave animation (none with reduced motion).
  *
@@ -66,7 +120,15 @@ export function dismissToast(el: HTMLElement | null): void {
   el.classList.add('is-leaving');
   const remove = (): void => {
     const stack = el.closest('[data-nowo-ui-toast-stack]') ?? document.querySelector('[data-nowo-ui-toast-stack]');
+    const focused = el.contains(document.activeElement);
+    const keyboard = focused && byKeyboard(document.activeElement);
     el.remove();
+    if (stack instanceof HTMLElement) {
+      fitStack(stack);
+      if (focused) {
+        keepFocus(stack, cameFrom.get(el), keyboard);
+      }
+    }
     if (stack && !stack.hasAttribute('data-nowo-ui-toast-client') && !stack.querySelector('[data-nowo-ui-toast]')) {
       stack.remove();
     }
@@ -103,9 +165,10 @@ function resume(toast: HTMLElement): void {
 }
 
 function arm(toast: HTMLElement): void {
-  if (toast.hasAttribute('data-nowo-ui-toast-armed')) {
+  if (armed.has(toast)) {
     return;
   }
+  armed.add(toast);
   toast.setAttribute('data-nowo-ui-toast-armed', '');
   toast.addEventListener('mouseenter', () => clearTimer(toast));
   toast.addEventListener('focusin', () => clearTimer(toast));
@@ -119,13 +182,73 @@ function arm(toast: HTMLElement): void {
   scheduleAutoHide(toast);
 }
 
-/** Adds a toast from the page's template; null when there is no client stack, no template or no message. */
-export function showToast(options: ToastOptions): HTMLElement | null {
-  const message = (options.message ?? '').trim();
-  const stack = document.querySelector<HTMLElement>('[data-nowo-ui-toast-stack][data-nowo-ui-toast-client]');
-  const template = document.querySelector<HTMLTemplateElement>('template[data-nowo-ui-toast-template]');
-  const toast = template?.content.firstElementChild?.cloneNode(true);
-  if (message === '' || !stack || !(toast instanceof HTMLElement)) {
+/** The first element of the page's toast template. */
+function blueprint(): Element | null {
+  return document.querySelector<HTMLTemplateElement>('template[data-nowo-ui-toast-template]')?.content.firstElementChild ?? null;
+}
+
+/** Keeps a toast until no modal dialog is open: the last three, and the errors, one that repeats once. */
+function hold(options: ToastOptions): void {
+  const error = options.type === 'error';
+  const text = JSON.stringify([(options.title ?? '').trim(), options.message.trim()]);
+  if (error && held.some((other) => other.error && other.text === text)) {
+    return;
+  }
+  const wanted = { ...options };
+  const entry = { error, text, cancel: (): void => undefined };
+  entry.cancel = enqueue({
+    ready: () => clientStack() !== null && blueprint() !== null,
+    run: () => {
+      held = held.filter((other) => other !== entry);
+      put(build(wanted));
+    },
+  });
+  held.push(entry);
+  const first = held.length - WAITING_SHOWN;
+  held = held.filter((other, index) => {
+    const kept = index >= first || other.error;
+    if (!kept) {
+      other.cancel();
+    }
+    return kept;
+  });
+}
+
+/** The stack moved: a pointer that was over a toast is not told that the toast left, so it would never hide. */
+function onDialogs(stack: HTMLElement | null): void {
+  if (!stack) {
+    return;
+  }
+  stack.querySelectorAll<HTMLElement>('[data-nowo-ui-toast-armed]:not(.is-leaving)').forEach((toast) => {
+    if (!armed.has(toast)) {
+      arm(toast); // a copy, from a page restored out of a cache
+    } else if (!timers.has(toast)) {
+      resume(toast);
+    }
+  });
+  const active = document.activeElement;
+  fitStack(stack, !stack.contains(active));
+  if (active && stack.contains(active)) {
+    active.scrollIntoView?.({ block: 'nearest' });
+  }
+}
+
+/** Writes a toast in the stack, unless it was dismissed while it waited. */
+function put(toast: HTMLElement | null): void {
+  const stack = clientStack();
+  if (!toast || !stack || toast.classList.contains('is-leaving')) {
+    return;
+  }
+  watchStacks();
+  placed.add(toast);
+  stack.appendChild(toast);
+  arm(toast);
+  fitStack(stack, true);
+}
+
+function build(options: ToastOptions): HTMLElement | null {
+  const toast = blueprint()?.cloneNode(true);
+  if (!(toast instanceof HTMLElement)) {
     return null;
   }
   const type = TOAST_TYPES.includes(options.type ?? '') ? (options.type as string) : 'info';
@@ -144,11 +267,48 @@ export function showToast(options: ToastOptions): HTMLElement | null {
   }
   const body = toast.querySelector<HTMLElement>('[data-nowo-ui-toast-message]');
   if (body) {
-    body.textContent = message;
+    body.textContent = options.message.trim();
   }
-  stack.appendChild(toast);
-  arm(toast);
   return toast;
+}
+
+/**
+ * Adds a toast from the page's template; null when there is no client stack, no template or no message, and while a
+ * toast with `whenModalCloses` waits. 2.97: when the stack has to move first, or moved just now, the toast joins it a
+ * moment later (`isConnected` is still false on return), after those that were shown before it.
+ */
+export function showToast(options: ToastOptions): HTMLElement | null {
+  if ((options.message ?? '').trim() === '') {
+    return null;
+  }
+  if (document.querySelector(`[${IN_DIALOGS_ATTR}]`)) {
+    syncStack();
+  }
+  if (options.whenModalCloses === true && (openModals().length > 0 || mustQueue())) {
+    hold(options);
+    return null;
+  }
+  const toast = clientStack() ? build(options) : null;
+  if (toast && mustQueue()) {
+    enqueue({ run: () => put(toast), ready: () => clientStack() !== null, overDialogs: true });
+  } else {
+    put(toast);
+  }
+  return toast;
+}
+
+/** Notes where the focus came from when it enters a toast, also one that a script of the page appended. */
+function onDocumentFocusIn(event: FocusEvent): void {
+  const toast = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-nowo-ui-toast]') : null;
+  const before = event.relatedTarget;
+  if (!toast || !(before instanceof HTMLElement)) {
+    return;
+  }
+  const other = before.closest<HTMLElement>('[data-nowo-ui-toast]');
+  const from = other ? cameFrom.get(other) : before;
+  if (from) {
+    cameFrom.set(toast, from);
+  }
 }
 
 function onDocumentClick(event: MouseEvent): void {
@@ -165,6 +325,7 @@ function onDocumentClick(event: MouseEvent): void {
       title: show.getAttribute('data-nowo-ui-toast-title'),
       type: show.getAttribute('data-nowo-ui-toast-type'),
       timeout: timeout === null ? null : Number.parseInt(timeout, 10),
+      whenModalCloses: show.hasAttribute('data-nowo-ui-toast-when-modal-closes'),
     });
     return;
   }
@@ -180,15 +341,41 @@ function onDocumentClick(event: MouseEvent): void {
 }
 
 let toastBound = false;
+let owner = false;
+/** Where the copy of the script that drives the page offers its bind function to the others. */
+const REBIND = Symbol.for('nowo-ui.toast.bind');
+
+function bindPage(): void {
+  (window as unknown as Record<symbol, unknown>)[REBIND] = bindNowoUiToast;
+  document.addEventListener('click', onDocumentClick);
+  document.addEventListener('focusin', onDocumentFocusIn);
+  window.nowoUiDismissToast = dismissToast;
+  window.nowoUiToast = showToast;
+  onModals(onDialogs);
+  bindAfterModals();
+  window.addEventListener('resize', fitStacks);
+}
 
 export function bindNowoUiToast(): void {
   if (!toastBound) {
     toastBound = true;
-    document.addEventListener('click', onDocumentClick);
-    window.nowoUiDismissToast = dismissToast;
-    window.nowoUiToast = showToast;
+    owner = markBound('toast');
+    if (owner) {
+      bindPage();
+    }
+  }
+  if (!owner) {
+    // Another copy of the script drives the page: it takes the toasts that came with this one.
+    (window as unknown as Record<symbol, (() => void) | undefined>)[REBIND]?.();
+    return;
   }
   document.querySelectorAll<HTMLElement>('[data-nowo-ui-toast]').forEach(arm);
+  if (document.querySelector(`[data-nowo-ui-toast-stack][${IN_DIALOGS_ATTR}]`)) {
+    watchModals();
+    syncStack();
+  }
+  watchStacks();
+  fitStacks();
 }
 
 bindNowoUiToast();

@@ -184,6 +184,15 @@ describe('filters-collapse peer', () => {
     expect(activeFilterCount(form)).toBe(3);
   });
 
+  it('leaves the fields marked as uncounted out (2.97)', () => {
+    const form = mount(`
+      <select name="direction" data-nowo-ui-filter-uncounted><option value="desc" selected>Newest first</option></select>
+      <div data-nowo-ui-filter-uncounted><input type="radio" name="view" value="all" checked></div>
+      <input name="q" value="acme">`);
+
+    expect(activeFilterCount(form)).toBe(1);
+  });
+
   it('counts nothing outside a form', async () => {
     document.body.innerHTML = `<div data-controller="filters-collapse" data-filters-collapse-key-value="x" data-filters-collapse-messages-value='${JSON.stringify(MESSAGES)}'>
       <button type="button" data-filters-collapse-target="toggle" data-action="filters-collapse#toggle"></button><p data-filters-collapse-target="summary"></p></div>`;

@@ -1985,16 +1985,121 @@ html.nowo-ui-drawer-open {
 }
 
 /* --- Toasts --- */
+/* 2.97: --nowo-ui-toast-inset-inline / -inset-block (1rem), -width (22rem) and -clear (0px, room for what a host pins to
+   the same edge) place the stack, -clear-end (1rem) stays free at the opposite edge; --nowo-ui-toast-x / -y are the
+   resolved distances (internal), limited so that any value leaves a readable stack on a phone. */
 .nowo-ui-toast-stack {
+  --nowo-ui-toast-x: min(var(--nowo-ui-toast-inset-inline, 1rem), max(1rem, 50vw - 8rem));
+  --nowo-ui-toast-y: min(var(--nowo-ui-toast-inset-block, 1rem) + var(--nowo-ui-toast-clear, 0px), max(1rem, 50vh));
+
   position: fixed;
   z-index: var(--nowo-ui-z-toast, 1100);
-  right: 1rem;
-  bottom: 1rem;
+  right: var(--nowo-ui-toast-x);
+  bottom: var(--nowo-ui-toast-y);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  width: min(22rem, calc(100vw - 2rem));
+  width: min(var(--nowo-ui-toast-width, 22rem), calc(100vw - 2 * var(--nowo-ui-toast-x)));
   pointer-events: none;
+}
+
+/* 2.97: theme.toasts.placement (bottom-end, the default, prints no attribute). End is the right edge and start the left
+   one in every writing direction, as the default always was. */
+.nowo-ui-toast-stack[data-nowo-ui-toast-placement$='-start'] {
+  right: auto;
+  left: var(--nowo-ui-toast-x);
+}
+
+.nowo-ui-toast-stack[data-nowo-ui-toast-placement$='-center'] {
+  right: 0;
+  left: 0;
+  margin-inline: auto;
+}
+
+.nowo-ui-toast-stack[data-nowo-ui-toast-placement^='top-'] {
+  top: var(--nowo-ui-toast-y);
+  bottom: auto;
+}
+
+/* Taller than its room (set by js/nowo-ui-toast.js, which measures against this height): it stops --nowo-ui-toast-clear-end
+   before the opposite edge and scrolls. No specificity: a max-height of the host wins, and is measured too. */
+:where(.nowo-ui-toast-stack[data-nowo-ui-toast-scroll]) {
+  max-height: max(4rem, calc(100vh - var(--nowo-ui-toast-y) - var(--nowo-ui-toast-clear-end, 1rem)));
+  max-height: max(4rem, calc(100dvh - var(--nowo-ui-toast-y) - var(--nowo-ui-toast-clear-end, 1rem)));
+}
+
+.nowo-ui-toast-stack[data-nowo-ui-toast-scroll] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+
+.nowo-ui-toast-stack[data-nowo-ui-toast-scroll] > * {
+  flex: none;
+}
+
+/* theme.toasts.in_dialogs: the last row of an open modal dialog. In the flow, under the footer; the body, which scrolls,
+   gives up the room. Sticky where the whole dialog scrolls. The space is on the toasts: an empty row has no height and
+   stays in the accessibility tree, ready to announce. */
+.nowo-ui-toast-stack[data-nowo-ui-toast-row] {
+  position: sticky;
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: auto;
+  z-index: 1;
+  box-sizing: border-box;
+  flex: none;
+  width: auto;
+  max-height: min(14rem, 40vh);
+  max-height: min(14rem, 40dvh);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--nowo-ui-surface);
+  pointer-events: auto;
+}
+
+.nowo-ui-toast-stack[data-nowo-ui-toast-row] > .nowo-ui-toast {
+  flex: none;
+  margin-inline: 1.25rem;
+  box-shadow: none;
+}
+
+.nowo-ui-toast-stack[data-nowo-ui-toast-row] > .nowo-ui-toast:first-of-type {
+  margin-block-start: 0.75rem;
+}
+
+.nowo-ui-toast-stack[data-nowo-ui-toast-row] > .nowo-ui-toast:last-of-type {
+  margin-block-end: 0.75rem;
+}
+
+/* Where a dialog reaches the lower edge of a phone, the last toast stays above the home indicator. */
+:is(.nowo-ui-dialog--end, .nowo-ui-dialog--start, .nowo-ui-dialog--remote-form, .nowo-ui-confirm-dialog--sheet) > .nowo-ui-toast-stack[data-nowo-ui-toast-row] > .nowo-ui-toast:last-of-type {
+  margin-block-end: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* A very low screen (400 % zoom): the row shows about one toast and leaves the rest to the body of the dialog. */
+@media (max-height: 24rem) {
+  .nowo-ui-toast-stack[data-nowo-ui-toast-row] {
+    max-height: 4.5rem;
+  }
+
+  .nowo-ui-toast-stack[data-nowo-ui-toast-row] > .nowo-ui-toast:first-of-type {
+    margin-block-start: 0.25rem;
+  }
+
+  .nowo-ui-toast-stack[data-nowo-ui-toast-row] > .nowo-ui-toast:last-of-type {
+    margin-block-end: 0.25rem;
+  }
+}
+
+.nowo-ui-confirm-dialog:not(.nowo-ui-confirm-dialog--anatomy) > .nowo-ui-toast-stack[data-nowo-ui-toast-row] > .nowo-ui-toast {
+  margin-inline: 0;
+}
+
+.nowo-ui-confirm-dialog--plain > .nowo-ui-toast-stack[data-nowo-ui-toast-row] {
+  background: transparent;
 }
 
 .nowo-ui-toast {
@@ -10737,7 +10842,7 @@ li:has(> :is(a, span) + button.nowo-ui-tree__toggle) > :not(a, span, button.nowo
     border-radius: 0;
   }
 
-  .nowo-ui-dialog--remote-form > .nowo-ui-dialog__footer:last-child,
+  .nowo-ui-dialog--remote-form > .nowo-ui-dialog__footer:is(:last-child, :has(+ .nowo-ui-toast-stack)),
   .nowo-ui-dialog--remote-form > .nowo-ui-dialog__body:has(+ .nowo-ui-dialog__footer[hidden]) {
     padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   }

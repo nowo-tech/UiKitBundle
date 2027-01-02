@@ -69,6 +69,12 @@ final readonly class Theme
     public const TAB_MARK_ATTRIBUTE = 'data-nowo-ui-tab-mark';
 
     /**
+     * 2.97 (`theme.toasts.placement`): where the toast stack stands. `bottom-end` (default) prints no attribute, the
+     * 2.96 markup; the others are printed as `data-nowo-ui-toast-placement`.
+     */
+    public const TOASTS_PLACEMENTS = ['bottom-end', 'bottom-center', 'bottom-start', 'top-end', 'top-center'];
+
+    /**
      * 2.93 (`theme.pages.list.card_primary_action`, CARD-PRIMARY): `off` (default, the 2.92 `false` or unset) = the page
      * or kit value decides, unset = no copy; `on` (the 2.92 `true`) = the page or kit value decides, unset = a copy;
      * `never` = no card copy anywhere, whatever the page or kit sets (the header action itself stays).
@@ -151,6 +157,8 @@ final readonly class Theme
      * @param string                                                   $tabsOverflow           2.80: `none` (default) or `scroll_buttons` ({@see self::TABS_OVERFLOWS})
      * @param string                                                   $tabsOverflowStep       2.88: `page` (default) or `tab` ({@see self::TABS_OVERFLOW_STEPS})
      * @param string|null                                              $tabsCurrentMark        2.95: null (default, no mark attribute), `button` or `underline` ({@see self::TABS_CURRENT_MARKS})
+     * @param string                                                   $toastsPlacement        2.97: `bottom-end` (default) or another of {@see self::TOASTS_PLACEMENTS}
+     * @param bool                                                     $toastsInDialogs        2.97: the toast stack is the last row of an open modal dialog (default false)
      */
     public function __construct(
         private string $framework = 'bootstrap5',
@@ -172,7 +180,12 @@ final readonly class Theme
         private string $tabsOverflow = 'none',
         private string $tabsOverflowStep = 'page',
         private ?string $tabsCurrentMark = null,
+        private string $toastsPlacement = 'bottom-end',
+        private bool $toastsInDialogs = false,
     ) {
+        if (!\in_array($toastsPlacement, self::TOASTS_PLACEMENTS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme toasts.placement "%s": use %s.', $toastsPlacement, implode(', ', self::TOASTS_PLACEMENTS)));
+        }
         if (null !== $menuSemantics && !\in_array($menuSemantics, self::MENU_SEMANTICS, true)) {
             throw new InvalidArgumentException(\sprintf('Invalid UiKit theme menu_semantics "%s": use null, "menu" or "disclosure".', $menuSemantics));
         }
@@ -275,7 +288,7 @@ final readonly class Theme
         /** @var array<string, array<string, mixed>> $pages */
         $pages = $theme['pages'] ?? [];
 
-        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null), self::tabsOverflowOption($theme['tabs_overflow'] ?? null), self::tabsOverflowStepOption($theme['tabs_overflow_step'] ?? null), self::tabsCurrentMarkOption($theme['tabs'] ?? null));
+        return new self($framework, $classes, $attributes, $partials, $tokens, $tokensDark, $bundles, false !== ($theme['framework_defaults'] ?? true), $pages, true === ($theme['confirm_message_in_header'] ?? false), true === ($theme['popover_menus'] ?? false), true === ($theme['form_errors_after_widget'] ?? false), self::menuSemanticsOption($theme['menu_semantics'] ?? null), self::dialogHeightOption($theme['dialog'] ?? null), true === ($theme['context_menus'] ?? false), self::formActionsOrderOption($theme['form_actions_order'] ?? null), self::tabsOverflowOption($theme['tabs_overflow'] ?? null), self::tabsOverflowStepOption($theme['tabs_overflow_step'] ?? null), self::tabsCurrentMarkOption($theme['tabs'] ?? null), self::toastsPlacementOption($theme['toasts'] ?? null), \is_array($theme['toasts'] ?? null) && true === ($theme['toasts']['in_dialogs'] ?? false));
     }
 
     /**
@@ -292,6 +305,19 @@ final readonly class Theme
         }
 
         return $mark;
+    }
+
+    /**
+     * `theme.toasts.placement` from the processed config (2.97; missing = `bottom-end`).
+     */
+    private static function toastsPlacementOption(mixed $toasts): string
+    {
+        $placement = \is_array($toasts) ? ($toasts['placement'] ?? 'bottom-end') : 'bottom-end';
+        if (!\is_string($placement) || !\in_array($placement, self::TOASTS_PLACEMENTS, true)) {
+            throw new InvalidArgumentException(\sprintf('Invalid UiKit theme toasts.placement "%s": use %s.', \is_string($placement) ? $placement : get_debug_type($placement), implode(', ', self::TOASTS_PLACEMENTS)));
+        }
+
+        return $placement;
     }
 
     /**
@@ -858,6 +884,24 @@ final readonly class Theme
     public function tabsCurrentMark(): ?string
     {
         return $this->tabsCurrentMark;
+    }
+
+    /**
+     * Where the toast stack stands (`theme.toasts.placement`, 2.97; default `bottom-end`, {@see self::TOASTS_PLACEMENTS}).
+     * The `toasts` partial option `toast_placement` wins.
+     */
+    public function toastsPlacement(): string
+    {
+        return $this->toastsPlacement;
+    }
+
+    /**
+     * Whether toasts show as the last row of an open modal dialog (`theme.toasts.in_dialogs`, 2.97; default false). The
+     * `toasts` partial option `toast_in_dialogs` wins.
+     */
+    public function toastsInDialogs(): bool
+    {
+        return $this->toastsInDialogs;
     }
 
     /**

@@ -214,6 +214,12 @@ Declared in `nowo-ui.css` (light on `:root`, dark on `[data-theme="dark"]`).
 | `--nowo-ui-overlay` | modal `rgba(0, 0, 0, 0.45)`, confirm `rgba(15, 23, 42, 0.45)`, mobile aside `rgba(15, 23, 42, 0.35)` | one value for every backdrop when set |
 | `--nowo-ui-shadow-popover` | `0 10px 28px rgba(15, 23, 42, 0.12)` | user menu, locale switcher, kebab menu |
 | `--nowo-ui-shadow-toast` | `0 10px 28px rgba(15, 23, 42, 0.14)` | toasts |
+| `--nowo-ui-toast-inset-inline` *(2.97)* | `1rem` (at most half the screen less 8rem) | toast stack: distance to the left or right edge |
+| `--nowo-ui-toast-inset-block` *(2.97)* | `1rem` | toast stack: distance to the upper or lower edge |
+| `--nowo-ui-toast-clear` *(2.97)* | `0px` | toast stack: room for what a host pins to that edge, added to the block distance (together at most half the screen) |
+| `--nowo-ui-toast-clear-end` *(2.97)* | `1rem` | toast stack: free at the opposite edge, for example under a fixed header; a taller stack scrolls (not in a dialog) |
+| `--nowo-ui-toast-width` *(2.97)* | `22rem` (at most the screen less both distances) | toast stack: width |
+| `--nowo-ui-toast-x`, `--nowo-ui-toast-y` *(2.97, internal)* | from the inline distance, and from the block distance plus the clear value | toast stack: the distances in use, after their limits; do not set them |
 | `--nowo-ui-shadow-dialog` | modal `0 8px 32px rgba(0, 0, 0, 0.18)`, confirm `0 16px 40px rgba(15, 23, 42, 0.2)` | modal, confirm |
 | `--nowo-ui-shadow-drawer` | `12px 0 32px rgba(15, 23, 42, 0.18)` | open phone drawer of the app shell (2.60) |
 

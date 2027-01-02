@@ -1,0 +1,6 @@
+{#- UiKit 2.97 demo: the note form as a page. Without a form the page says why, as the dialog does with `blocked`. -#}
+{% extends '@NowoUiKit/page/form.html.twig' %}
+{% block nowo_ui_form_body %}
+    {% if blocked is not null %}<p data-testid="note-blocked">{{ blocked }}</p>{% endif %}
+    {{ parent() }}
+{% endblock %}

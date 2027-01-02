@@ -10,7 +10,7 @@ one row per file. Paths are relative to `src/`. Requirement IDs are defined in [
 
 **Scope**: every file tracked by Git under `src/` (`git ls-files src`), i.e. PHP, TypeScript, Twig, YAML, CSS, SCSS,
 the built JavaScript and the Stimulus peers README. **Excluded**: the co-located Vitest files `*.test.ts` under
-`Resources/assets/` (121 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
+`Resources/assets/` (124 files at this audit — test artifacts covered by FR-TEST-001, not shipped runtime units; same rule as
 TwigInspectorBundle). `tests/`, `demo/` apps and caches are outside `src/` and out of scope. Built files that live
 under `src/` (the Vite IIFEs, the layered stylesheet and the inline theme-boot copy) are committed (Packagist installs
 no Node toolchain); they are listed in their own table as **outputs** of named sources (`FR-BUILD-001` to `FR-BUILD-003`) and are never
@@ -404,7 +404,9 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/assets/src/nowo-ui-modal.ts` | Modal open / close for custom / none / tailwind stacks | FR-JS-001 |
 | `Resources/assets/src/nowo-ui-shell.ts` | Shell: burger, aside, backdrop, width toggle, opt-in rail | FR-JS-001, FR-SIDEBAR-001 |
 | `Resources/assets/src/nowo-ui-sidebar-core.ts` | 1.15: side-effect-free three-mode sidebar helpers | FR-SIDEBAR-001 |
-| `Resources/assets/src/nowo-ui-toast.ts` | Toast dismiss + auto-hide | FR-JS-001 |
+| `Resources/assets/src/nowo-ui-toast.ts` | Toast dismiss + auto-hide; 2.97: toasts that wait for the dialog | FR-JS-001, FR-TOASTPLACE-003 |
+| `Resources/assets/src/nowo-ui-after-modals.ts` | 2.97: the queue of callbacks and toasts that wait for the dialogs or for the live region | FR-TOASTPLACE-003, FR-TOASTPLACE-004, FR-TOASTPLACE-005 |
+| `Resources/assets/src/nowo-ui-toast-place.ts` | 2.97: moves the toast stack into the open modal dialog and back; height of a stack taller than the screen | FR-TOASTPLACE-001, FR-TOASTPLACE-002 |
 | `Resources/assets/src/nowo-ui-image-crop.ts` | Opt-in crop step for image file inputs (`nowo-ui-image-crop-core.ts`: options, geometry, output) | FR-JS-001 |
 | `Resources/assets/src/nowo-ui-emoji-picker.ts` | Opt-in emoji picker over a text input (`nowo-ui-emoji-table.ts`: its table) | FR-JS-001 |
 | `Resources/assets/src/nowo-ui-combobox.ts` | Opt-in async grouped combobox over a text input (same-origin search, text-only listbox) | FR-JS-001 |
@@ -567,6 +569,7 @@ Produced by `pnpm run build` (`vite.config.ts`, one `VITE_ENTRY` per IIFE; `buil
 | `Resources/assets/stimulus-peers/remote_form_dialog_controller.ts` | Optional Stimulus peer driving the same contract | FR-REMOTEDIALOG-004, FR-PEER-001 |
 | `Resources/views/partials/_remote_form_dialog.html.twig` | The `dialog` partial prepared for a remote form (Stimulus or IIFE driver) | FR-REMOTEDIALOG-004 |
 | `Resources/views/layout/fragment.html.twig` | Dialog fragment layout printing only the `body` block | FR-REMOTEDIALOG-004 |
+| `Resources/views/layout/form_fragment.html.twig` | 2.97: a `FormPage` as the body of the remote form dialog | FR-FORMFRAGMENT-001 |
 | `Dialog/RemoteDialogContent.php` | 2.73: one route marked as dialog content (owning page, dialog id, page parameters, `redirect_same_origin`) and its validation; 2.82: `pages` + `ownerPages()` | FR-REMOTEDIALOG-005, FR-REMOTEDIALOG-007 |
 | `Dialog/RemoteDialogContentMap.php` | 2.73: the marked routes (`remote_dialog.direct_get.routes`), the reopen parameter and each dialog's safe list (2.82: on every listed page) | FR-REMOTEDIALOG-005 |
 | `Dialog/RemoteDialogDirectGetListener.php` | 2.73: a top-level GET of a marked route answered `200` HTML becomes a `302` to its owning page (after the controller's access check) | FR-REMOTEDIALOG-005 |
@@ -802,7 +805,7 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Twig views — partials: shell chrome and feedback | 27 |
 | Twig views — partials: filters, tables, pagination, segmented | 26 |
 | Stylesheets (authored) | 4 |
-| TypeScript — kit IIFE sources (`Resources/assets/src/`) | 32 |
+| TypeScript — kit IIFE sources (`Resources/assets/src/`) | 34 |
 | TypeScript — Thinking Orbs (vendored MIT, `Resources/assets/src/orb/`) | 14 |
 | TypeScript — morphicons (optional, `Resources/assets/morphicons/`) | 1 |
 | Stimulus peers (`Resources/assets/stimulus-peers/`) | 27 |
@@ -811,7 +814,7 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Avatar URL policy | 4 |
 | Dates for people | 3 |
 | Error illustration SPI | 2 |
-| Remote form dialog (2.28 / 2.33 / 2.73) | 19 |
+| Remote form dialog (2.28 / 2.33 / 2.73) | 20 |
 | Image input | 8 |
 | Listing ports (framework-free, 2.49) | 7 |
 | Compact header, breadcrumbs, page actions and sidebar layout | 18 |
@@ -823,15 +826,15 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 | Confirm runtimes, one-time secret and console banner (2.65-2.72) | 9 |
 | Tab overflow buttons (2.80) | 3 |
 | Header slot, More tabs and form root errors (2.81-2.85, audit remediation 2026-12-17) | 7 |
-| **Total** | **507** |
+| **Total** | **510** |
 
-Excluded: co-located Vitest `*.test.ts` (121 files at this audit).
+Excluded: co-located Vitest `*.test.ts` (124 files at this audit).
 
 Audit (2027-01-01, 2.96.2 line; previously 2026-12-30 2.96.1, 2026-12-17 v2.87.1, 2026-11-24 2.74.0, 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
 
 ```bash
-git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 507
+git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 510
 git ls-files src | grep -v '\.test\.ts$' | grep -c '\.php$'           # 164
-git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 109
-git ls-files src | grep -c '\.test\.ts$'                              # 121 (excluded)
+git ls-files src | grep -v '\.test\.ts$' | grep -c '\.ts$'            # 111
+git ls-files src | grep -c '\.test\.ts$'                              # 124 (excluded)
 ```

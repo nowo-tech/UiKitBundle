@@ -10,13 +10,14 @@
   the dialog below. The dialog has no role, aria-modal, inert or scroll lock of its own: showModal() provides them.
 #}
 
-{#- Number of filled filter fields of a FormView (hidden fields, _token, page, per_page, sort and dir excluded): a
+{#- Number of filled filter fields of a FormView (hidden fields, _token, page, per_page, sort and dir excluded; 2.97: and a
+    field whose form type sets the attr `data-nowo-ui-filter-uncounted`): a
     checkbox when checked, a multiple value when not empty, any other non-empty value once. Prints the number (callers: `((filter_sheet.active_count(form) ~ "")|trim) + 0`). -#}
 {% macro active_count(form) -%}
     {%- set _count = 0 -%}
     {%- for _child in form.children|default([]) -%}
         {%- set _v = _child.vars -%}
-        {%- if _v.name not in ['_token', 'page', 'per_page', 'sort', 'dir'] and 'hidden' not in _v.block_prefixes -%}
+        {%- if _v.name not in ['_token', 'page', 'per_page', 'sort', 'dir'] and 'hidden' not in _v.block_prefixes and (_v.attr['data-nowo-ui-filter-uncounted'] ?? false) is same as(false) -%}
             {%- if _v.checked is defined -%}
                 {%- set _count = _count + (_v.checked ? 1 : 0) -%}
             {%- elseif _v.value is iterable -%}

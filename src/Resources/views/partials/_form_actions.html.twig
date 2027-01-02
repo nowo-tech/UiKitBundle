@@ -28,6 +28,7 @@
     - order: `cancel_first` | `primary_first` (default: `cancel_first` for a dialog row, else
       theme.form_actions_order, `primary_first`); `primary_first` prints the primary, the extra actions, then Cancel
       (the 2.65 order of the form scaffold)
+    - row_attrs (2.97): extra attributes of the row (`class` is appended), e.g. `data-nowo-ui-dialog-actions`
   Every element carries the `form_actions` slot class and attributes; Cancel is marked `data-nowo-ui-form-cancel`
   (the page contract test kit checks the order with it, PageContractTestCase::formActionsOrderChecked()).
 #}
@@ -53,7 +54,8 @@
     {%- endif -%}
 {% endset %}
 {% set _extra = extra_actions|default('') %}
-<div class="{{ nowo_ui_class('form_actions', bundle) }}" data-nowo-ui-form-actions="{{ _order }}"{{ nowo_ui_attrs('form_actions', bundle) }}>
+{% set _row_attrs = nowo_ui_safe_attrs(row_attrs|default({}), ['data-nowo-ui-form-actions']) %}
+<div class="{{ (nowo_ui_class('form_actions', bundle) ~ ' ' ~ (_row_attrs.class ?? ''))|trim }}" data-nowo-ui-form-actions="{{ _order }}"{{ nowo_ui_attrs('form_actions', bundle) }}{{ nowo_ui_html_attrs(nowo_ui_attrs_without_class(_row_attrs)) }}>
     {% for _part in _order == 'primary_first' ? [_submit, _extra, _cancel] : [_cancel, _extra, _submit] %}
         {% if _part|trim is not empty %}
         {{ _part|raw }}

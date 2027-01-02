@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.97.0](#to-2970)
 - [To 2.96.2](#to-2962)
 - [To 2.96.1](#to-2961)
 - [To 2.96.0](#to-2960)
@@ -204,6 +205,30 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.97.0
+
+From **2.96.x**. Minor, no breaking change. Run `assets:install` (or your deploy's equivalent): the stylesheet and
+`js/nowo-ui-toast.js` changed; load both from the same version. No default changes.
+
+- **You moved the toast stack with your own CSS**: use `theme.toasts.placement` and the `--nowo-ui-toast-*` tokens, then
+  delete your rules for `.nowo-ui-toast-stack` (`position`, `right`, `bottom`, `left`, `width`, `transform`). Rules you
+  keep still win over the default place; with a `placement` or in a dialog the kit's selectors have one attribute more.
+- **You moved it into dialogs with your own script**: set `theme.toasts.in_dialogs: true` and delete the script. Never
+  run both: each would move the stack. Notices of your own markup that waited for the dialog can use
+  `window.nowoUiAfterModals(callback)`.
+- **An override of the `toasts` partial** that extends the kit's gets both options. A copied one has to print
+  `data-nowo-ui-toast-placement` and `data-nowo-ui-toast-in-dialogs` itself.
+- **You copied the peer `filters_collapse_controller.ts`**: take the new version before you use
+  `data-nowo-ui-filter-uncounted`, or the server and the browser count differently.
+- **You copied the peer `toast_stack_controller.ts`**: take the new version before you turn `in_dialogs` on, or each toast
+  starts its time again when the stack moves.
+- **Kits with their own form fragment** may use `@NowoUiKit/layout/form_fragment.html.twig`
+  ([USAGE](USAGE.md#a-small-form-in-the-dialog-297)) and require `"nowo-tech/ui-kit-bundle": "^2.97"`. Its Cancel comes
+  first, the rule of every dialog; if yours followed `theme.form_actions_order`, pass
+  `actions_order: nowo_ui_theme.formActionsOrder()`. Fragments that extend `layout/fragment.html.twig` need no change.
+- **Filters that only sort or show** may leave the number of active filters: add
+  `'attr' => ['data-nowo-ui-filter-uncounted' => true]` to the field in the form type.
 
 ## To 2.96.2
 
