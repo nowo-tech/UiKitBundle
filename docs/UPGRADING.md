@@ -229,6 +229,8 @@ From **2.96.x**. Minor, no breaking change. Run `assets:install` (or your deploy
   `actions_order: nowo_ui_theme.formActionsOrder()`. Fragments that extend `layout/fragment.html.twig` need no change.
 - **Filters that only sort or show** may leave the number of active filters: add
   `'attr' => ['data-nowo-ui-filter-uncounted' => true]` to the field in the form type.
+- **A fixed stack now has `margin-block: 0`** (weight of two classes); move it with the `--nowo-ui-toast-*` tokens, not
+  with margins.
 
 ## To 2.96.2
 

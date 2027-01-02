@@ -2022,8 +2022,9 @@ html.nowo-ui-drawer-open {
 }
 
 /* A fixed stack takes no flow margins from the rules of the content it is printed in (`main > * + * { margin-top }`):
-   they would move it off its edge. It weighs two classes, so it wins over such a rule in the kit's layer; an unlayered
-   host rule still wins over the layered stylesheet. */
+   they would move it off its edge. It weighs two classes, so it wins over such a rule in the kit's layer; a host rule
+   outside the layer, or in a later layer (components, utilities, for example space-y-*), still wins; do not give the
+   stack margins there. */
 .nowo-ui-toast-stack:not([data-nowo-ui-toast-row]) {
   margin-block: 0;
 }

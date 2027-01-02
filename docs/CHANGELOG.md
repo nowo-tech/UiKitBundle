@@ -216,8 +216,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **A toast stack at the top keeps its edge in a content with gaps between its blocks.** A fixed stack takes no flow
   margins any more: `.nowo-ui-toast-stack:not([data-nowo-ui-toast-row])` sets `margin-block: 0` with the weight of two
-  classes, so a rule such as `main > * + * { margin-top: 2rem }` in the kit's layer no longer pushes it down. An unlayered
-  rule of the host still wins over the layered stylesheet; do not give the stack margins there.
+  classes, so a rule such as `main > * + * { margin-top: 2rem }` in the kit's layer no longer pushes it down. A host rule
+  outside the layer, or in a later layer (components, utilities, for example space-y-*), still wins; do not give the
+  stack margins there.
 - **Demo platform: side dialogs and the toast stack keep their place.** The gap between the blocks of the content and of a
   demo section (`nowo-ui-demo-platform.css`) is no longer applied to a `<dialog>` or to the toast stack, which stand on the
   screen: it pushed a side dialog and a stack at the top down by the gap.
