@@ -201,6 +201,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the script, the peer no longer starts the time again on `mouseleave` while the focus is inside the toast, nor on a
   `focusout` to another control of the same toast, as the script does (WCAG 2.2.1). A stack moved into a dialog keeps
   the time each toast had left in both cases. The peer's header now says both may be loaded.
+- **A toast restored by Turbo from its snapshot cache is timed again.** It kept `data-nowo-ui-toast-armed` without the
+  script's listeners, so nothing dismissed it (with the peer, which leaves armed toasts to the script, neither).
+  `js/nowo-ui-toast.js` now arms such copies again on `turbo:render`, once. The peer no longer starts the time of a
+  toast that connects again (a moved stack) while the focus is inside it or the pointer over it.
+- **A toast is dismissed once.** `window.nowoUiDismissToast` on a toast that is already leaving does nothing, so a
+  Stimulus `dismiss` action and the kit's own click on the same button no longer run the leave (and the focus hand-off)
+  twice.
 
 ## [2.97.0] - 2027-01-02
 

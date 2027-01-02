@@ -103,6 +103,40 @@ describe('toast-stack alone and the focus', () => {
     expect(toast()).toBeNull();
   });
 
+  it('starts the time again on a focusout to nowhere', async () => {
+    button('close').focus();
+    expect(vi.getTimerCount()).toBe(0);
+    toast()!.dispatchEvent(new FocusEvent('focusout', { relatedTarget: null }));
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('waits when a toast connects again with the focus inside', async () => {
+    const stack = document.getElementById('stack')!;
+    stack.removeAttribute('data-controller');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(0);
+    button('close').focus();
+    stack.setAttribute('data-controller', 'toast-stack');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(toast()).not.toBeNull();
+    button('outside').focus();
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
+  it('stops watching the armed attribute on disconnect', async () => {
+    const controller = app.getControllerForElementAndIdentifier(document.getElementById('stack')!, 'toast-stack') as unknown as {
+      armedObserver: MutationObserver | null;
+    };
+    const observer = controller.armedObserver!;
+    const disconnect = vi.spyOn(observer, 'disconnect');
+    document.getElementById('stack')!.removeAttribute('data-controller');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(disconnect).toHaveBeenCalled();
+    expect(controller.armedObserver).toBeNull();
+  });
+
   it('dismisses with its own leave when the script is absent', async () => {
     expect(window.nowoUiDismissToast).toBeUndefined();
     button('close').click();

@@ -46,6 +46,73 @@ describe('toast-stack with the kit script', () => {
   });
 
   for (const order of ['script first', 'peer first'] as const) {
+    describe(`${order}, sticky toast`, () => {
+      beforeEach(async () => {
+        toast()!.setAttribute('data-timeout', '0');
+        if (order === 'script first') {
+          await startScript();
+          await startPeer();
+        } else {
+          await startPeer();
+          await startScript();
+        }
+      });
+
+      it('runs no timer and keeps the toast', async () => {
+        expect(vi.getTimerCount()).toBe(0);
+        toast()!.dispatchEvent(new MouseEvent('mouseenter'));
+        toast()!.dispatchEvent(new MouseEvent('mouseleave'));
+        await vi.advanceTimersByTimeAsync(60000);
+        expect(toast()).not.toBeNull();
+      });
+    });
+  }
+
+  it('lets the peer time a toast that a script of the page appended', async () => {
+    await startScript();
+    await startPeer();
+    const late = document.createElement('div');
+    late.id = 'late';
+    late.setAttribute('data-nowo-ui-toast', '');
+    late.setAttribute('data-toast-stack-target', 'toast');
+    late.setAttribute('data-timeout', '4000');
+    const viaWindow = vi.spyOn(window, 'nowoUiDismissToast');
+    await vi.advanceTimersByTimeAsync(1000);
+    document.getElementById('stack')!.appendChild(late);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(late.hasAttribute('data-nowo-ui-toast-armed')).toBe(false);
+    expect(vi.getTimerCount()).toBe(2);
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(viaWindow).toHaveBeenCalledTimes(1);
+    expect(viaWindow).toHaveBeenCalledWith(late);
+    expect(document.getElementById('late')).toBeNull();
+    viaWindow.mockRestore();
+  });
+
+  it('times once a toast restored from the Turbo cache (turbo:render)', async () => {
+    await startScript();
+    await startPeer();
+    const snapshot = document.body.innerHTML;
+    expect(snapshot).toContain('data-nowo-ui-toast-armed');
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(toast()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+
+    document.body.innerHTML = snapshot;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(toast()!.hasAttribute('data-nowo-ui-toast-armed')).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+
+    document.dispatchEvent(new Event('turbo:render'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount()).toBe(1);
+    document.dispatchEvent(new Event('turbo:render'));
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(toast()).toBeNull();
+  });
+
+  for (const order of ['script first', 'peer first'] as const) {
     describe(order, () => {
       beforeEach(async () => {
         if (order === 'script first') {

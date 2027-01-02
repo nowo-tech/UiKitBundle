@@ -16,7 +16,8 @@
  * - a toast the script armed has one timer only, the script's, whatever the load order: a timer started before the
  *   script armed the toast stops when `data-nowo-ui-toast-armed` appears;
  * - without the script, the time does not start again while the focus is inside the toast (pointer leaving, or the
- *   focus moving within it), as in the script (WCAG 2.2.1).
+ *   focus moving within it), as in the script (WCAG 2.2.1); a toast that connects again while focused or under the
+ *   pointer waits until both have left.
  */
 
 import { Controller } from '@hotwired/stimulus';
@@ -42,7 +43,7 @@ export default class extends Controller {
 
   toastTargetConnected(toast: HTMLElement): void {
     this.watchArmed(toast);
-    if (!this.driven(toast)) {
+    if (!this.driven(toast) && !this.held(toast)) {
       const deadline = this.deadlines.get(toast);
       this.schedule(toast, deadline === undefined ? undefined : Math.max(0, deadline - Date.now()));
     }
@@ -81,6 +82,18 @@ export default class extends Controller {
   /** The kit script drives this toast: its timer, its pause and resume. */
   private driven(toast: HTMLElement): boolean {
     return toast.hasAttribute('data-nowo-ui-toast-armed');
+  }
+
+  /** The focus is inside the toast or the pointer over it: its time stays stopped (a moved toast connects again). */
+  private held(toast: HTMLElement): boolean {
+    if (toast.contains(document.activeElement)) {
+      return true;
+    }
+    try {
+      return toast.matches(':hover');
+    } catch {
+      return false;
+    }
   }
 
   private watchArmed(toast: HTMLElement): void {
