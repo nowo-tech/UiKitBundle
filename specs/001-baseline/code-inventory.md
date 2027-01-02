@@ -1,6 +1,6 @@
 # Code inventory — 100% traceability
 
-**Last audited**: 2027-01-02 (2.97.0: 510 files; +3 sources (`nowo-ui-after-modals.ts`, `nowo-ui-toast-place.ts`, `layout/form_fragment.html.twig`); 124 tests; 2027-01-01, 2.96.2: 507/507, no production file added or removed under `src/`; one co-located test added; 2026-12-30, 2.96.1: 507 files; 2.88 to 2.96 folded in; 2026-12-17, 2.87.1: 489 files, +7 sources of 2.81-2.85 mapped in the section Header slot, More tabs and form root errors; 2026-12-01, 2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
+**Last audited**: 2027-01-02 (2.97.2: 510/510, no production file added or removed under `src/`; `_corner_tab.html.twig` and the stylesheets gain the corner tab tokens and the round shape; 2.97.0: 510 files; +3 sources (`nowo-ui-after-modals.ts`, `nowo-ui-toast-place.ts`, `layout/form_fragment.html.twig`); 124 tests; 2027-01-01, 2.96.2: 507/507, no production file added or removed under `src/`; one co-located test added; 2026-12-30, 2.96.1: 507 files; 2.88 to 2.96 folded in; 2026-12-17, 2.87.1: 489 files, +7 sources of 2.81-2.85 mapped in the section Header slot, More tabs and form root errors; 2026-12-01, 2.80.0 line: tab overflow buttons mapped — `nowo-ui-tabs-overflow.ts`, its build output and `partials/_tabs_overflow_button.html.twig`, 482 files; 2026-11-28, 2.79.0: 479/479 re-verified against `git ls-files src`, `View/PaginationRequest.php` (2.77.0) mapped, no other source added in 2.76.0-2.79.0; 2.75.0 line: dates for people mapped, 478 files; 2.74.1, 475/475 re-verified; 2026-11-24, 2.74.0 line: owning page parameters — resolver SPI, mapping check, resolver pass, controller-ran listener mapped, 475 files; 2.73.0 line: remote dialog content opened directly mapped, Coverage summary category counts recounted; v2.72.0: every `src/` file mapped again — 2.65-2.71 confirm runtimes, one-time secret and console banner; 2026-11-22 v2.64.0: 2.56-2.64 components, runtimes, demo platform and lint mapped; 2026-11-17: 2.55 line: shell focus mode; 2.54.0 line: context menus; 2.53.0 line: inset sidebar style, dialog focus return, async combobox; 2.51.0 line: brand appearance, remote dialog, listing ports, side panel, rail, tree, image input, base stylesheet)  
 **Baseline spec**: [`spec.md`](spec.md)  
 **Package**: `nowo-tech/ui-kit-bundle`
 
@@ -321,7 +321,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 | `Resources/views/partials/_tabs.html.twig` | Link-based tabs (2.16 icons and tab style; 2.80 `overflow: 'scroll_buttons'`) | FR-TABS-001, FR-TABS-002, FR-PARTIAL-001 |
 | `Resources/views/partials/_locale_tabs.html.twig` | 2.5: per-locale panels behind a WAI-ARIA tab list | FR-LOCALE-001 |
 | `Resources/views/partials/_edge_tab.html.twig` | 1.17: fixed page-edge tab (2.13.2 eight slots, 2.12.1 `attr`) | FR-EDGETAB-001 |
-| `Resources/views/partials/_corner_tab.html.twig` | 1.17: card corner tab | FR-CORNERTAB-001 |
+| `Resources/views/partials/_corner_tab.html.twig` | 1.17: card corner tab; 2.97.2: `shape: 'round'` | FR-CORNERTAB-001, FR-CORNERTAB-002 |
 | `Resources/views/partials/_disclosure_icon.html.twig` | 1.17: disclosure chevron | FR-DISCLOSURE-001 |
 | `Resources/views/partials/_tour.html.twig` | 2.13: guided tour root + "Tour this page" tab | FR-TOUR-001 |
 
@@ -392,7 +392,7 @@ edited by hand. `find src -type f` finds no file beyond `git ls-files src` (no u
 
 | Source file | Spec section | Requirement IDs |
 | --- | --- | --- |
-| `Resources/public/css/nowo-ui.unlayered.css` | Semantic `nowo-ui-*` styles and tokens, unlayered source (1.x cascade); 2.74.1: "More filters" rows stack and fill, shared filter control height token, explicit toolbar `flex-direction: row` | FR-CSS-001, FR-THEME-001 |
+| `Resources/public/css/nowo-ui.unlayered.css` | Semantic `nowo-ui-*` styles and tokens, unlayered source (1.x cascade); 2.74.1: "More filters" rows stack and fill, shared filter control height token, explicit toolbar `flex-direction: row`; 2.97.2: corner tab tokens and round corner button | FR-CSS-001, FR-THEME-001, FR-CORNERTAB-002 |
 | `Resources/public/css/nowo-ui-tom-select.css` | 2.2: Tom Select chips painted from the primary token | FR-CSS-003 |
 | `Resources/public/css/nowo-ui-multi-select.css` | 2.14: standalone `multi-select` skin | FR-MULTISELECT-001 |
 | `Resources/assets/styles/_thin-scrollbars.scss` | 1.17: thin scrollbars Sass mixin for host selectors | FR-SCROLLBAR-001 |
@@ -830,7 +830,7 @@ Built outputs of the six runtimes above (committed, never hand-edited; same rule
 
 Excluded: co-located Vitest `*.test.ts` (124 files at this audit).
 
-Audit (2027-01-02, 2.97.0 line; previously 2027-01-01 2.96.2, 2026-12-30 2.96.1, 2026-12-17 v2.87.1, 2026-11-24 2.74.0, 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
+Audit (2027-01-02, 2.97.2 line: counts unchanged; previously 2027-01-02 2.97.0, 2027-01-01 2.96.2, 2026-12-30 2.96.1, 2026-12-17 v2.87.1, 2026-11-24 2.74.0, 2.73.0, v2.72.0, 2026-11-22 v2.64.0):
 
 ```bash
 git ls-files src | grep -v '\.test\.ts$' | wc -l                      # 510

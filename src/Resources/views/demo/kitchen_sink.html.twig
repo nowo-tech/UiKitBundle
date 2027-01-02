@@ -302,6 +302,17 @@
                 <p class="{{ ui.muted() }}">Thin scrollbars: <code>data-nowo-ui-thin-scrollbars</code> on &lt;html&gt; (this demo) or <code>.nowo-ui-thin-scroll</code> on any scroller.</p>
             </div>
 
+            {# 2.97.2: round corner button on the card's inline-end edge (`shape: 'round'`), left to right and right to left. #}
+            <div class="nowo-ui-card nowo-ui-corner-host" id="corner-tab-round">
+                {% include '@NowoUiKitBundle/partials/_corner_tab.html.twig' with {label: 'Card settings (round)', icon: 'config', shape: 'round'} only %}
+                <p class="{{ ui.muted() }}">Round corner button: <code>shape: 'round'</code> on the partial, or <code>data-nowo-ui-corner-tabs="round"</code> on any ancestor for every corner tab inside it.</p>
+            </div>
+
+            <div class="nowo-ui-card nowo-ui-corner-host" dir="rtl" id="corner-tab-round-rtl">
+                {% include '@NowoUiKitBundle/partials/_corner_tab.html.twig' with {label: 'Card settings (round, right to left)', icon: 'config', shape: 'round'} only %}
+                <p class="{{ ui.muted() }}">Right to left the round button sits on the left edge.</p>
+            </div>
+
             {% include '@NowoUiKitBundle/partials/_edge_tab.html.twig' with {href: 'https://github.com/nowo-tech/UiKitBundle/blob/main/docs/USAGE.md'} only %}
         </section>
 

@@ -34,12 +34,13 @@ describe.each(['nowo-ui.unlayered.css', 'nowo-ui.css'])('filter fold toggle insi
   it('sits in the inline-end corner of the card, mirrored right to left', () => {
     const toggle = rule(css, ':where(.nowo-ui-filters-collapse__toggle).nowo-ui-corner-tab');
     expect(toggle).toContain('inset: auto');
-    expect(toggle).toContain('inset-block-start: 0');
-    expect(toggle).toContain('inset-inline-end: 0');
+    // 2.97.2: offset tokens, default 0 (the 2.96.2 corner)
+    expect(toggle).toContain('inset-block-start: var(--nowo-ui-corner-tab-offset-block, 0)');
+    expect(toggle).toContain('inset-inline-end: var(--nowo-ui-corner-tab-offset-inline, 0)');
     expect(toggle).toContain('border-inline-end: 0');
     expect(toggle).toContain('border-start-end-radius:');
     // the other corner tabs keep their physical corner
-    expect(rule(css, '.nowo-ui-corner-tab')).toContain('right: 0');
+    expect(rule(css, '.nowo-ui-corner-tab')).toContain('right: var(--nowo-ui-corner-tab-offset-inline, 0)');
   });
 
   it('opens a row as tall as the tab above the fields when the tab holds a text label', () => {

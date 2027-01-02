@@ -8,11 +8,14 @@
     - icon: name for components/_icon.html.twig
     - href: render an <a> instead of a <button type="button">
     - under (default false): stack the tab under the host's content (`isolation: isolate` on the host)
+    - shape (2.97.2): '' (default: the tab in the corner) | 'round' (`.nowo-ui-corner-tab--round`: a round button on
+      the host's inline-end edge, a little below the top corner; `data-nowo-ui-corner-tabs="round"` on an ancestor
+      does the same for every corner tab inside it)
     - class: extra classes
     - attr: extra attributes (hash; e.g. {'data-action': 'drawer#open', 'aria-expanded': 'false'})
 #}
 {% set _tag = href|default('') ? 'a' : 'button' %}
-<{{ _tag }} class="nowo-ui-corner-tab{{ under|default(false) ? ' nowo-ui-corner-tab--under' : '' }}{{ class|default('') ? ' ' ~ class : '' }}{{ (attr.class ?? false) ? ' ' ~ attr.class }}"
+<{{ _tag }} class="nowo-ui-corner-tab{{ under|default(false) ? ' nowo-ui-corner-tab--under' : '' }}{{ shape|default('') == 'round' ? ' nowo-ui-corner-tab--round' : '' }}{{ class|default('') ? ' ' ~ class : '' }}{{ (attr.class ?? false) ? ' ' ~ attr.class }}"
     {%- if _tag == 'a' %} href="{{ href }}"{% else %} type="button"{% endif %} aria-label="{{ label }}" title="{{ label }}"
     {%- for _name, _value in attr|default({})|filter((v, k) => k != 'class') %} {{ _name|e('html_attr') }}="{{ _value }}"{% endfor %}>
     {%- if icon|default('') -%}
