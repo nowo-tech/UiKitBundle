@@ -34,6 +34,16 @@ describe('nowo-ui-toast', () => {
     expect(document.querySelector('[data-nowo-ui-toast]')).toBeNull();
   });
 
+  it('dismisses a leaving toast only once (2.97.1)', () => {
+    const toast = document.querySelector<HTMLElement>('[data-nowo-ui-toast]')!;
+    mod.dismissToast(toast);
+    const pending = vi.getTimerCount();
+    mod.dismissToast(toast);
+    expect(vi.getTimerCount()).toBe(pending);
+    vi.advanceTimersByTime(200);
+    expect(document.querySelector('[data-nowo-ui-toast]')).toBeNull();
+  });
+
   it('dismissToast ignores null and exposes window helper', () => {
     mod.dismissToast(null);
     expect(window.nowoUiDismissToast).toBe(mod.dismissToast);

@@ -3,6 +3,7 @@
 ## Table of contents
 
 - [To 2.97.2](#to-2972)
+- [To 2.97.1](#to-2971)
 - [To 2.97.0](#to-2970)
 - [To 2.96.2](#to-2962)
 - [To 2.96.1](#to-2961)
@@ -209,7 +210,7 @@
 
 ## To 2.97.2
 
-From **2.97.x**. Patch, no breaking change and no default change. Run `assets:install` (or your deploy's equivalent):
+From **2.97.1**. Patch, no breaking change and no default change. Run `assets:install` (or your deploy's equivalent):
 the stylesheet changed. The `_corner_tab` partial gains the option `shape`.
 
 - **Nothing to do** if you keep the kit's corner tab: with no token set it renders as in 2.97.0.
@@ -226,6 +227,18 @@ the stylesheet changed. The `_corner_tab` partial gains the option `shape`.
   and no `overflow: hidden` on a container between the card and the page.
 - **Kit cards that hold a round button** no longer clip their content (`overflow: visible`); a card whose header or
   footer has its own background shows its square corners there. Give those a radius, or keep the square tab.
+
+## To 2.97.1
+
+From **2.97.0**. Patch, no change in the public PHP or Twig API. Update the package, then run `assets:install` (or
+your deploy's equivalent): `js/nowo-ui-toast.js` changed. If you re-export the peer `toast_stack_controller.ts` in your
+own build (AssetMapper importmap, Vite, Webpack Encore), rebuild your JavaScript too; if you copied it, take the new
+version.
+
+- **You load the peer and `js/nowo-ui-toast.js` together** (needed for `theme.toasts.in_dialogs`): keep both. The script
+  now owns the timers of its toasts and the peer keeps none, so a toast leaves once, and never while the focus is
+  inside it.
+- **Turbo hosts**: a toast restored from the snapshot cache is timed again on `turbo:render`; nothing to do.
 
 ## To 2.97.0
 

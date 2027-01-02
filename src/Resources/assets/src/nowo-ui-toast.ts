@@ -21,6 +21,11 @@
  *   toast shown just after the stack moved;
  * - a stack that a script of the page fills with `appendChild()` fits the screen too; those toasts are not timed here;
  * - a second copy of this script binds nothing.
+ *
+ * 2.97.1:
+ * - a toast restored by Turbo from its snapshot cache keeps `data-nowo-ui-toast-armed` but none of its listeners; it
+ *   is armed again on `turbo:render`, so it is timed again (once);
+ * - a toast that is already leaving is not dismissed a second time (a Stimulus action and the kit's click both on it).
  */
 
 import { bindAfterModals, enqueue, mustQueue } from './nowo-ui-after-modals';
@@ -113,7 +118,7 @@ function keepFocus(stack: Element, from: HTMLElement | undefined, keyboard: bool
  * @param el - Toast root (`[data-nowo-ui-toast]`) or `null` to no-op.
  */
 export function dismissToast(el: HTMLElement | null): void {
-  if (!el) {
+  if (!el || el.classList.contains('is-leaving')) {
     return;
   }
   clearTimer(el);
@@ -233,6 +238,15 @@ function onDialogs(stack: HTMLElement | null): void {
   }
 }
 
+/** Turbo rendered a page, maybe its snapshot from the cache: copies of armed toasts, without listeners, are armed again. */
+function onTurboRender(): void {
+  document.querySelectorAll<HTMLElement>('[data-nowo-ui-toast-armed]:not(.is-leaving)').forEach((toast) => {
+    if (!armed.has(toast)) {
+      arm(toast);
+    }
+  });
+}
+
 /** Writes a toast in the stack, unless it was dismissed while it waited. */
 function put(toast: HTMLElement | null): void {
   const stack = clientStack();
@@ -349,6 +363,7 @@ function bindPage(): void {
   (window as unknown as Record<symbol, unknown>)[REBIND] = bindNowoUiToast;
   document.addEventListener('click', onDocumentClick);
   document.addEventListener('focusin', onDocumentFocusIn);
+  document.addEventListener('turbo:render', onTurboRender);
   window.nowoUiDismissToast = dismissToast;
   window.nowoUiToast = showToast;
   onModals(onDialogs);

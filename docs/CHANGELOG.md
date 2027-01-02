@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## Table of contents
 
 - [[Unreleased]](#unreleased)
+- [[2.97.1] - 2027-01-02](#2971---2027-01-02)
 - [[2.97.0] - 2027-01-02](#2970---2027-01-02)
 - [[2.96.2] - 2027-01-02](#2962---2027-01-02)
 - [[2.96.1] - 2027-01-01](#2961---2027-01-01)
@@ -206,6 +207,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Kitchen sink: a round corner button, left to right and right to left. Playwright `corner-tab-round` (make
   `test-e2e-corner-tab`, Chromium): the 2.97.0 rendering of the default tab, the round button on the edge at 320 and
   1440 px in both directions, focus ring, forced colours, tokens and a host override.
+
+## [2.97.1] - 2027-01-02
+
+### Fixed
+
+- **Toasts with the Stimulus peer `toast-stack` and `js/nowo-ui-toast.js` on one page** (hosts with
+  `theme.toasts.in_dialogs`, which needs the script) ran two auto-dismiss timers on each toast, and a toast with the
+  keyboard focus inside it left as soon as the pointer left it: the peer started its time again without looking at the
+  focus. The peer now keeps no timer for a toast the script armed (`data-nowo-ui-toast-armed`): the script owns its
+  time, pause and resume, and the peer's `dismiss` action still goes through `window.nowoUiDismissToast`. Whatever the
+  load order: a timer the peer started before the script armed the toast stops when the attribute appears. Without
+  the script, the peer no longer starts the time again on `mouseleave` while the focus is inside the toast, nor on a
+  `focusout` to another control of the same toast, as the script does (WCAG 2.2.1). A stack moved into a dialog keeps
+  the time each toast had left in both cases. The peer's header now says both may be loaded.
+- **A toast restored by Turbo from its snapshot cache is timed again.** It kept `data-nowo-ui-toast-armed` without the
+  script's listeners, so nothing dismissed it (with the peer, which leaves armed toasts to the script, neither).
+  `js/nowo-ui-toast.js` now arms such copies again on `turbo:render`, once. The peer no longer starts the time of a
+  toast that connects again (a moved stack) while the focus is inside it or the pointer over it.
+- **A toast is dismissed once.** `window.nowoUiDismissToast` on a toast that is already leaving does nothing, so a
+  Stimulus `dismiss` action and the kit's own click on the same button no longer run the leave (and the focus hand-off)
+  twice.
 
 ## [2.97.0] - 2027-01-02
 
@@ -4404,7 +4426,7 @@ Supersedes 1.17.3: same runtime code and CSS, release gate hardened so the tagge
 - **Twig namespace** `NowoUiKitBundle` with application override path support (REQ-TWIG-001/002).
 - Kitchen sink demo template and minimal Symfony 8 demo under `demo/symfony8`.
 
-[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.97.0...HEAD
+[Unreleased]: https://github.com/nowo-tech/UiKitBundle/compare/v2.97.1...HEAD
 [1.10.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.4...v1.10.0
 [1.8.4]: https://github.com/nowo-tech/UiKitBundle/compare/v1.8.3...v1.8.4
 [1.4.0]: https://github.com/nowo-tech/UiKitBundle/compare/v1.3.0...v1.4.0
