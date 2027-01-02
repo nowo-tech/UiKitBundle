@@ -217,8 +217,7 @@ version.
 - **You load the peer and `js/nowo-ui-toast.js` together** (needed for `theme.toasts.in_dialogs`): keep both. The script
   now owns the timers of its toasts and the peer keeps none, so a toast leaves once, and never while the focus is
   inside it.
-- **Turbo hosts**: a toast restored from the snapshot cache is timed again on `turbo:render`; drop any script of yours
-  that re-armed those toasts.
+- **Turbo hosts**: a toast restored from the snapshot cache is timed again on `turbo:render`; nothing to do.
 
 ## To 2.97.0
 
