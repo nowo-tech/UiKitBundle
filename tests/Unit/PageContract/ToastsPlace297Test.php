@@ -118,6 +118,13 @@ final class ToastsPlace297Test extends TestCase
         self::assertSame(0, preg_match('/:root[^{]*\{[^}]*--nowo-ui-toast-/', $css), 'no :root value: a host value wins whatever the load order');
     }
 
+    #[DataProvider('stylesheets')]
+    public function testAFixedStackTakesNoFlowMargins(string $file): void
+    {
+        $css = (string) file_get_contents(PageContractTwig::root().'/src/Resources/public/css/'.$file);
+        self::assertStringContainsString(".nowo-ui-toast-stack:not([data-nowo-ui-toast-row]) {\n  margin-block: 0;\n}", $css);
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

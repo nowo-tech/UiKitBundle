@@ -324,7 +324,9 @@
   margin-bottom: 0;
 }
 
-.nowo-ui-demo-platform__content > * + * {
+/* Not on what leaves the flow (2.97): a dialog and the toast stack are printed in the content but stand on the screen, where
+   the gap would push a side dialog or a stack at the top down. :where() keeps the weight of the rule. */
+.nowo-ui-demo-platform__content > * + :where(:not(dialog, .nowo-ui-toast-stack)) {
   margin-top: var(--nowo-ui-demo-gap);
 }
 
@@ -410,7 +412,8 @@
   margin-bottom: 0;
 }
 
-.nowo-ui-demo-section__body > * + * {
+/* Not on a dialog or the toast stack either (2.97, see the content gap above). */
+.nowo-ui-demo-section__body > * + :where(:not(dialog, .nowo-ui-toast-stack)) {
   margin-top: var(--nowo-ui-space-3);
 }
 

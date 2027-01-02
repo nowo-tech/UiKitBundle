@@ -50,6 +50,21 @@ for (const width of WIDTHS) {
       });
     }
 
+    test('a host gap between the blocks of the content leaves a stack at the top on its edge', async ({ page }) => {
+      await open(page, width, '?placement=top-end');
+      // A host rule in the kit's layer, weighing one class, as a content grammar does (`main > * + * { margin-top }`).
+      await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('@layer nowo-ui { .nowo-ui-content > * + * { margin-top: 2rem; } }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      });
+      // The rule is live: the block after the stack takes it.
+      expect(await stack(page).evaluate((el) => getComputedStyle(el.nextElementSibling!).marginTop)).toBe('32px');
+      await page.getByTestId('toast-page').click();
+      await expect(toast(page, 'Draft saved.')).toBeVisible();
+      expect((await stack(page).boundingBox())!.y).toBeCloseTo(16, 0);
+    });
+
     test('any token value keeps the stack on the screen', async ({ page }) => {
       await open(page, width, '?placement=top-center');
       for (const [inline, block, wide, clear] of [['0px', '0px', '100vw', '0px'], ['3rem', '2rem', '60rem', '4rem'], ['90vw', '10rem', '22rem', '90vh']]) {

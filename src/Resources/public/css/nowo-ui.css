@@ -2021,6 +2021,13 @@ html.nowo-ui-drawer-open {
   bottom: auto;
 }
 
+/* A fixed stack takes no flow margins from the rules of the content it is printed in (`main > * + * { margin-top }`):
+   they would move it off its edge. It weighs two classes, so it wins over such a rule in the kit's layer; an unlayered
+   host rule still wins over the layered stylesheet. */
+.nowo-ui-toast-stack:not([data-nowo-ui-toast-row]) {
+  margin-block: 0;
+}
+
 /* Taller than its room (set by js/nowo-ui-toast.js, which measures against this height): it stops --nowo-ui-toast-clear-end
    before the opposite edge and scrolls. No specificity: a max-height of the host wins, and is measured too. */
 :where(.nowo-ui-toast-stack[data-nowo-ui-toast-scroll]) {

@@ -212,6 +212,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   `js/nowo-ui-toast.js` more than once binds it once.
 - `data-nowo-ui-filter-uncounted` in the `attr` of a filter's form field leaves it out of the number of active filters.
 
+### Fixed
+
+- **A toast stack at the top keeps its edge in a content with gaps between its blocks.** A fixed stack takes no flow
+  margins any more: `.nowo-ui-toast-stack:not([data-nowo-ui-toast-row])` sets `margin-block: 0` with the weight of two
+  classes, so a rule such as `main > * + * { margin-top: 2rem }` in the kit's layer no longer pushes it down. An unlayered
+  rule of the host still wins over the layered stylesheet; do not give the stack margins there.
+- **Demo platform: side dialogs and the toast stack keep their place.** The gap between the blocks of the content and of a
+  demo section (`nowo-ui-demo-platform.css`) is no longer applied to a `<dialog>` or to the toast stack, which stand on the
+  screen: it pushed a side dialog and a stack at the top down by the gap.
+
 ## [2.96.2] - 2027-01-02
 
 ### Fixed
