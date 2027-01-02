@@ -6514,7 +6514,9 @@ button.nowo-ui-kebab__item.is-current {
  * ============================================================================================= */
 
 /* --- Card corner tab (partials/_corner_tab.html.twig; table mode toggle, filter fold) ---
- * Stuck to the top-right corner of the nearest positioned ancestor: `.nowo-ui-corner-host` (or a kit card). */
+ * Stuck to the top-right corner of the nearest positioned ancestor: `.nowo-ui-corner-host` (or a kit card).
+ * 2.97.2: offset, radius, colours and shadow read --nowo-ui-corner-tab-* tokens whose fallbacks are the 2.97.0 values
+ * (same rendering when no token is set). */
 .nowo-ui-corner-host,
 .nowo-ui-card:has(.nowo-ui-corner-tab) {
   position: relative;
@@ -6522,8 +6524,8 @@ button.nowo-ui-kebab__item.is-current {
 
 .nowo-ui-corner-tab {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: var(--nowo-ui-corner-tab-offset-block, 0);
+  right: var(--nowo-ui-corner-tab-offset-inline, 0);
   z-index: 1;
   display: inline-flex;
   align-items: center;
@@ -6536,12 +6538,13 @@ button.nowo-ui-kebab__item.is-current {
   min-height: 24px;
   margin: 0;
   padding: 0;
-  border: var(--nowo-ui-border-width, 1px) solid color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border));
+  border: var(--nowo-ui-border-width, 1px) solid var(--nowo-ui-corner-tab-border, color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border)));
   border-top: 0;
   border-right: 0;
-  border-radius: 0 var(--nowo-ui-card-radius, var(--nowo-ui-radius)) 0 var(--nowo-ui-radius);
-  background: color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 10%, var(--nowo-ui-surface));
-  color: var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary));
+  border-radius: 0 var(--nowo-ui-corner-tab-corner-radius, var(--nowo-ui-card-radius, var(--nowo-ui-radius))) 0 var(--nowo-ui-corner-tab-radius, var(--nowo-ui-radius));
+  background: var(--nowo-ui-corner-tab-bg, color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 10%, var(--nowo-ui-surface)));
+  color: var(--nowo-ui-corner-tab-color, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)));
+  box-shadow: var(--nowo-ui-corner-tab-shadow, none);
   font-size: var(--nowo-ui-corner-tab-icon, 0.875rem);
   line-height: 1;
   text-decoration: none;
@@ -6549,8 +6552,9 @@ button.nowo-ui-kebab__item.is-current {
 }
 
 .nowo-ui-corner-tab:hover {
-  background: color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 18%, var(--nowo-ui-surface));
-  color: var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary));
+  background: var(--nowo-ui-corner-tab-hover-bg, color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 18%, var(--nowo-ui-surface)));
+  color: var(--nowo-ui-corner-tab-hover-color, var(--nowo-ui-corner-tab-color, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary))));
+  box-shadow: var(--nowo-ui-corner-tab-hover-shadow, var(--nowo-ui-corner-tab-shadow, none));
 }
 
 .nowo-ui-corner-tab:focus-visible {
@@ -6888,20 +6892,81 @@ form:has(> .nowo-ui-filters-collapse) {
  * rule on `.nowo-ui-corner-tab` loaded after the kit still wins over it. */
 :where(.nowo-ui-filters-collapse__toggle).nowo-ui-corner-tab {
   inset: auto;
-  inset-block-start: 0;
-  inset-inline-end: 0;
+  inset-block-start: var(--nowo-ui-corner-tab-offset-block, 0);
+  inset-inline-end: var(--nowo-ui-corner-tab-offset-inline, 0);
   inline-size: auto;
   min-inline-size: max(24px, var(--nowo-ui-corner-tab-width, 1.5rem));
   max-inline-size: 100%;
   overflow: hidden;
   /* the borders of the corner tab, mirrored right to left (the physical right / top ones of the corner tab reset) */
-  border-inline-start: var(--nowo-ui-border-width, 1px) solid color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border));
-  border-block-end: var(--nowo-ui-border-width, 1px) solid color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border));
+  border-inline-start: var(--nowo-ui-border-width, 1px) solid var(--nowo-ui-corner-tab-border, color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border)));
+  border-block-end: var(--nowo-ui-border-width, 1px) solid var(--nowo-ui-corner-tab-border, color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 35%, var(--nowo-ui-border)));
   border-block-start: 0;
   border-inline-end: 0;
   border-radius: 0;
-  border-start-end-radius: var(--nowo-ui-card-radius, var(--nowo-ui-radius));
-  border-end-start-radius: var(--nowo-ui-radius);
+  border-start-end-radius: var(--nowo-ui-corner-tab-corner-radius, var(--nowo-ui-card-radius, var(--nowo-ui-radius)));
+  border-end-start-radius: var(--nowo-ui-corner-tab-radius, var(--nowo-ui-radius));
+}
+
+/* 2.97.2 (Beacon board card 148a4383): round corner button. `.nowo-ui-corner-tab--round` on one tab (partial
+ * `_corner_tab` option `shape: 'round'`), or `data-nowo-ui-corner-tabs="round"` on any ancestor (the <html>, a page,
+ * a card) for every corner tab inside it, the table mode toggle and the filter fold included. A circle on the host's
+ * inline-end edge (the left one right to left), a little below the top corner: half inside the card, half in the
+ * page gutter, so it covers neither the content nor what sits above the card. Keep a gutter at least as wide as
+ * --nowo-ui-corner-tab-round-outset beside the card. Every rule weighs as `.nowo-ui-corner-tab` alone (:is() of
+ * one class, :where() for the ancestor) and comes after the corner-tab and fold-tab rules: it wins over them inside
+ * the layer, and a host rule on `.nowo-ui-corner-tab` loaded after the kit still wins over it. */
+:is(.nowo-ui-corner-tab--round, .nowo-ui-corner-tab:where([data-nowo-ui-corner-tabs='round'] *)) {
+  inset: auto;
+  inset-block-start: var(--nowo-ui-corner-tab-round-offset, 0.75rem);
+  inset-inline-end: calc(-1 * var(--nowo-ui-corner-tab-round-outset, max(24px, var(--nowo-ui-corner-tab-round-size, 1.75rem)) / 2));
+  z-index: 1;
+  /* at least 24x24 CSS px (WCAG 2.2 SC 2.5.8), whatever the size token */
+  inline-size: max(24px, var(--nowo-ui-corner-tab-round-size, 1.75rem));
+  block-size: max(24px, var(--nowo-ui-corner-tab-round-size, 1.75rem));
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  max-inline-size: none;
+  overflow: hidden;
+  border: var(--nowo-ui-border-width, 1px) solid var(--nowo-ui-corner-tab-border, var(--nowo-ui-border));
+  border-radius: 50%;
+  background: var(--nowo-ui-corner-tab-bg, var(--nowo-ui-surface));
+  color: var(--nowo-ui-corner-tab-color, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)));
+  box-shadow: var(--nowo-ui-corner-tab-shadow, 0 1px 3px rgb(0 0 0 / 12%));
+}
+
+:is(.nowo-ui-corner-tab--round, .nowo-ui-corner-tab:where([data-nowo-ui-corner-tabs='round'] *)):is(:hover, :focus-visible) {
+  background: var(--nowo-ui-corner-tab-hover-bg, color-mix(in srgb, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary)) 10%, var(--nowo-ui-surface)));
+  color: var(--nowo-ui-corner-tab-hover-color, var(--nowo-ui-corner-tab-color, var(--nowo-ui-corner-tab-accent, var(--nowo-ui-primary))));
+  box-shadow: var(--nowo-ui-corner-tab-hover-shadow, 0 2px 6px rgb(0 0 0 / 16%));
+}
+
+/* Touch screens: a larger circle, and only 0.75rem out of the card so it stays inside a 1rem page gutter. */
+@media (pointer: coarse) {
+  :is(.nowo-ui-corner-tab--round, .nowo-ui-corner-tab:where([data-nowo-ui-corner-tabs='round'] *)) {
+    inset-inline-end: calc(-1 * var(--nowo-ui-corner-tab-round-outset, 0.75rem));
+    inline-size: max(24px, var(--nowo-ui-corner-tab-round-size-touch, max(2rem, var(--nowo-ui-corner-tab-round-size, 1.75rem))));
+    block-size: max(24px, var(--nowo-ui-corner-tab-round-size-touch, max(2rem, var(--nowo-ui-corner-tab-round-size, 1.75rem))));
+  }
+}
+
+/* Forced colours drop the shadow and the author colours: a system-coloured ring and focus outline keep it visible. */
+@media (forced-colors: active) {
+  :is(.nowo-ui-corner-tab--round, .nowo-ui-corner-tab:where([data-nowo-ui-corner-tabs='round'] *)) {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  :is(.nowo-ui-corner-tab--round, .nowo-ui-corner-tab:where([data-nowo-ui-corner-tabs='round'] *)):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* The card would clip the half outside it: a card with a round corner button does not clip its content (its header
+ * and footer backgrounds are no longer cut to the card's radius). */
+.nowo-ui-card:where(:has(.nowo-ui-corner-tab--round), [data-nowo-ui-corner-tabs='round']:has(.nowo-ui-corner-tab), [data-nowo-ui-corner-tabs='round'] *:has(.nowo-ui-corner-tab)) {
+  overflow: visible;
 }
 
 .nowo-ui-filters-collapse__icon:has(> .nowo-ui-icon--text) {

@@ -190,6 +190,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Corner tab tokens** (Beacon board card 148a4383): `.nowo-ui-corner-tab` reads `--nowo-ui-corner-tab-offset-block`,
+  `-offset-inline`, `-corner-radius`, `-radius`, `-border`, `-bg`, `-color`, `-hover-bg`, `-hover-color`, `-shadow` and
+  `-hover-shadow` (the fold tab of a filter card too, mirrored right to left). Their defaults are the 2.97.0 values:
+  a page that sets none renders as before (computed styles checked against the 2.97.0 stylesheet, both directions).
+- **Round corner button**: `.nowo-ui-corner-tab--round` (`_corner_tab` option `shape: 'round'`), or
+  `data-nowo-ui-corner-tabs="round"` on any ancestor for every corner tab inside it (table mode toggle and filter fold
+  included). A circle on the host's inline-end edge (the left edge right to left), a little below the top corner, half
+  outside the card; at least 24×24 CSS px, larger on touch screens (`pointer: coarse`), the kit's focus ring and a
+  system-coloured border in forced colours. Tokens `--nowo-ui-corner-tab-round-size`, `-round-size-touch`,
+  `-round-offset`, `-round-outset`. A kit card that holds one no longer clips its content. The rules are in the
+  `nowo-ui` layer, without `!important`, and weigh as `.nowo-ui-corner-tab` alone: a host rule on that class wins.
+- Kitchen sink: a round corner button, left to right and right to left. Playwright `corner-tab-round` (make
+  `test-e2e-corner-tab`, Chromium): the 2.97.0 rendering of the default tab, the round button on the edge at 320 and
+  1440 px in both directions, focus ring, forced colours, tokens and a host override.
+
 ## [2.97.0] - 2027-01-02
 
 ### Added

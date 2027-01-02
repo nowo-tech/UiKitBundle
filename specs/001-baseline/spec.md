@@ -366,6 +366,7 @@ fonts painted above the fold.
 - **FR-LOCALE-001** (2.5): `_locale_tabs` per-locale panels behind a WAI-ARIA tab list; `LocaleNames` (`nowo_ui_locale_name()` / `nowo_ui_locale_dir()`, ext-intl or the code).
 - **FR-FILTERCOLLAPSE-001** (1.17): `_filters_collapse` + `filters-collapse` peer. See 005 FR-002.
 - **FR-CORNERTAB-001** (1.17): `_corner_tab` card corner tab. See 005 FR-003.
+- **FR-CORNERTAB-002** (2.97.2): corner tab tokens (offset, radius, colours, shadow; defaults = the 2.97.0 values) and the round corner button (`.nowo-ui-corner-tab--round`, `shape: 'round'`, `data-nowo-ui-corner-tabs="round"` ancestor) on the host's inline-end edge, at least 24×24 CSS px, focus ring, forced colours; in the `nowo-ui` layer, one-class weight, no `!important`.
 - **FR-DISCLOSURE-001** (1.17): `_disclosure_icon` + `disclosure-icon` peer. See 005 FR-004.
 - **FR-SCROLLBAR-001** (1.17): thin scrollbars CSS + SCSS mixin `assets/styles/_thin-scrollbars.scss`. See 005 FR-005.
 - **FR-EDGETAB-001** (1.17): `_edge_tab` page-edge tab (2.13.2 eight slots, 2.12.1 `attr`) + `nowo_ui_route_link()` from `route_links` (`RouteLinkExtension`). See 005 FR-006.

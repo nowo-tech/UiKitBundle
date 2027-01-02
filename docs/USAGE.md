@@ -1356,7 +1356,27 @@ of the nearest positioned ancestor — add `.nowo-ui-corner-host` to the card (`
 for every corner control (table mode toggle, filter fold, host tabs): tokens `--nowo-ui-corner-tab-width`
 (1.5rem), `--nowo-ui-corner-tab-height` (1.5rem; at least 24px), `--nowo-ui-corner-tab-icon` (0.875rem), accent
 `--nowo-ui-corner-tab-accent` (default `--nowo-ui-primary`). `.nowo-ui-corner-tab--under` stacks it under the host's
-content (z-index -1; the host gets `isolation: isolate`).
+content (z-index -1; the host gets `isolation: isolate`). 2.97.2: offset, radius, colours and shadow have tokens too
+([THEMING](THEMING.md#corner-tabs-edge-tabs-scrollbars-117)); unset, the tab looks as in 2.97.0.
+
+**Round corner button (2.97.2).** `shape: 'round'` (class `.nowo-ui-corner-tab--round`) draws a circle on the host's
+inline-end edge (the right edge, the left one right to left), `--nowo-ui-corner-tab-round-offset` (0.75rem) below the
+top corner, half inside the card and half in the page gutter, so it covers neither the card's content nor what sits
+above it. It is `--nowo-ui-corner-tab-round-size` wide (1.75rem, never under 24px; `max(2rem, …)` on touch screens),
+has a shadow, the kit's focus ring and a system-coloured border in forced colours. For the corner tabs the kit renders
+itself (table mode toggle, filter fold), put `data-nowo-ui-corner-tabs="round"` on any ancestor: the `<html>`, a page
+wrapper or one card. A kit card holding a round button stops clipping its content (`overflow: visible`) so the half
+outside stays visible; a host container that clips (`overflow: hidden`) or has no gutter as wide as
+`--nowo-ui-corner-tab-round-outset` beside the card cuts it. With `under: true` the round button stays above the
+host's content (it sits on the edge, not over the fields).
+
+```twig
+{# one tab #}
+{% include '@NowoUiKitBundle/partials/_corner_tab.html.twig' with {label: 'Card settings', icon: 'config', shape: 'round'} only %}
+
+{# every corner tab of the app (table mode toggles, filter folds, host tabs) #}
+<html data-nowo-ui-corner-tabs="round">
+```
 
 ```twig
 <div class="nowo-ui-card nowo-ui-corner-host">

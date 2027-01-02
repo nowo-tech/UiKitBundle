@@ -1,7 +1,7 @@
 # Makefile for Symfony 8.0 Demo (Ui Kit Bundle)
 # Run from this directory: make up, make install, etc.
 
-.PHONY: help up down build install shell logs test test-coverage cache-clear update-bundle ensure-up restart test-e2e test-e2e-sortable test-e2e-widgets test-e2e-mobile test-e2e-image-crop test-e2e-combobox test-e2e-context-menu test-e2e-menu-layer demo-screenshots
+.PHONY: help up down build install shell logs test test-coverage cache-clear update-bundle ensure-up restart test-e2e test-e2e-sortable test-e2e-widgets test-e2e-mobile test-e2e-image-crop test-e2e-combobox test-e2e-context-menu test-e2e-menu-layer test-e2e-corner-tab demo-screenshots
 
 help:
 	@echo "Symfony 8.0 Demo - Ui Kit Bundle"
@@ -23,6 +23,7 @@ help:
 	@echo "  make test-e2e-combobox    2.53 combobox e2e: Chromium, Firefox, WebKit"
 	@echo "  make test-e2e-context-menu  2.54 context menu e2e: Chromium, Firefox, WebKit, touch in Chromium"
 	@echo "  make test-e2e-menu-layer    2.94 <details> menus in the top layer (no demo stack): Chromium, Firefox, WebKit"
+	@echo "  make test-e2e-corner-tab    2.97.2 corner tab tokens and round button, LTR/RTL 320/1440 px (no demo stack): Chromium"
 	@echo "  make demo-screenshots  Refresh docs/images/demo/page-contract-*.webp via Playwright"
 	@echo ""
 
@@ -101,6 +102,15 @@ test-e2e-menu-layer:
 		-v "$(abspath $(CURDIR)/../..):/repo" -w /repo/demo/symfony8/e2e \
 		$(PLAYWRIGHT_IMAGE) \
 		bash -lc 'npm ci --no-fund --no-audit && npx playwright test menu-layer --workers=1 --global-timeout=300000 --project=chromium --project=firefox --project=webkit'
+
+# 2.97.2: corner tab tokens and the round corner button, LTR / RTL at 320 and 1440 px in Chromium. Built from the
+# bundle's own public CSS with setContent (no demo stack).
+test-e2e-corner-tab:
+	@mkdir -p e2e/node_modules
+	timeout $${E2E_DEADLINE:-600} docker run --rm --init \
+		-v "$(abspath $(CURDIR)/../..):/repo" -w /repo/demo/symfony8/e2e \
+		$(PLAYWRIGHT_IMAGE) \
+		bash -lc 'npm ci --no-fund --no-audit && npx playwright test corner-tab-round --workers=1 --global-timeout=540000 --project=chromium'
 
 # UiKit sortable in Chromium, Firefox and WebKit, and touch input in Chromium. A hang cannot hold the machine: deadline.
 test-e2e-sortable: ensure-up

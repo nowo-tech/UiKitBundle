@@ -218,6 +218,14 @@ final class HostChromePartialsTest extends TestCase
 
         $link = $this->render("{% include '@NowoUiKitBundle/partials/_corner_tab.html.twig' with {label: 'Help', href: '/help', under: true, class: 'x'} only %}");
         self::assertSame('<a class="nowo-ui-corner-tab nowo-ui-corner-tab--under x" href="/help" aria-label="Help" title="Help"><span class="visually-hidden">Help</span></a>', $link);
+
+        // 2.97.2: shape 'round' adds the modifier after --under and before the host classes; any other value adds nothing.
+        $round = $this->render("{% include '@NowoUiKitBundle/partials/_corner_tab.html.twig' with {label: 'Help', shape: 'round', under: true, class: 'x'} only %}");
+        self::assertSame('<button class="nowo-ui-corner-tab nowo-ui-corner-tab--under nowo-ui-corner-tab--round x" type="button" aria-label="Help" title="Help"><span class="visually-hidden">Help</span></button>', $round);
+        self::assertSame(
+            '<button class="nowo-ui-corner-tab" type="button" aria-label="Help" title="Help"><span class="visually-hidden">Help</span></button>',
+            $this->render("{% include '@NowoUiKitBundle/partials/_corner_tab.html.twig' with {label: 'Help', shape: 'square'} only %}"),
+        );
     }
 
     public function testBackLink(): void

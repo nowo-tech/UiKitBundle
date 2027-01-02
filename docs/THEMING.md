@@ -816,6 +816,21 @@ Opt-in chrome ([USAGE.md — Host chrome](USAGE.md#host-chrome-117-opt-in)); not
 | `--nowo-ui-corner-tab-height` | `1.5rem` (2.87.1; was `1.375rem`) | same; the corner tab is never smaller than 24×24 CSS px (WCAG 2.2 SC 2.5.8) |
 | `--nowo-ui-corner-tab-icon` | `0.875rem` | corner tab icons |
 | `--nowo-ui-corner-tab-accent` | `var(--nowo-ui-primary)` | corner tab text; border 35 % / background 10 % (hover 18 %) of it mixed with `--nowo-ui-border` / `--nowo-ui-surface` |
+| `--nowo-ui-corner-tab-offset-block` *(2.97.2)* | `0` | distance from the host's top edge (`top`; `inset-block-start` of the fold tab) |
+| `--nowo-ui-corner-tab-offset-inline` *(2.97.2)* | `0` | distance from the host's right edge (`right`; `inset-inline-end` of the fold tab, the left edge right to left) |
+| `--nowo-ui-corner-tab-corner-radius` *(2.97.2)* | `var(--nowo-ui-card-radius, var(--nowo-ui-radius))` | radius of the tab's corner that sits in the card's corner |
+| `--nowo-ui-corner-tab-radius` *(2.97.2)* | `var(--nowo-ui-radius)` | radius of the tab's free corner (bottom-left; the fold tab's end-start corner) |
+| `--nowo-ui-corner-tab-border` *(2.97.2)* | accent 35 % in `--nowo-ui-border`; round: `var(--nowo-ui-border)` | border colour |
+| `--nowo-ui-corner-tab-bg` *(2.97.2)* | accent 10 % in `--nowo-ui-surface`; round: `var(--nowo-ui-surface)` | background |
+| `--nowo-ui-corner-tab-color` *(2.97.2)* | `var(--nowo-ui-corner-tab-accent)` | icon / text colour |
+| `--nowo-ui-corner-tab-hover-bg` *(2.97.2)* | accent 18 % in `--nowo-ui-surface`; round: accent 10 % (hover and keyboard focus) | background on hover |
+| `--nowo-ui-corner-tab-hover-color` *(2.97.2)* | `var(--nowo-ui-corner-tab-color)` | colour on hover |
+| `--nowo-ui-corner-tab-shadow` *(2.97.2)* | `none`; round: `0 1px 3px rgb(0 0 0 / 12%)` | `box-shadow` |
+| `--nowo-ui-corner-tab-hover-shadow` *(2.97.2)* | `var(--nowo-ui-corner-tab-shadow)`; round: `0 2px 6px rgb(0 0 0 / 16%)` | `box-shadow` on hover (round: and keyboard focus) |
+| `--nowo-ui-corner-tab-round-size` *(2.97.2)* | `1.75rem` (never under 24px) | diameter of the round corner button (`.nowo-ui-corner-tab--round`, `data-nowo-ui-corner-tabs="round"`) |
+| `--nowo-ui-corner-tab-round-size-touch` *(2.97.2)* | `max(2rem, var(--nowo-ui-corner-tab-round-size))` | its diameter with `pointer: coarse` |
+| `--nowo-ui-corner-tab-round-offset` *(2.97.2)* | `0.75rem` | distance of the round button from the host's top edge |
+| `--nowo-ui-corner-tab-round-outset` *(2.97.2)* | half the diameter; `0.75rem` with `pointer: coarse` | how far it sticks out of the host's inline-end edge; keep a page gutter at least this wide |
 | `--nowo-ui-border-width` | `1px` | corner and edge tab borders (also emitted by the appearance SPI) |
 | `--nowo-ui-edge-tab-top` | the anchored value below | `.nowo-ui-edge-tab__link` top of slot 0 (and the launcher); a host value always wins (2.90, Q-UH-11) |
 | `--nowo-ui-edge-tab-anchor-top` *(2.90, internal)* | `max(0.75rem, calc(anchor(--nowo-ui-app-header bottom, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem))` where anchor positioning works, else `calc(var(--nowo-ui-header-block-end, var(--nowo-ui-header-height, 3.5rem)) + 0.75rem)` | the default of `--nowo-ui-edge-tab-top`: just under the app header's real bottom edge (H-01) |
@@ -830,6 +845,13 @@ Opt-in chrome ([USAGE.md — Host chrome](USAGE.md#host-chrome-117-opt-in)); not
 | `--nowo-ui-edge-tab-step` | `calc(var(--nowo-ui-edge-tab-height) + var(--nowo-ui-edge-tab-gap))` = `3.25rem` | offset per `slot`; set the height (and the gap) rather than the step so the launcher keeps the same gap |
 | `--nowo-ui-edge-tab-slot` | `0` | set by `data-nowo-ui-edge-tab-slot` (1–3); a number, multiplied by the step |
 | `--nowo-ui-edge-tab-z` | `74` | edge tab z-index ([Layers](#layers-public-api-228), public API since 2.28) |
+
+Corner tab tokens (2.97.2): every default above is the 2.97.0 value, so a page that sets none renders as before. The
+colour, shadow and radius tokens apply to both shapes; the round shape has its own defaults where the table says
+"round". The round button is an opt-in shape: `.nowo-ui-corner-tab--round` on one tab (`_corner_tab` option
+`shape: 'round'`) or `data-nowo-ui-corner-tabs="round"` on any ancestor for every corner tab inside it (table mode
+toggle and filter fold included); see [USAGE — Card corner tab](USAGE.md#card-corner-tab). All these rules are in the
+`nowo-ui` layer, without `!important`, and weigh as one class: a host rule on `.nowo-ui-corner-tab` still wins.
 
 The scrollbar tokens are documented under [Scrollbars](#scrollbars).
 

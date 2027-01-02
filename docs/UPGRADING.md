@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+- [To 2.97.2](#to-2972)
 - [To 2.97.0](#to-2970)
 - [To 2.96.2](#to-2962)
 - [To 2.96.1](#to-2961)
@@ -205,6 +206,26 @@
 - [From 1.0.x to 1.1.0](#from-10x-to-110)
 - [From nothing to 1.0.0](#from-nothing-to-100)
   - [Install](#install)
+
+## To 2.97.2
+
+From **2.97.x**. Patch, no breaking change and no default change. Run `assets:install` (or your deploy's equivalent):
+the stylesheet changed. The `_corner_tab` partial gains the option `shape`.
+
+- **Nothing to do** if you keep the kit's corner tab: with no token set it renders as in 2.97.0.
+- **You restyled `.nowo-ui-corner-tab` with your own CSS** (colours, radius, shadow, offset): set the
+  `--nowo-ui-corner-tab-*` tokens instead ([THEMING](THEMING.md#corner-tabs-edge-tabs-scrollbars-117)) and delete the
+  rules. Rules you keep still win: the kit's rules stay in the `nowo-ui` layer and weigh as one class.
+- **You drew a round button on the card's edge with your own CSS** (a `border-radius: 999px` tab moved with
+  `transform: translateX(50%)`): put `data-nowo-ui-corner-tabs="round"` on the `<html>` (or on the page or card
+  wrapper), or pass `shape: 'round'` to `_corner_tab`, then delete your `.nowo-ui-corner-tab` and
+  `.nowo-ui-corner-tab--under` rules and your `overflow: visible` on cards that hold it. Set the size and offset with
+  `--nowo-ui-corner-tab-round-size` (1.75rem), `-round-size-touch` (2rem), `-round-offset` (0.75rem) and
+  `-round-outset` (half the size; 0.75rem on touch screens). The kit's version is logical: right to left it sits on the
+  left edge (a `translateX(50%)` one did not flip). Keep a page gutter at least as wide as the outset beside the card,
+  and no `overflow: hidden` on a container between the card and the page.
+- **Kit cards that hold a round button** no longer clip their content (`overflow: visible`); a card whose header or
+  footer has its own background shows its square corners there. Give those a radius, or keep the square tab.
 
 ## To 2.97.0
 
